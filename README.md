@@ -92,6 +92,7 @@ The site is a single page with hash routes; refresh and link sharing both work.
 | `#/grid` | grid view, full archive |
 | `#/grid/m/<module>` | grid view, filtered |
 | `#/p/<id>` | detail view for a single entry |
+| `#/shop` | list view filtered to entries with a `forSale` block |
 | `#/unlock` | passphrase prompt for locked entries (unlisted — no UI links here) |
 
 In the detail view: `←` / `→` step through the carousel (or prev/next entry
@@ -146,6 +147,47 @@ passphrase, not from hiding the bytes.
 - **Forget the passphrase = the data is gone.** `lock` destroys the
   plaintext. Keep a copy somewhere safe (1Password, a notebook,
   whatever you trust).
+
+## Selling items
+
+Any entry can declare itself for-sale by adding a `forSale` block:
+
+```json
+"forSale": {
+  "url": "https://buy.stripe.com/abc123xyz",
+  "price": "€12",
+  "note": "limited vinyl, 50 copies"
+}
+```
+
+- `url` — required. A [Stripe Payment Link](https://stripe.com/docs/payment-links) (or any
+  hosted checkout URL — must be `https://`). Created in the Stripe dashboard:
+  Products → add product → Payment links → copy the URL.
+- `price` — optional display string (e.g. `"€12"`, `"$80"`, `"from €40"`). The
+  renderer never parses it; the real price comes from Stripe at checkout.
+- `note` — optional small text under the buy button.
+
+When at least one entry has `forSale`, the sidebar shows a **Shop** link
+pointing to `#/shop` (a filtered list view with the price in the rightmost
+column). The detail view of any for-sale entry shows a **BUY** button that
+opens the Stripe URL in a new tab.
+
+Locked entries cannot have `forSale` — that would leak the existence of a
+gated item. The validator enforces this.
+
+### Honest security model (selling)
+
+- The site never sees, stores, or logs card data. Stripe hosts the checkout
+  page and handles all PCI-sensitive material. Your repo, JSON, and browser
+  memory contain zero payment data.
+- The displayed `price` is for show — the buyer pays whatever Stripe charges.
+  Editing the JSON to display a different number doesn't change the checkout
+  total.
+- Order data (buyer email, shipping address, payment status) lives in the
+  Stripe dashboard. Log in to fulfill.
+- Tax compliance (EU VAT, US sales tax) is your responsibility. Stripe Tax
+  can handle it automatically for a fee.
+- Physical fulfillment is on you — Stripe collects the address; you ship.
 
 ## Deploy
 

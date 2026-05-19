@@ -15,5 +15,10 @@
     ],
     "audio": null,
     "waveIndex": null
+  },
+  "forSale": {
+    "url": "https://buy.stripe.com/your_payment_link",
+    "price": "€12",
+    "note": "limited edition, 50 copies"
   }
 }

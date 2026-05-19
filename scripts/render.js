@@ -5,6 +5,7 @@
 //   #/grid                grid view, all projects
 //   #/grid/m/<module>     grid view, filtered
 //   #/p/<id>              detail view for a single project
+//   #/shop                list view of for-sale entries
 //   #/unlock              passphrase prompt for locked entries (unlisted)
 
 const audio = document.getElementById('audio');
@@ -33,6 +34,7 @@ const OP_NOTES = {
     music:       { title: 'OPERATIONAL NOTE: MUSIC MODULE',       body: 'Early-stage sonic studies, recorded live, mostly raw.' },
     photo:       { title: 'OPERATIONAL NOTE: PHOTOGRAPHY MODULE', body: 'Analog/digital explorations in light, texture and story.' },
     detail:      { title: 'OPERATIONAL NOTE: VIEWING ENTRY',      body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return to the index.' },
+    shop:        { title: 'OPERATIONAL NOTE: SHOP',               body: 'Items currently for sale. Checkout is hosted by Stripe; this site never sees card data.' },
 };
 
 const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
@@ -178,6 +180,7 @@ function normalizeProject(p) {
         audio: m.audio || null,
         waveIndex: m.waveIndex ?? null,
         isPrivate: !!p._private,
+        forSale: p.forSale || null,
     };
 }
 
@@ -281,7 +284,7 @@ function buildTile(rawProject) {
     return box;
 }
 
-function buildRow(rawProject, num) {
+function buildRow(rawProject, num, opts = {}) {
     const project = normalizeProject(rawProject);
     const row = document.createElement('a');
     row.className = 'project-row';
@@ -292,7 +295,10 @@ function buildRow(rawProject, num) {
     row.dataset.isAudio = project.isAudio ? '1' : '0';
 
     const dateText = rawProject.date || '—';
-    const tagsText = (rawProject.tags || []).join(' · ') || '';
+    // In shop mode the rightmost column shows the price instead of tags.
+    const rightCol = opts.isShop && project.forSale?.price
+        ? `<span class="row-price">${escapeHtml(project.forSale.price)}</span>`
+        : `<span class="row-tags">${escapeHtml((rawProject.tags || []).join(' · ') || '')}</span>`;
 
     row.innerHTML = `
         <span class="row-num">${String(num).padStart(3, '0')}</span>
@@ -300,7 +306,7 @@ function buildRow(rawProject, num) {
         <span class="row-title">${escapeHtml(project.title)}</span>
         <span class="row-date">${escapeHtml(dateText)}</span>
         <span class="row-module">${escapeHtml(project.module)}</span>
-        <span class="row-tags">${escapeHtml(tagsText)}</span>
+        ${rightCol}
     `;
     return row;
 }
@@ -321,18 +327,28 @@ function updatePreview(row) {
     }
 }
 
-function renderListView(filter) {
+function renderListView(filter, opts = {}) {
     stopAllAudio();
     waveObjects.length = 0;
     projectRows.innerHTML = '';
 
-    const visible = filteredProjects(filter);
+    const visible = opts.shop
+        ? publishedProjects().filter(p => p.forSale && p.forSale.url)
+        : filteredProjects(filter);
+
     visible.forEach((rawProject, i) => {
-        const row = buildRow(rawProject, i + 1);
+        const row = buildRow(rawProject, i + 1, { isShop: !!opts.shop });
         row.addEventListener('mouseenter', () => updatePreview(row));
         row.addEventListener('focus', () => updatePreview(row));
         projectRows.appendChild(row);
     });
+
+    if (opts.shop && !visible.length) {
+        const empty = document.createElement('p');
+        empty.className = 'shop-empty';
+        empty.textContent = 'Nothing for sale right now.';
+        projectRows.appendChild(empty);
+    }
 
     // Default preview = first row's media
     updatePreview(projectRows.firstElementChild);
@@ -380,6 +396,18 @@ function renderIndex(filter, view) {
     mainEl.scrollTo({ top: 0 });
     setSidebarMode(filter === 'all' ? 'all' : filter, null);
     updateViewToggle(view, filter);
+}
+
+function renderShop() {
+    renderListView(null, { shop: true });
+
+    detailSection.hidden = true;
+    unlockSection.hidden = true;
+    indexSection.hidden = false;
+    mainEl.scrollTo({ top: 0 });
+    setSidebarMode('shop', null);
+    // No view toggle on shop; clear active state
+    indexSection.querySelectorAll('.view-toggle-link').forEach(a => a.classList.remove('is-active'));
 }
 
 function updateViewToggle(view, filter) {
@@ -503,10 +531,20 @@ function renderDetail(id) {
         ? `<p class="detail-description">${escapeHtml(project.description).replace(/\n/g, '<br>')}</p>`
         : '';
     const privateBadge = project.isPrivate ? '<span class="private-badge">PRIVATE</span>' : '';
+    const fs = project.forSale;
+    const buyHtml = fs && fs.url ? `
+        <p class="detail-buy">
+            <a class="buy-button" href="${escapeHtml(fs.url)}" target="_blank" rel="noopener noreferrer">
+                BUY${fs.price ? ` &middot; ${escapeHtml(fs.price)}` : ''}
+            </a>
+            ${fs.note ? `<span class="buy-note">${escapeHtml(fs.note)}</span>` : ''}
+        </p>
+    ` : '';
     meta.innerHTML = `
         <h2 class="detail-title"><span class="bold">${escapeHtml(project.id)}</span> ${escapeHtml(project.title)}</h2>
         <p class="detail-module">${escapeHtml(project.module)}${privateBadge}</p>
         ${descHtml}
+        ${buyHtml}
     `;
     detailSection.appendChild(meta);
 
@@ -544,6 +582,7 @@ function parseRoute(hash) {
     const h = (hash || '').replace(/^#/, '');
     if (!h || h === '/' || h === '') return { type: 'index', view: 'index', filter: 'all' };
     if (h === '/unlock' || h === '/unlock/') return { type: 'unlock' };
+    if (h === '/shop' || h === '/shop/') return { type: 'shop' };
     let m = h.match(/^\/grid\/m\/([\w-]+)$/);
     if (m) return { type: 'index', view: 'grid', filter: m[1] };
     if (h === '/grid' || h === '/grid/') return { type: 'index', view: 'grid', filter: 'all' };
@@ -562,6 +601,8 @@ function applyRoute() {
         renderIndex(route.filter, route.view);
     } else if (route.type === 'unlock') {
         renderUnlock();
+    } else if (route.type === 'shop') {
+        renderShop();
     } else {
         renderDetail(route.id);
     }
@@ -591,12 +632,19 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
+function toggleShopLink() {
+    const link = document.querySelector('.shop-section');
+    if (!link) return;
+    link.hidden = !allProjects.some(p => p.forSale && p.forSale.url);
+}
+
 fetch('data/projects.json')
     .then(r => r.json())
     .then(data => {
         allProjects = data;
         restoreUnlockedSession();
         bindUnlockForm();
+        toggleShopLink();
         applyRoute();
     })
     .catch(err => {

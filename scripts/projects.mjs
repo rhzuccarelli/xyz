@@ -78,6 +78,9 @@ function validateEntry(p, idx, ids, slugs) {
         errors.push(`${where}: locked entry must not have plaintext field "${k}"`);
       }
     }
+    if (p.forSale !== undefined) {
+      errors.push(`${where}: locked entry must not have "forSale" (would leak that something is being sold)`);
+    }
     if (p.lock !== undefined && !isValidLockBlob(p.lock)) {
       errors.push(`${where}: lock blob is missing salt/iv/ciphertext or has non-base64 values`);
     }
@@ -102,6 +105,22 @@ function validateEntry(p, idx, ids, slugs) {
   }
   if (p.lock !== undefined) {
     errors.push(`${where}: non-locked entry has a "lock" field (run \`unlock\` to clear it)`);
+  }
+  if (p.forSale !== undefined) {
+    const fs = p.forSale;
+    if (!fs || typeof fs !== 'object') {
+      errors.push(`${where}: forSale must be an object with at least a "url"`);
+    } else {
+      if (typeof fs.url !== 'string' || !fs.url.startsWith('https://')) {
+        errors.push(`${where}: forSale.url must be an https URL`);
+      }
+      if (fs.price != null && typeof fs.price !== 'string') {
+        errors.push(`${where}: forSale.price must be a string (display only)`);
+      }
+      if (fs.note != null && typeof fs.note !== 'string') {
+        errors.push(`${where}: forSale.note must be a string`);
+      }
+    }
   }
 
   const m = p.media || {};
