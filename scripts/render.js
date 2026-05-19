@@ -1,27 +1,45 @@
-const projectSection = document.querySelector('#projects .project-plane');
-const audio = document.getElementById('audio');
-const waveObjects = [];
+// Static archive renderer.
+// Routes (hash-based, so it works on any plain static host):
+//   #/                    index, all projects
+//   #/m/<module>          index, filtered by module
+//   #/p/<id>              detail view for a single project
 
-let currentWave = null;
+const audio = document.getElementById('audio');
+const indexSection = document.getElementById('index');
+const detailSection = document.getElementById('detail');
+const projectSection = indexSection.querySelector('.project-plane');
+const mainEl = document.querySelector('.main-content');
+
+const waveObjects = [];
 let currentlyPlayingSrc = null;
 let allProjects = [];
+let currentFilter = 'all';
 
-// Load projects from JSON
-fetch('data/projects.json')
-    .then(response => response.json())
-    .then(data => {
-        allProjects = data;
-        renderProjects(allProjects);
-    })
-    .catch(error => {
-        console.error("Error loading projects:", error);
-    });
+const OP_NOTES = {
+    landing:     { title: 'OPERATIONAL NOTE',                    body: 'Browse the archive. Open XY- or -YZ to filter by plane. Click any tile to open its detail.' },
+    all:         { title: 'OPERATIONAL NOTE: ALL MODULES',        body: 'Showing the full archive. Use the sidebar to narrow your view.' },
+    design:      { title: 'OPERATIONAL NOTE: DESIGN MODULE',      body: 'Concepts and outcomes in product and spatial design.' },
+    furniture:   { title: 'OPERATIONAL NOTE: FURNITURE MODULE',   body: 'Physical objects for domestic and public interaction.' },
+    engineering: { title: 'OPERATIONAL NOTE: ENGINEERING MODULE', body: 'Technical development serving function and aesthetics.' },
+    visual:      { title: 'OPERATIONAL NOTE: VISUAL MODULE',      body: 'Image-based, motion and mixed-media experiments.' },
+    music:       { title: 'OPERATIONAL NOTE: MUSIC MODULE',       body: 'Early-stage sonic studies, recorded live, mostly raw.' },
+    photo:       { title: 'OPERATIONAL NOTE: PHOTOGRAPHY MODULE', body: 'Analog/digital explorations in light, texture and story.' },
+    detail:      { title: 'OPERATIONAL NOTE: VIEWING ENTRY',      body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return to the index.' },
+};
 
-// Helpers
 const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
 
-// Normalize a project into a single internal shape.
-// Source schema: { id, title, module, description, status, media: { cover, gallery: [{src, alt}], audio, waveIndex } }
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Cheap deterministic hash so spacers don't reshuffle on every filter change.
+function seededInt(seed, modulo) {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) h = ((h ^ seed.charCodeAt(i)) * 16777619) >>> 0;
+    return h % modulo;
+}
+
 function normalizeProject(p) {
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
@@ -43,175 +61,11 @@ function normalizeProject(p) {
     };
 }
 
-function renderProjects(projectList) {
-    projectSection.innerHTML = '';
-    const viewerContainer = document.getElementById('project-viewers');
-    viewerContainer.innerHTML = '';
-    waveObjects.length = 0;
-
-    projectList.forEach(rawProject => {
-        const project = normalizeProject(rawProject);
-        if (project.status === 'draft') return;
-
-        const spacerCountA = Math.floor(Math.random() * 3);
-        for (let i = 0; i < spacerCountA; i++) {
-            const spacer = document.createElement('div');
-            spacer.className = 'box';
-            projectSection.appendChild(spacer);
-        }
-
-        const projectBox = document.createElement('div');
-        projectBox.className = 'project-box';
-        projectBox.dataset.module = project.module;
-
-        const imageBox = document.createElement('div');
-        imageBox.className = 'box';
-
-        if (project.isAudio) {
-            const idx = project.waveIndex ?? 0;
-            const waveFn = waveForms[idx % waveForms.length];
-            const waveObj = createCanvasWave(waveFn);
-            waveObjects.push(waveObj);
-            imageBox.appendChild(waveObj.canvas);
-            waveObj.canvas.addEventListener("click", () => toggleAudio(project, waveObj));
-        } else {
-            const cover = project.cover || project.gallery[0]?.src || '';
-            if (cover) {
-                const img = document.createElement('img');
-                img.src = cover;
-                img.alt = project.gallery[0]?.alt || project.title;
-                img.loading = isSVG(cover) ? 'eager' : 'lazy';
-                img.decoding = 'async';
-                imageBox.appendChild(img);
-            }
-
-            if (project.gallery.length) {
-                projectBox.addEventListener("click", () => {
-                    const target = document.getElementById(`viewer-${project.id}`);
-                    if (target) target.scrollIntoView({ behavior: 'smooth' });
-                });
-
-                const viewer = document.createElement('section');
-                viewer.className = 'project-viewer';
-                viewer.id = `viewer-${project.id}`;
-                const initial = project.gallery[0];
-                viewer.innerHTML = `
-                    <div class="carousel">
-                        <button class="carousel-arrow left">&larr;</button>
-                        <img class="carousel-image" src="${initial.src}" alt="${initial.alt}" />
-                        <button class="carousel-arrow right">&rarr;</button>
-                    </div>
-                `;
-                viewerContainer.appendChild(viewer);
-
-                if (project.gallery.length > 1) {
-                    const imageEl = viewer.querySelector('.carousel-image');
-                    const leftBtn = viewer.querySelector('.carousel-arrow.left');
-                    const rightBtn = viewer.querySelector('.carousel-arrow.right');
-
-                    let currentIndex = 0;
-                    const updateImage = () => {
-                        const g = project.gallery[currentIndex];
-                        imageEl.src = g.src;
-                        imageEl.alt = g.alt;
-                    };
-
-                    leftBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        currentIndex = (currentIndex - 1 + project.gallery.length) % project.gallery.length;
-                        updateImage();
-                    });
-
-                    rightBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        currentIndex = (currentIndex + 1) % project.gallery.length;
-                        updateImage();
-                    });
-                } else {
-                    viewer.querySelectorAll('.carousel-arrow').forEach(b => b.style.display = 'none');
-                }
-            }
-        }
-
-        const textBox = document.createElement('div');
-        textBox.className = 'box text';
-        textBox.innerHTML = `<span class="bold">${project.id}</span> ${project.title}`;
-
-        if (project.isAudio) {
-            textBox.addEventListener("click", () => toggleAudio(project, waveObjects.at(-1)));
-        }
-
-        projectBox.appendChild(imageBox);
-        projectBox.appendChild(textBox);
-        projectSection.appendChild(projectBox);
-
-        const spacerCountB = Math.floor(Math.random() * 2);
-        for (let i = 0; i < spacerCountB; i++) {
-            const spacer = document.createElement('div');
-            spacer.className = 'box hide-on-small';
-            projectSection.appendChild(spacer);
-        }
-    });
-
-    // Your original bottom section remains intact:
-
-    const backBtn = document.querySelector('.sidebar .back-button');
-    if (backBtn) {
-        backBtn.addEventListener('click', () => {
-            document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
-            document.querySelector('.sidebar .project-details')?.classList.add('hidden');
-            document.querySelectorAll('.sidebar .note-block').forEach(el => el.classList.remove('hidden'));
-            document.querySelectorAll('.sidebar .submenu').forEach(el => el.classList.remove('hidden'));
-            document.querySelectorAll('.sidebar .menu-section').forEach(el => el.classList.remove('hidden'));
-        });
-    }
-
-    const observerOptions = {
-        root: document.querySelector('.main-content'),
-        rootMargin: '0px',
-        threshold: 0.5
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            const isTopPlane = entry.target.classList.contains('project-plane');
-            if (entry.isIntersecting && isTopPlane) {
-                setHomeLabel(true);
-                const details = document.querySelector('.sidebar .project-details');
-                if (details) {
-                    details.classList.add('hidden');
-                    details.querySelector('.back-button')?.classList.add('hidden');
-                }
-                document.querySelectorAll('.sidebar .note-block').forEach(el => el.classList.remove('hidden'));
-                document.querySelectorAll('.sidebar .submenu').forEach(el => el.classList.remove('hidden'));
-                document.querySelectorAll('.sidebar .menu-section').forEach(el => el.classList.remove('hidden'));
-            }
-
-            if (entry.isIntersecting && entry.target.classList.contains('project-viewer')) {
-                setHomeLabel(false);
-                const viewerId = entry.target.id.replace('viewer-', '');
-                const project = allProjects.find(p => p.id === viewerId);
-                if (project) {
-                    const details = document.querySelector('.sidebar .project-details');
-                    if (details) {
-                        details.classList.remove('hidden');
-                        details.querySelector('.project-title').textContent = project.title;
-                        details.querySelector('.project-description').textContent = project.description || '';
-                        details.querySelector('.back-button')?.classList.remove('hidden');
-                    }
-
-                    document.querySelectorAll('.sidebar .note-block').forEach(el => el.classList.add('hidden'));
-                    document.querySelectorAll('.sidebar .submenu').forEach(el => el.classList.add('hidden'));
-                    document.querySelectorAll('.sidebar .menu-section').forEach(el => el.classList.add('hidden'));
-                }
-            }
-        });
-    }, observerOptions);
-
-    document.querySelectorAll('.project-viewer').forEach(viewer => observer.observe(viewer));
-    observer.observe(document.querySelector('.project-plane'));
+function stopAllAudio() {
+    if (!audio.paused) audio.pause();
+    waveObjects.forEach(w => w.deactivate());
+    currentlyPlayingSrc = null;
 }
-
 
 function toggleAudio(project, waveObj) {
     const src = project.audio;
@@ -224,19 +78,286 @@ function toggleAudio(project, waveObj) {
     }
     waveObjects.forEach(w => w.deactivate());
     waveObj.activate();
-    currentWave = waveObj;
     audio.src = src;
     currentlyPlayingSrc = src;
     audio.play();
 }
 
-window.filterProjectsByModule = function (module) {
-    projectSection.classList.remove('hidden');
-    if (module === "all") {
-        renderProjects(allProjects);
-    } else {
-        const filtered = allProjects.filter(p => p.module === module);
-        renderProjects(filtered);
+function publishedProjects() {
+    return allProjects.filter(p => (p.status || 'published') !== 'draft');
+}
+
+function filteredProjects(filter) {
+    const list = publishedProjects();
+    return filter === 'all' ? list : list.filter(p => p.module === filter);
+}
+
+function setOperationalNote(key) {
+    const note = document.getElementById('op-note');
+    if (!note) return;
+    const t = OP_NOTES[key] || OP_NOTES.landing;
+    note.innerHTML = `<p class="note">${t.title}</p><p class="note">${t.body}</p>`;
+}
+
+function setSidebarMode(mode, project) {
+    const home = document.querySelector('.menu-toggle[data-target="home-desc"]');
+    if (home) {
+        if (!home.dataset.origLabel) home.dataset.origLabel = home.textContent.trim();
+        home.textContent = mode === 'detail' ? 'BACK' : home.dataset.origLabel;
     }
-    document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
-};
+    const details = document.querySelector('.sidebar .project-details');
+    if (mode === 'detail' && project) {
+        details?.classList.remove('hidden');
+        details.querySelector('.project-title').textContent = `${project.id} — ${project.title}`;
+        details.querySelector('.project-description').textContent = project.description || '';
+        setOperationalNote('detail');
+    } else {
+        details?.classList.add('hidden');
+        setOperationalNote(mode === 'all' ? 'all' : (mode in OP_NOTES ? mode : 'landing'));
+    }
+}
+
+function buildTile(rawProject) {
+    const project = normalizeProject(rawProject);
+    const box = document.createElement('div');
+    box.className = 'project-box';
+    box.dataset.module = project.module;
+
+    const imageBox = document.createElement('div');
+    imageBox.className = 'box';
+
+    if (project.isAudio) {
+        const idx = project.waveIndex ?? 0;
+        const waveFn = waveForms[idx % waveForms.length];
+        const waveObj = createCanvasWave(waveFn);
+        waveObjects.push(waveObj);
+        imageBox.appendChild(waveObj.canvas);
+        waveObj.canvas.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleAudio(project, waveObj);
+        });
+    } else {
+        const cover = project.cover || project.gallery[0]?.src || '';
+        if (cover) {
+            const img = document.createElement('img');
+            img.src = cover;
+            img.alt = project.gallery[0]?.alt || project.title;
+            img.loading = isSVG(cover) ? 'eager' : 'lazy';
+            img.decoding = 'async';
+            imageBox.appendChild(img);
+        }
+    }
+
+    const textBox = document.createElement('div');
+    textBox.className = 'box text';
+    textBox.innerHTML = `<span class="bold">${escapeHtml(project.id)}</span> ${escapeHtml(project.title)}`;
+
+    box.appendChild(imageBox);
+    box.appendChild(textBox);
+    box.addEventListener('click', () => { location.hash = `#/p/${project.id}`; });
+    return box;
+}
+
+function renderIndex(filter) {
+    stopAllAudio();
+    waveObjects.length = 0;
+    projectSection.innerHTML = '';
+
+    const visible = filteredProjects(filter);
+
+    visible.forEach(rawProject => {
+        const project = normalizeProject(rawProject);
+        const sa = seededInt(project.id + 'a', 3);
+        for (let i = 0; i < sa; i++) {
+            const sp = document.createElement('div');
+            sp.className = 'box';
+            projectSection.appendChild(sp);
+        }
+
+        projectSection.appendChild(buildTile(rawProject));
+
+        const sb = seededInt(project.id + 'b', 2);
+        for (let i = 0; i < sb; i++) {
+            const sp = document.createElement('div');
+            sp.className = 'box hide-on-small';
+            projectSection.appendChild(sp);
+        }
+    });
+
+    detailSection.hidden = true;
+    indexSection.hidden = false;
+    mainEl.scrollTo({ top: 0 });
+    setSidebarMode(filter === 'all' ? 'all' : filter, null);
+}
+
+// Carousel state for the active detail view, so keydown can drive it.
+let activeCarousel = null;
+
+function renderDetail(id) {
+    const rawProject = allProjects.find(p => p.id === id);
+    if (!rawProject) { location.hash = '#/'; return; }
+    if ((rawProject.status || 'published') === 'draft') { location.hash = '#/'; return; }
+
+    stopAllAudio();
+    waveObjects.length = 0;
+    activeCarousel = null;
+    detailSection.innerHTML = '';
+
+    const project = normalizeProject(rawProject);
+    let peers = filteredProjects(currentFilter);
+    let idx = peers.findIndex(p => p.id === id);
+    if (idx === -1) {
+        // The detail isn't part of the current filter (eg. user shared a link).
+        // Fall back to the full archive so prev/next still work.
+        peers = filteredProjects('all');
+        idx = peers.findIndex(p => p.id === id);
+    }
+    const prev = idx > 0 ? peers[idx - 1] : null;
+    const next = idx >= 0 && idx < peers.length - 1 ? peers[idx + 1] : null;
+
+    const mediaWrap = document.createElement('div');
+    mediaWrap.className = 'detail-media';
+
+    if (project.isAudio) {
+        const wi = project.waveIndex ?? 0;
+        const waveFn = waveForms[wi % waveForms.length];
+        const waveObj = createCanvasWave(waveFn);
+        waveObjects.push(waveObj);
+        waveObj.canvas.classList.add('detail-wave');
+        mediaWrap.appendChild(waveObj.canvas);
+        waveObj.canvas.addEventListener('click', () => toggleAudio(project, waveObj));
+        const hint = document.createElement('p');
+        hint.className = 'detail-hint';
+        hint.textContent = 'Click the waveform to play / pause.';
+        mediaWrap.appendChild(hint);
+    } else if (project.gallery.length) {
+        const img = document.createElement('img');
+        img.className = 'detail-image';
+        img.src = project.gallery[0].src;
+        img.alt = project.gallery[0].alt;
+        img.loading = 'eager';
+        img.decoding = 'async';
+        mediaWrap.appendChild(img);
+
+        if (project.gallery.length > 1) {
+            const nav = document.createElement('div');
+            nav.className = 'detail-carousel-nav';
+            const left = document.createElement('button');
+            left.className = 'carousel-arrow';
+            left.setAttribute('aria-label', 'previous image');
+            left.textContent = '←';
+            const counter = document.createElement('span');
+            counter.className = 'detail-carousel-counter';
+            const right = document.createElement('button');
+            right.className = 'carousel-arrow';
+            right.setAttribute('aria-label', 'next image');
+            right.textContent = '→';
+            nav.append(left, counter, right);
+            mediaWrap.appendChild(nav);
+
+            const state = { i: 0 };
+            const update = () => {
+                img.src = project.gallery[state.i].src;
+                img.alt = project.gallery[state.i].alt;
+                counter.textContent = `${state.i + 1} / ${project.gallery.length}`;
+            };
+            const move = (delta) => {
+                state.i = (state.i + delta + project.gallery.length) % project.gallery.length;
+                update();
+            };
+            left.addEventListener('click', () => move(-1));
+            right.addEventListener('click', () => move(1));
+            update();
+            activeCarousel = { move };
+        }
+    } else if (project.cover) {
+        const img = document.createElement('img');
+        img.src = project.cover;
+        img.alt = project.title;
+        img.className = 'detail-image';
+        mediaWrap.appendChild(img);
+    }
+
+    detailSection.appendChild(mediaWrap);
+
+    const meta = document.createElement('div');
+    meta.className = 'detail-meta';
+    const descHtml = project.description
+        ? `<p class="detail-description">${escapeHtml(project.description).replace(/\n/g, '<br>')}</p>`
+        : '';
+    meta.innerHTML = `
+        <h2 class="detail-title"><span class="bold">${escapeHtml(project.id)}</span> ${escapeHtml(project.title)}</h2>
+        <p class="detail-module">${escapeHtml(project.module)}</p>
+        ${descHtml}
+    `;
+    detailSection.appendChild(meta);
+
+    const upHref = `#/${currentFilter === 'all' ? '' : `m/${currentFilter}`}`;
+    const navEl = document.createElement('nav');
+    navEl.className = 'detail-nav';
+    navEl.innerHTML = `
+        <span class="detail-nav-prev">${prev ? `<a href="#/p/${prev.id}">← ${escapeHtml(prev.id)} ${escapeHtml(prev.title)}</a>` : ''}</span>
+        <a class="detail-nav-up" href="${upHref}">index</a>
+        <span class="detail-nav-next">${next ? `<a href="#/p/${next.id}">${escapeHtml(next.id)} ${escapeHtml(next.title)} →</a>` : ''}</span>
+    `;
+    detailSection.appendChild(navEl);
+
+    indexSection.hidden = true;
+    detailSection.hidden = false;
+    mainEl.scrollTo({ top: 0 });
+    setSidebarMode('detail', project);
+}
+
+function parseRoute(hash) {
+    const h = (hash || '').replace(/^#/, '');
+    if (!h || h === '/' || h === '') return { type: 'index', filter: 'all' };
+    let m = h.match(/^\/m\/([\w-]+)$/);
+    if (m) return { type: 'index', filter: m[1] };
+    m = h.match(/^\/p\/(.+)$/);
+    if (m) return { type: 'detail', id: decodeURIComponent(m[1]) };
+    return { type: 'index', filter: 'all' };
+}
+
+function applyRoute() {
+    const route = parseRoute(location.hash);
+    if (route.type === 'index') {
+        currentFilter = route.filter;
+        renderIndex(route.filter);
+    } else {
+        renderDetail(route.id);
+    }
+}
+
+window.addEventListener('hashchange', applyRoute);
+
+window.addEventListener('keydown', (e) => {
+    const route = parseRoute(location.hash);
+    if (route.type !== 'detail') return;
+    if (e.key === 'Escape') {
+        location.hash = `#/${currentFilter === 'all' ? '' : `m/${currentFilter}`}`;
+        return;
+    }
+    if (e.key === 'ArrowLeft') {
+        if (activeCarousel) activeCarousel.move(-1);
+        else {
+            const link = detailSection.querySelector('.detail-nav-prev a');
+            if (link) location.hash = link.getAttribute('href');
+        }
+    } else if (e.key === 'ArrowRight') {
+        if (activeCarousel) activeCarousel.move(1);
+        else {
+            const link = detailSection.querySelector('.detail-nav-next a');
+            if (link) location.hash = link.getAttribute('href');
+        }
+    }
+});
+
+fetch('data/projects.json')
+    .then(r => r.json())
+    .then(data => {
+        allProjects = data;
+        applyRoute();
+    })
+    .catch(err => {
+        console.error('Error loading projects:', err);
+    });

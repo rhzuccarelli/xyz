@@ -114,11 +114,10 @@ nav {
 
 /*CONTENT*/
 .project-plane {
-    column-count: 3; /* Default: 3 column for small screens */
-    column-gap: 0; /* Space between columns */
-
-    border-bottom: 1px solid #ccc; /* Visual separation (optional) */
-    height: 100vh;
+    column-count: 3; /* Default: 3 columns for small screens */
+    column-gap: 0;
+    border-bottom: 1px solid #ccc;
+    min-height: 100vh;
 }
 
 .project-viewer {
@@ -242,12 +241,11 @@ nav {
 }
 
 /*PROJECTS*/
-#projects {
-    margin: 0 auto; /* Center the container horizontally */
-    /*margin-top: 60px; */
-    max-width: 1100px; /* Optional: Set a maximum width */
-    padding: 0 0; /* Add horizontal padding for spacing inside the container */
-    text-align: center; /* Centers text content inside the container (if applicable) */
+#index {
+    margin: 0 auto;
+    max-width: 1100px;
+    padding: 0;
+    text-align: center;
 }
 
 .project-box {
@@ -344,5 +342,112 @@ section {
 .back-button {
     margin-bottom: 1rem;
 }
+
+/* DETAIL VIEW */
+#detail {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 0 4rem;
+    text-align: left;
+}
+
+.detail-media {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.detail-image {
+    max-width: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+    display: block;
+}
+
+.detail-wave {
+    width: 100%;
+    max-width: 600px;
+    height: auto;
+    display: block;
+    cursor: pointer;
+}
+
+.detail-hint {
+    font-size: 0.85em;
+    color: #666;
+    margin-top: 0.5rem;
+}
+
+.detail-carousel-nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    font-size: 1em;
+}
+
+.detail-carousel-nav .carousel-arrow {
+    font-size: 1.4em;
+    background: none;
+    border: 1px solid var(--color-secondary);
+    padding: 2px 10px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.detail-carousel-counter {
+    font-variant-numeric: tabular-nums;
+    color: #666;
+}
+
+.detail-meta {
+    border-top: 1px solid var(--color-secondary);
+    padding-top: 1rem;
+    margin-bottom: 2rem;
+}
+
+.detail-title {
+    font-size: 1.4em;
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+}
+
+.detail-module {
+    font-size: 0.85em;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+}
+
+.detail-description {
+    font-size: 1em;
+    line-height: 1.5;
+    max-width: 60ch;
+}
+
+.detail-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 1rem;
+    align-items: center;
+    border-top: 1px solid var(--color-secondary);
+    padding-top: 1rem;
+    font-size: 0.9em;
+}
+
+.detail-nav a {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.detail-nav a:hover {
+    text-decoration: underline;
+}
+
+.detail-nav-prev { text-align: left; }
+.detail-nav-up { text-align: center; }
+.detail-nav-next { text-align: right; }
 
 
