@@ -5,10 +5,12 @@
 //   #/grid                grid view, all projects
 //   #/grid/m/<module>     grid view, filtered
 //   #/p/<id>              detail view for a single project
+//   #/unlock              passphrase prompt for locked entries (unlisted)
 
 const audio = document.getElementById('audio');
 const indexSection = document.getElementById('index');
 const detailSection = document.getElementById('detail');
+const unlockSection = document.getElementById('unlock');
 const projectSection = indexSection.querySelector('.project-plane');
 const projectList = indexSection.querySelector('.project-list');
 const projectRows = indexSection.querySelector('.project-rows');
@@ -144,7 +146,14 @@ function bindUnlockForm() {
         showStatus('checking…');
         const n = await tryUnlock(pass);
         input.value = '';
-        showStatus(n === 0 ? 'no match' : `unlocked ${n} entr${n === 1 ? 'y' : 'ies'}`);
+        if (n === 0) {
+            showStatus('no match');
+        } else {
+            showStatus(`unlocked ${n} entr${n === 1 ? 'y' : 'ies'}`);
+            if (location.hash.startsWith('#/unlock')) {
+                setTimeout(() => { location.hash = '#/'; }, 800);
+            }
+        }
     });
 }
 
@@ -366,6 +375,7 @@ function renderIndex(filter, view) {
     else renderListView(filter);
 
     detailSection.hidden = true;
+    unlockSection.hidden = true;
     indexSection.hidden = false;
     mainEl.scrollTo({ top: 0 });
     setSidebarMode(filter === 'all' ? 'all' : filter, null);
@@ -511,14 +521,29 @@ function renderDetail(id) {
     detailSection.appendChild(navEl);
 
     indexSection.hidden = true;
+    unlockSection.hidden = true;
     detailSection.hidden = false;
     mainEl.scrollTo({ top: 0 });
     setSidebarMode('detail', project);
 }
 
+function renderUnlock() {
+    stopAllAudio();
+    indexSection.hidden = true;
+    detailSection.hidden = true;
+    unlockSection.hidden = false;
+    mainEl.scrollTo({ top: 0 });
+    setSidebarMode('unlock', null);
+    const input = unlockSection.querySelector('.unlock-input');
+    if (input) { input.value = ''; input.focus(); }
+    const status = unlockSection.querySelector('.unlock-status');
+    if (status) status.hidden = true;
+}
+
 function parseRoute(hash) {
     const h = (hash || '').replace(/^#/, '');
     if (!h || h === '/' || h === '') return { type: 'index', view: 'index', filter: 'all' };
+    if (h === '/unlock' || h === '/unlock/') return { type: 'unlock' };
     let m = h.match(/^\/grid\/m\/([\w-]+)$/);
     if (m) return { type: 'index', view: 'grid', filter: m[1] };
     if (h === '/grid' || h === '/grid/') return { type: 'index', view: 'grid', filter: 'all' };
@@ -535,6 +560,8 @@ function applyRoute() {
         currentFilter = route.filter;
         currentView = route.view;
         renderIndex(route.filter, route.view);
+    } else if (route.type === 'unlock') {
+        renderUnlock();
     } else {
         renderDetail(route.id);
     }

@@ -51,17 +51,6 @@
                     This site is a creative playground, blending code, sound, and visuals.
                 </div>
             </li>
-
-            <li class="menu-section">
-                <a href="#" class="menu-toggle" data-target="unlock-desc">Unlock</a>
-                <div class="menu-desc" id="unlock-desc">
-                    <form class="unlock-form" autocomplete="off">
-                        <input type="password" class="unlock-input" placeholder="passphrase" aria-label="passphrase" />
-                        <button type="submit" class="unlock-submit" aria-label="submit">&rarr;</button>
-                    </form>
-                    <p class="unlock-status note" hidden></p>
-                </div>
-            </li>
         </ul>
 
         <div class="note-block" id="op-note">
@@ -99,6 +88,16 @@
         </section>
         <section id="detail" hidden>
             <!-- A single project is rendered here when on the #/p/<id> route -->
+        </section>
+        <section id="unlock" hidden>
+            <div class="unlock-stage">
+                <form class="unlock-form" autocomplete="off">
+                    <input type="password" class="unlock-input" placeholder="passphrase" aria-label="passphrase" />
+                    <button type="submit" class="unlock-submit" aria-label="submit">&rarr;</button>
+                </form>
+                <p class="unlock-status note" hidden></p>
+                <a href="#/" class="unlock-back">&larr; back to index</a>
+            </div>
         </section>
     </main>
 

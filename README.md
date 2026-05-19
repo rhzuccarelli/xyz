@@ -92,6 +92,7 @@ The site is a single page with hash routes; refresh and link sharing both work.
 | `#/grid` | grid view, full archive |
 | `#/grid/m/<module>` | grid view, filtered |
 | `#/p/<id>` | detail view for a single entry |
+| `#/unlock` | passphrase prompt for locked entries (unlisted — no UI links here) |
 
 In the detail view: `←` / `→` step through the carousel (or prev/next entry
 when there's no carousel); `Esc` returns to the list.
@@ -114,10 +115,12 @@ encrypted into `lock.ciphertext`. The site stops rendering the entry
 entirely (it's not in the list, not in the grid, and `#/p/<id>`
 silently redirects to the index).
 
-**Unlock to view on the site:** open the sidebar "Unlock" panel, type
-the passphrase, hit submit. Every locked entry whose passphrase matches
-the typed one decrypts and appears in the archive for the rest of the
-session. A small `PRIVATE` badge shows on the detail view.
+**Unlock to view on the site:** visit `#/unlock` (the route is unlisted
+— nothing in the sidebar points to it; bookmark the URL or share it
+alongside the passphrase). Type the passphrase, hit submit. Every locked
+entry whose passphrase matches decrypts and appears in the archive for
+the rest of the session. A small `PRIVATE` badge shows on the detail
+view.
 
 The unlock is stored in `sessionStorage` — a reload keeps it open, a
 new tab or window starts locked again.
