@@ -2,7 +2,6 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-size: 9pt;
 }
 
 :root {
@@ -16,6 +15,7 @@
 
 body {
     background: var(--color-muted);
+    font-size: 9pt;
 }
 
 .hide-on-small{
@@ -316,12 +316,6 @@ nav {
     /* border-radius: 4px; */
 }
 
-
-/*EXPERIMENTAL*/
-
-html {
-    filter: invert(0); /* Fully inverts all colors */
-}
 
 html, body {
     margin: 0;
