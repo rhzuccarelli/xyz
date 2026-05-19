@@ -8,7 +8,7 @@ import { readFile, writeFile, access } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { createInterface } from 'node:readline/promises';
+import { createInterface } from 'node:readline';
 import { stdin, stdout, argv, exit } from 'node:process';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -156,60 +156,105 @@ function nextId(projects, module) {
   return `${prefix}-${String(n).padStart(3, '0')}`;
 }
 
-async function cmdAdd() {
-  const projects = await loadProjects();
+// Line-queue prompter that handles EOF cleanly (so the script doesn't
+// hang when stdin closes mid-prompt — works for both interactive use
+// and piped input).
+function makePrompter() {
+  const queue = [];
+  let pending = null;
+  let closed = false;
+
   const rl = createInterface({ input: stdin, output: stdout });
-  const ask = (q, def) => rl.question(def != null ? `${q} [${def}] ` : `${q} `).then(a => a.trim() || (def ?? ''));
+  rl.on('line', line => {
+    if (pending) {
+      const r = pending; pending = null; r(line);
+    } else {
+      queue.push(line);
+    }
+  });
+  rl.on('close', () => {
+    closed = true;
+    if (pending) { const r = pending; pending = null; r(null); }
+  });
 
-  console.log(`\nmodules: ${MODULES.join(' / ')}`);
-  let module = '';
-  while (!MODULES.includes(module)) {
-    module = (await ask('module:')).toLowerCase();
-  }
+  const readLine = () => new Promise(resolve => {
+    if (queue.length) return resolve(queue.shift());
+    if (closed) return resolve(null);
+    pending = resolve;
+  });
 
-  const suggestedId = nextId(projects, module);
-  const id = (await ask('id:', suggestedId)) || suggestedId;
-
-  const title = await ask('title:');
-  const slug = (await ask('slug:', slugify(title))) || slugify(title);
-  const date = await ask('date (YYYY or YYYY-MM, blank for none):');
-  const tagsRaw = await ask('tags (comma-separated, blank for none):');
-  const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
-
-  const status = (await ask(`status (${STATUSES.join('/')}):`, 'published')) || 'published';
-  const description = await ask('description (single line, use \\n for breaks):');
-
-  const cover = (await ask('media.cover (path or blank):')) || null;
-  const audio = (await ask('media.audio (path or blank):')) || null;
-  let waveIndex = null;
-  if (audio) {
-    const wi = await ask('media.waveIndex (0–9):', '0');
-    waveIndex = Number.isFinite(parseInt(wi, 10)) ? parseInt(wi, 10) : 0;
-  }
-  const galleryRaw = await ask('media.gallery (comma-separated paths, blank for none):');
-  const gallery = galleryRaw
-    ? galleryRaw.split(',').map(s => s.trim()).filter(Boolean).map(src => ({ src, alt: title }))
-    : [];
-
-  rl.close();
-
-  const entry = {
-    id,
-    slug,
-    title,
-    date: date || null,
-    module,
-    tags,
-    status,
-    order: null,
-    description: description.replace(/\\n/g, '\n'),
-    media: { cover, gallery, audio, waveIndex },
+  const ask = async (q, def) => {
+    stdout.write(def != null ? `${q} [${def}] ` : `${q} `);
+    const line = await readLine();
+    if (line === null) {
+      rl.close();
+      throw new Error('input closed before prompt was answered');
+    }
+    const trimmed = line.trim();
+    return trimmed || (def ?? '');
   };
 
-  projects.push(entry);
-  await saveProjects(projects);
-  console.log(`\nappended ${id} — ${title}`);
-  console.log('run `node scripts/projects.mjs validate` to confirm');
+  return { ask, close: () => rl.close() };
+}
+
+async function cmdAdd() {
+  const projects = await loadProjects();
+  const { ask, close } = makePrompter();
+
+  try {
+    console.log(`\nmodules: ${MODULES.join(' / ')}`);
+    let module = '';
+    while (!MODULES.includes(module)) {
+      module = (await ask('module:')).toLowerCase();
+    }
+
+    const suggestedId = nextId(projects, module);
+    const id = (await ask('id:', suggestedId)) || suggestedId;
+
+    const title = await ask('title:');
+    const slug = (await ask('slug:', slugify(title))) || slugify(title);
+    const date = await ask('date (YYYY or YYYY-MM, blank for none):');
+    const tagsRaw = await ask('tags (comma-separated, blank for none):');
+    const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+    const status = (await ask(`status (${STATUSES.join('/')}):`, 'published')) || 'published';
+    const description = await ask('description (single line, use \\n for breaks):');
+
+    const cover = (await ask('media.cover (path or blank):')) || null;
+    const audio = (await ask('media.audio (path or blank):')) || null;
+    let waveIndex = null;
+    if (audio) {
+      const wi = await ask('media.waveIndex (0–9):', '0');
+      waveIndex = Number.isFinite(parseInt(wi, 10)) ? parseInt(wi, 10) : 0;
+    }
+    const galleryRaw = await ask('media.gallery (comma-separated paths, blank for none):');
+    const gallery = galleryRaw
+      ? galleryRaw.split(',').map(s => s.trim()).filter(Boolean).map(src => ({ src, alt: title }))
+      : [];
+
+    close();
+
+    const entry = {
+      id,
+      slug,
+      title,
+      date: date || null,
+      module,
+      tags,
+      status,
+      order: null,
+      description: description.replace(/\\n/g, '\n'),
+      media: { cover, gallery, audio, waveIndex },
+    };
+
+    projects.push(entry);
+    await saveProjects(projects);
+    console.log(`\nappended ${id} — ${title}`);
+    console.log('run `node scripts/projects.mjs validate` to confirm');
+  } catch (err) {
+    close();
+    throw err;
+  }
 }
 
 const cmd = argv[2];
