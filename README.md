@@ -96,6 +96,54 @@ The site is a single page with hash routes; refresh and link sharing both work.
 In the detail view: `←` / `→` step through the carousel (or prev/next entry
 when there's no carousel); `Esc` returns to the list.
 
+## Locking entries
+
+Some entries (NDA work, private commissions) can be encrypted so they
+don't appear publicly. Each locked entry has its own passphrase.
+
+**Lock an existing entry:**
+
+```sh
+node scripts/projects.mjs lock <id>
+```
+
+Prompts for the passphrase twice. After running, the entry in
+`data/projects.json` shrinks to `{ id, module, status: "locked", lock }`
+— every other field (title, slug, date, tags, description, media) is
+encrypted into `lock.ciphertext`. The site stops rendering the entry
+entirely (it's not in the list, not in the grid, and `#/p/<id>`
+silently redirects to the index).
+
+**Unlock to view on the site:** open the sidebar "Unlock" panel, type
+the passphrase, hit submit. Every locked entry whose passphrase matches
+the typed one decrypts and appears in the archive for the rest of the
+session. A small `PRIVATE` badge shows on the detail view.
+
+The unlock is stored in `sessionStorage` — a reload keeps it open, a
+new tab or window starts locked again.
+
+**Edit a locked entry:** `node scripts/projects.mjs unlock <id>` (one
+prompt for the passphrase) restores the plaintext fields. Edit
+`data/projects.json` directly, then `lock <id>` again.
+
+### Honest security model
+
+The locked blob ships to every visitor — security comes from the
+passphrase, not from hiding the bytes.
+
+- AES-GCM 256 with PBKDF2-SHA-256 (200,000 iterations) + per-entry salt
+  and IV. Wrong passphrase fails fast via the GCM auth tag.
+- The only attack is offline brute-force of the passphrase. A short
+  word falls in minutes; a 12+ char mixed string or a 6-word diceware
+  passphrase is infeasible. **Use a strong passphrase or this isn't
+  protection.**
+- Sharing the passphrase = permanent disclosure. There's no revocation.
+- `crypto.subtle` (the browser side) requires HTTPS. Every static host
+  in the deploy list above serves TLS by default.
+- **Forget the passphrase = the data is gone.** `lock` destroys the
+  plaintext. Keep a copy somewhere safe (1Password, a notebook,
+  whatever you trust).
+
 ## Deploy
 
 The site is a folder of static files. Pick any host:
