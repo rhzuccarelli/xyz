@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Manage data/projects.json — validate the file, or add a new entry interactively.
-// Usage:
+// Manage data/projects.json — validate the file, add new entries, or
+// lock/unlock entries with a passphrase. Usage:
 //   node scripts/projects.mjs validate
 //   node scripts/projects.mjs add
+//   node scripts/projects.mjs lock <id>
+//   node scripts/projects.mjs unlock <id>
 
 import { readFile, writeFile, access } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -10,13 +12,15 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { stdin, stdout, argv, exit } from 'node:process';
+import { encrypt, decrypt, isValidLockBlob } from './lockbox.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const projectsPath = resolve(root, 'data', 'projects.json');
 
 const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
-const STATUSES = ['draft', 'published'];
+const STATUSES = ['draft', 'published', 'locked'];
+const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
 
 const MODULE_PREFIX = {
   design: 'DSG',
@@ -51,33 +55,53 @@ function validateEntry(p, idx, ids, slugs) {
   const errors = [];
   const where = `[${idx}] ${p && p.id ? p.id : '(no id)'}`;
 
-  const required = ['id', 'title', 'module', 'status', 'media'];
-  for (const k of required) {
-    if (p[k] === undefined || p[k] === null || p[k] === '') {
-      errors.push(`${where}: missing required field "${k}"`);
-    }
-  }
-
   if (p.id) {
     if (ids.has(p.id)) errors.push(`${where}: duplicate id "${p.id}"`);
     ids.add(p.id);
   }
-  if (p.slug) {
-    if (slugs.has(p.slug)) errors.push(`${where}: duplicate slug "${p.slug}"`);
-    slugs.add(p.slug);
-  }
-
   if (p.module && !MODULES.includes(p.module)) {
     errors.push(`${where}: module "${p.module}" not in ${MODULES.join(', ')}`);
   }
   if (p.status && !STATUSES.includes(p.status)) {
     errors.push(`${where}: status "${p.status}" not in ${STATUSES.join(', ')}`);
   }
+
+  if (p.status === 'locked') {
+    // Locked entries: only id/module/status/lock; no plaintext fields.
+    for (const k of ['id', 'module', 'status', 'lock']) {
+      if (p[k] === undefined || p[k] === null || p[k] === '') {
+        errors.push(`${where}: missing required field "${k}"`);
+      }
+    }
+    for (const k of PLAINTEXT_FIELDS) {
+      if (p[k] !== undefined) {
+        errors.push(`${where}: locked entry must not have plaintext field "${k}"`);
+      }
+    }
+    if (p.lock !== undefined && !isValidLockBlob(p.lock)) {
+      errors.push(`${where}: lock blob is missing salt/iv/ciphertext or has non-base64 values`);
+    }
+    return errors;
+  }
+
+  // Plaintext entries (draft / published)
+  for (const k of ['id', 'title', 'module', 'status', 'media']) {
+    if (p[k] === undefined || p[k] === null || p[k] === '') {
+      errors.push(`${where}: missing required field "${k}"`);
+    }
+  }
+  if (p.slug) {
+    if (slugs.has(p.slug)) errors.push(`${where}: duplicate slug "${p.slug}"`);
+    slugs.add(p.slug);
+  }
   if (p.date != null && typeof p.date !== 'string') {
     errors.push(`${where}: date must be an ISO string or null`);
   }
   if (p.tags != null && !Array.isArray(p.tags)) {
     errors.push(`${where}: tags must be an array`);
+  }
+  if (p.lock !== undefined) {
+    errors.push(`${where}: non-locked entry has a "lock" field (run \`unlock\` to clear it)`);
   }
 
   const m = p.media || {};
@@ -101,6 +125,7 @@ function validateEntry(p, idx, ids, slugs) {
 async function validateMediaPaths(projects) {
   const missing = [];
   for (const p of projects) {
+    if (p.status === 'locked') continue; // paths are inside the encrypted blob
     const m = p.media || {};
     const paths = [];
     if (m.cover) paths.push(m.cover);
@@ -217,7 +242,8 @@ async function cmdAdd() {
     const tagsRaw = await ask('tags (comma-separated, blank for none):');
     const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
 
-    const status = (await ask(`status (${STATUSES.join('/')}):`, 'published')) || 'published';
+    // Add only supports plaintext statuses; use `lock <id>` afterwards.
+    const status = (await ask('status (draft/published):', 'published')) || 'published';
     const description = await ask('description (single line, use \\n for breaks):');
 
     const cover = (await ask('media.cover (path or blank):')) || null;
@@ -257,12 +283,74 @@ async function cmdAdd() {
   }
 }
 
+async function cmdLock(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs lock <id>');
+  const projects = await loadProjects();
+  const i = projects.findIndex(p => p.id === id);
+  if (i === -1) throw new Error(`no entry with id "${id}"`);
+  const p = projects[i];
+  if (p.status === 'locked') throw new Error(`entry "${id}" is already locked`);
+
+  const { ask, close } = makePrompter();
+  try {
+    const pass1 = await ask('passphrase (>= 8 chars):');
+    if (pass1.length < 8) throw new Error('passphrase too short — refusing');
+    const pass2 = await ask('confirm passphrase:');
+    if (pass1 !== pass2) throw new Error('passphrases do not match');
+    close();
+
+    const plaintext = {};
+    for (const k of PLAINTEXT_FIELDS) {
+      if (p[k] !== undefined) plaintext[k] = p[k];
+    }
+    const lock = await encrypt(plaintext, pass1);
+
+    projects[i] = { id: p.id, module: p.module, status: 'locked', lock };
+    await saveProjects(projects);
+    console.log(`\nlocked ${id} — ${Object.keys(plaintext).length} fields encrypted`);
+    console.log('the passphrase is NOT stored anywhere; if you forget it, the data is gone.');
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+async function cmdUnlock(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs unlock <id>');
+  const projects = await loadProjects();
+  const i = projects.findIndex(p => p.id === id);
+  if (i === -1) throw new Error(`no entry with id "${id}"`);
+  const p = projects[i];
+  if (p.status !== 'locked') throw new Error(`entry "${id}" is not locked`);
+  if (!isValidLockBlob(p.lock)) throw new Error(`entry "${id}" has a malformed lock blob`);
+
+  const { ask, close } = makePrompter();
+  try {
+    const pass = await ask('passphrase:');
+    close();
+    let plaintext;
+    try {
+      plaintext = await decrypt(p.lock, pass);
+    } catch {
+      throw new Error('wrong passphrase (or corrupted lock blob)');
+    }
+    projects[i] = { id: p.id, module: p.module, status: 'published', ...plaintext };
+    await saveProjects(projects);
+    console.log(`\nunlocked ${id} — plaintext restored`);
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
 const cmd = argv[2];
 try {
   if (cmd === 'validate') await cmdValidate();
   else if (cmd === 'add') await cmdAdd();
+  else if (cmd === 'lock') await cmdLock(argv[3]);
+  else if (cmd === 'unlock') await cmdUnlock(argv[3]);
   else {
-    console.error('usage: node scripts/projects.mjs [validate|add]');
+    console.error('usage: node scripts/projects.mjs [validate|add|lock <id>|unlock <id>]');
     exit(2);
   }
 } catch (err) {
