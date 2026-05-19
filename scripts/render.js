@@ -19,53 +19,27 @@ fetch('data/projects.json')
 
 // Helpers
 const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
-const isRaster = src => typeof src === 'string' && !isSVG(src);
 
-// Normalize a project into a single internal shape regardless of source schema.
-// New shape: { media: { cover, gallery: [{src, alt}], audio, waveIndex } }
-// Legacy shapes (still tolerated this commit): { image }, { images: [...] }, { icon, photos: [...] }, { src, waveIndex, type: "audio" }
+// Normalize a project into a single internal shape.
+// Source schema: { id, title, module, description, status, media: { cover, gallery: [{src, alt}], audio, waveIndex } }
 function normalizeProject(p) {
     const m = p.media || {};
-
-    // Cover (single SVG-ish thumbnail)
-    let cover = m.cover || p.icon || null;
-    if (!cover && p.image && isSVG(p.image)) cover = p.image;
-    if (!cover && Array.isArray(p.images) && p.images.length && isSVG(p.images[0])) cover = p.images[0];
-
-    // Gallery (raster photos for the viewer)
-    let gallery = [];
-    if (Array.isArray(m.gallery)) {
-        gallery = m.gallery
+    const gallery = Array.isArray(m.gallery)
+        ? m.gallery
             .filter(g => g && g.src)
-            .map(g => ({ src: g.src, alt: g.alt || p.title || '' }));
-    }
-    if (!gallery.length) {
-        const legacyRasters = [];
-        if (Array.isArray(p.photos)) legacyRasters.push(...p.photos.filter(isRaster));
-        if (p.image && isRaster(p.image)) legacyRasters.push(p.image);
-        if (Array.isArray(p.images)) legacyRasters.push(...p.images.filter(isRaster));
-        const seen = new Set();
-        gallery = legacyRasters
-            .filter(src => !seen.has(src) && seen.add(src))
-            .map(src => ({ src, alt: p.altText || p.title || '' }));
-    }
-
-    // Audio + waveform
-    const audio = m.audio || (p.type === 'audio' ? p.src : null);
-    const waveIndex = m.waveIndex ?? p.waveIndex ?? null;
-    const isAudio = !!audio;
-
+            .map(g => ({ src: g.src, alt: g.alt || p.title || '' }))
+        : [];
     return {
         id: p.id,
         title: p.title || '',
         module: p.module,
         description: p.description || '',
         status: p.status || 'published',
-        cover,
+        cover: m.cover || null,
         gallery,
-        isAudio,
-        audio,
-        waveIndex,
+        isAudio: !!m.audio,
+        audio: m.audio || null,
+        waveIndex: m.waveIndex ?? null,
     };
 }
 
@@ -240,7 +214,7 @@ function renderProjects(projectList) {
 
 
 function toggleAudio(project, waveObj) {
-    const src = project.audio || project.src;
+    const src = project.audio;
     const isSame = currentlyPlayingSrc === src;
     if (!audio.paused && isSame) {
         audio.pause();
