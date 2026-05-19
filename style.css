@@ -180,6 +180,65 @@ button {
     text-align: right;
 }
 
+/* Sidebar unlock form */
+.unlock-form {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: var(--space-1);
+    direction: ltr;
+}
+
+.unlock-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: var(--border-hairline);
+    border-right: 0;
+    padding: 2px 6px;
+    font: inherit;
+    font-size: var(--size-sm);
+    color: var(--color-primary);
+}
+
+.unlock-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+}
+
+.unlock-submit {
+    background: transparent;
+    border: var(--border-hairline);
+    padding: 0 8px;
+    cursor: pointer;
+    font-size: var(--size-sm);
+    line-height: 1;
+}
+
+.unlock-submit:hover {
+    border-color: var(--color-primary);
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.unlock-status {
+    margin-top: var(--space-1);
+    color: var(--color-text-mute);
+    font-size: var(--size-sm);
+}
+
+/* PRIVATE badge in the detail view */
+.private-badge {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: 1px 6px;
+    border: var(--border-hairline);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    vertical-align: middle;
+}
+
 .project-title {
     font-size: var(--size-md);
     font-weight: 600;

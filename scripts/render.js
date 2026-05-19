@@ -46,6 +46,110 @@ function seededInt(seed, modulo) {
     return h % modulo;
 }
 
+// --- Locked entries (client-side AES-GCM + PBKDF2 mirror of scripts/lockbox.mjs) ---
+
+const PBKDF2_ITERATIONS = 200_000;
+
+function b64decode(s) {
+    return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+
+async function decryptLock(blob, passphrase) {
+    const salt = b64decode(blob.salt);
+    const iv = b64decode(blob.iv);
+    const ciphertext = b64decode(blob.ciphertext);
+    const material = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(passphrase),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+    );
+    const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+        material,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+    );
+    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    return JSON.parse(new TextDecoder().decode(plaintext));
+}
+
+function readSessionUnlocks() {
+    try {
+        return JSON.parse(sessionStorage.getItem('unlockedEntries') || '{}');
+    } catch {
+        return {};
+    }
+}
+
+function applyUnlock(id, plaintext) {
+    const i = allProjects.findIndex(p => p.id === id);
+    if (i === -1) return;
+    const stub = allProjects[i];
+    allProjects[i] = {
+        id: stub.id,
+        module: stub.module,
+        status: 'published',
+        ...plaintext,
+        _private: true,
+    };
+}
+
+function restoreUnlockedSession() {
+    const stored = readSessionUnlocks();
+    for (const [id, plaintext] of Object.entries(stored)) applyUnlock(id, plaintext);
+}
+
+async function tryUnlock(passphrase) {
+    const locked = allProjects.filter(p => p.status === 'locked' && p.lock);
+    if (!locked.length) return 0;
+    const stored = readSessionUnlocks();
+    let count = 0;
+    for (const p of locked) {
+        try {
+            const plaintext = await decryptLock(p.lock, passphrase);
+            stored[p.id] = plaintext;
+            applyUnlock(p.id, plaintext);
+            count++;
+        } catch {
+            // wrong key (or corrupt blob) — keep trying others
+        }
+    }
+    if (count > 0) {
+        sessionStorage.setItem('unlockedEntries', JSON.stringify(stored));
+        applyRoute();
+    }
+    return count;
+}
+
+function bindUnlockForm() {
+    const form = document.querySelector('.unlock-form');
+    const input = form?.querySelector('.unlock-input');
+    const status = document.querySelector('.unlock-status');
+    if (!form || !input) return;
+    let statusTimer = null;
+    const showStatus = (msg) => {
+        if (!status) return;
+        status.textContent = msg;
+        status.hidden = false;
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => { status.hidden = true; }, 3000);
+    };
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pass = input.value;
+        if (!pass) return;
+        showStatus('checking…');
+        const n = await tryUnlock(pass);
+        input.value = '';
+        showStatus(n === 0 ? 'no match' : `unlocked ${n} entr${n === 1 ? 'y' : 'ies'}`);
+    });
+}
+
+// --- End locked entries ---
+
 function normalizeProject(p) {
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
@@ -64,6 +168,7 @@ function normalizeProject(p) {
         isAudio: !!m.audio,
         audio: m.audio || null,
         waveIndex: m.waveIndex ?? null,
+        isPrivate: !!p._private,
     };
 }
 
@@ -90,7 +195,10 @@ function toggleAudio(project, waveObj) {
 }
 
 function publishedProjects() {
-    return allProjects.filter(p => (p.status || 'published') !== 'draft');
+    return allProjects.filter(p => {
+        const s = p.status || 'published';
+        return s !== 'draft' && s !== 'locked';
+    });
 }
 
 function filteredProjects(filter) {
@@ -281,7 +389,8 @@ let activeCarousel = null;
 function renderDetail(id) {
     const rawProject = allProjects.find(p => p.id === id);
     if (!rawProject) { location.hash = '#/'; return; }
-    if ((rawProject.status || 'published') === 'draft') { location.hash = '#/'; return; }
+    const status = rawProject.status || 'published';
+    if (status === 'draft' || status === 'locked') { location.hash = '#/'; return; }
 
     stopAllAudio();
     waveObjects.length = 0;
@@ -383,9 +492,10 @@ function renderDetail(id) {
     const descHtml = project.description
         ? `<p class="detail-description">${escapeHtml(project.description).replace(/\n/g, '<br>')}</p>`
         : '';
+    const privateBadge = project.isPrivate ? '<span class="private-badge">PRIVATE</span>' : '';
     meta.innerHTML = `
         <h2 class="detail-title"><span class="bold">${escapeHtml(project.id)}</span> ${escapeHtml(project.title)}</h2>
-        <p class="detail-module">${escapeHtml(project.module)}</p>
+        <p class="detail-module">${escapeHtml(project.module)}${privateBadge}</p>
         ${descHtml}
     `;
     detailSection.appendChild(meta);
@@ -458,6 +568,8 @@ fetch('data/projects.json')
     .then(r => r.json())
     .then(data => {
         allProjects = data;
+        restoreUnlockedSession();
+        bindUnlockForm();
         applyRoute();
     })
     .catch(err => {
