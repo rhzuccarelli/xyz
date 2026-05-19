@@ -17,33 +17,56 @@ fetch('data/projects.json')
         console.error("Error loading projects:", error);
     });
 
-// Helpers: add these above renderProjects
+// Helpers
 const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
 const isRaster = src => typeof src === 'string' && !isSVG(src);
 
-// Accepts both new and legacy shapes and returns { icon, photos }
-function normalizeMedia(p) {
-    let icon = p.icon || null;
-    let photos = Array.isArray(p.photos) ? p.photos.filter(isRaster) : [];
+// Normalize a project into a single internal shape regardless of source schema.
+// New shape: { media: { cover, gallery: [{src, alt}], audio, waveIndex } }
+// Legacy shapes (still tolerated this commit): { image }, { images: [...] }, { icon, photos: [...] }, { src, waveIndex, type: "audio" }
+function normalizeProject(p) {
+    const m = p.media || {};
 
-    // Legacy: single `image`
-    if (!icon && p.image && isSVG(p.image)) icon = p.image;
-    if (p.image && isRaster(p.image)) photos.unshift(p.image);
+    // Cover (single SVG-ish thumbnail)
+    let cover = m.cover || p.icon || null;
+    if (!cover && p.image && isSVG(p.image)) cover = p.image;
+    if (!cover && Array.isArray(p.images) && p.images.length && isSVG(p.images[0])) cover = p.images[0];
 
-    // Legacy: mixed `images` array
-    if (Array.isArray(p.images) && p.images.length) {
-        if (!icon && isSVG(p.images[0])) icon = p.images[0];
-        const rasters = p.images.filter(isRaster);
-        photos = photos.length ? photos.concat(rasters) : rasters;
+    // Gallery (raster photos for the viewer)
+    let gallery = [];
+    if (Array.isArray(m.gallery)) {
+        gallery = m.gallery
+            .filter(g => g && g.src)
+            .map(g => ({ src: g.src, alt: g.alt || p.title || '' }));
     }
-
-    // Dedup while preserving order
-    if (photos.length) {
+    if (!gallery.length) {
+        const legacyRasters = [];
+        if (Array.isArray(p.photos)) legacyRasters.push(...p.photos.filter(isRaster));
+        if (p.image && isRaster(p.image)) legacyRasters.push(p.image);
+        if (Array.isArray(p.images)) legacyRasters.push(...p.images.filter(isRaster));
         const seen = new Set();
-        photos = photos.filter(src => !seen.has(src) && seen.add(src));
+        gallery = legacyRasters
+            .filter(src => !seen.has(src) && seen.add(src))
+            .map(src => ({ src, alt: p.altText || p.title || '' }));
     }
 
-    return { icon, photos };
+    // Audio + waveform
+    const audio = m.audio || (p.type === 'audio' ? p.src : null);
+    const waveIndex = m.waveIndex ?? p.waveIndex ?? null;
+    const isAudio = !!audio;
+
+    return {
+        id: p.id,
+        title: p.title || '',
+        module: p.module,
+        description: p.description || '',
+        status: p.status || 'published',
+        cover,
+        gallery,
+        isAudio,
+        audio,
+        waveIndex,
+    };
 }
 
 function renderProjects(projectList) {
@@ -52,7 +75,10 @@ function renderProjects(projectList) {
     viewerContainer.innerHTML = '';
     waveObjects.length = 0;
 
-    projectList.forEach(project => {
+    projectList.forEach(rawProject => {
+        const project = normalizeProject(rawProject);
+        if (project.status === 'draft') return;
+
         const spacerCountA = Math.floor(Math.random() * 3);
         for (let i = 0; i < spacerCountA; i++) {
             const spacer = document.createElement('div');
@@ -67,27 +93,25 @@ function renderProjects(projectList) {
         const imageBox = document.createElement('div');
         imageBox.className = 'box';
 
-        if (project.type === "audio") {
-            const waveFn = waveForms[project.waveIndex % waveForms.length];
+        if (project.isAudio) {
+            const idx = project.waveIndex ?? 0;
+            const waveFn = waveForms[idx % waveForms.length];
             const waveObj = createCanvasWave(waveFn);
             waveObjects.push(waveObj);
             imageBox.appendChild(waveObj.canvas);
             waveObj.canvas.addEventListener("click", () => toggleAudio(project, waveObj));
-        } else if (project.type === "image") {
-            const { icon, photos } = normalizeMedia(project);
-
-            // Grid cover: prefer SVG icon, else first raster, else legacy fields
-            const cover = icon || photos?.[0] || project.image || (project.images?.[0] ?? '');
+        } else {
+            const cover = project.cover || project.gallery[0]?.src || '';
             if (cover) {
                 const img = document.createElement('img');
                 img.src = cover;
-                img.alt = project.altText || project.title;
+                img.alt = project.gallery[0]?.alt || project.title;
                 img.loading = isSVG(cover) ? 'eager' : 'lazy';
+                img.decoding = 'async';
                 imageBox.appendChild(img);
             }
 
-            // Only create a viewer if there are raster photos
-            if (Array.isArray(photos) && photos.length) {
+            if (project.gallery.length) {
                 projectBox.addEventListener("click", () => {
                     const target = document.getElementById(`viewer-${project.id}`);
                     if (target) target.scrollIntoView({ behavior: 'smooth' });
@@ -96,36 +120,37 @@ function renderProjects(projectList) {
                 const viewer = document.createElement('section');
                 viewer.className = 'project-viewer';
                 viewer.id = `viewer-${project.id}`;
-                const initial = photos[0]; // start at first raster photo
+                const initial = project.gallery[0];
                 viewer.innerHTML = `
                     <div class="carousel">
                         <button class="carousel-arrow left">&larr;</button>
-                        <img class="carousel-image" src="${initial}" alt="${project.title}" />
+                        <img class="carousel-image" src="${initial.src}" alt="${initial.alt}" />
                         <button class="carousel-arrow right">&rarr;</button>
                     </div>
                 `;
                 viewerContainer.appendChild(viewer);
 
-                if (photos.length > 1) {
-                    const viewerElement = viewer;
-                    const imageEl = viewerElement.querySelector('.carousel-image');
-                    const leftBtn = viewerElement.querySelector('.carousel-arrow.left');
-                    const rightBtn = viewerElement.querySelector('.carousel-arrow.right');
+                if (project.gallery.length > 1) {
+                    const imageEl = viewer.querySelector('.carousel-image');
+                    const leftBtn = viewer.querySelector('.carousel-arrow.left');
+                    const rightBtn = viewer.querySelector('.carousel-arrow.right');
 
                     let currentIndex = 0;
                     const updateImage = () => {
-                        imageEl.src = photos[currentIndex];
+                        const g = project.gallery[currentIndex];
+                        imageEl.src = g.src;
+                        imageEl.alt = g.alt;
                     };
 
                     leftBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        currentIndex = (currentIndex - 1 + photos.length) % photos.length;
+                        currentIndex = (currentIndex - 1 + project.gallery.length) % project.gallery.length;
                         updateImage();
                     });
 
                     rightBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        currentIndex = (currentIndex + 1) % photos.length;
+                        currentIndex = (currentIndex + 1) % project.gallery.length;
                         updateImage();
                     });
                 } else {
@@ -138,7 +163,7 @@ function renderProjects(projectList) {
         textBox.className = 'box text';
         textBox.innerHTML = `<span class="bold">${project.id}</span> ${project.title}`;
 
-        if (project.type === "audio") {
+        if (project.isAudio) {
             textBox.addEventListener("click", () => toggleAudio(project, waveObjects.at(-1)));
         }
 
@@ -215,7 +240,8 @@ function renderProjects(projectList) {
 
 
 function toggleAudio(project, waveObj) {
-    const isSame = currentlyPlayingSrc === project.src;
+    const src = project.audio || project.src;
+    const isSame = currentlyPlayingSrc === src;
     if (!audio.paused && isSame) {
         audio.pause();
         waveObj.deactivate();
@@ -225,8 +251,8 @@ function toggleAudio(project, waveObj) {
     waveObjects.forEach(w => w.deactivate());
     waveObj.activate();
     currentWave = waveObj;
-    audio.src = project.src;
-    currentlyPlayingSrc = project.src;
+    audio.src = src;
+    currentlyPlayingSrc = src;
     audio.play();
 }
 

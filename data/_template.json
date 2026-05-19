@@ -1,0 +1,19 @@
+{
+  "id": "MOD-NNN",
+  "slug": "lowercase-with-hyphens",
+  "title": "Project title",
+  "date": "2025-05",
+  "module": "design",
+  "tags": ["optional", "free-form"],
+  "status": "published",
+  "order": null,
+  "description": "Free text. Newlines (\\n) are preserved.",
+  "media": {
+    "cover": "images/something.svg",
+    "gallery": [
+      { "src": "images/something-01.avif", "alt": "alt text per image" }
+    ],
+    "audio": null,
+    "waveIndex": null
+  }
+}

@@ -1,65 +1,127 @@
 [
   {
-    "id": "001",
+    "id": "MUS-001",
+    "slug": "kava-post-tropical",
     "title": "Kava (post tropical)",
+    "date": null,
     "module": "music",
-    "type": "audio",
-    "src": "sounds/kava_v1.0.mp3",
-    "waveIndex": 7
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "",
+    "media": {
+      "cover": null,
+      "gallery": [],
+      "audio": "sounds/kava_v1.0.mp3",
+      "waveIndex": 7
+    }
   },
   {
-    "id": "002",
+    "id": "MUS-002",
+    "slug": "zylk",
     "title": "Zylk",
+    "date": null,
     "module": "music",
-    "type": "audio",
-    "src": "sounds/zylk_v1.0.mp3",
-    "waveIndex": 11
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "",
+    "media": {
+      "cover": null,
+      "gallery": [],
+      "audio": "sounds/zylk_v1.0.mp3",
+      "waveIndex": 11
+    }
   },
   {
-    "id": "XY001",
+    "id": "FUR-001",
+    "slug": "aigues-de-barcelona",
     "title": "Aigües de Barcelona",
+    "date": null,
     "module": "furniture",
-    "type": "image",
-    "image": "images/P001.svg",
-    "altText": "Perspective drawing of chair design"
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "",
+    "media": {
+      "cover": "images/P001.svg",
+      "gallery": [],
+      "audio": null,
+      "waveIndex": null
+    }
   },
   {
-    "id": "XY002",
+    "id": "FUR-002",
+    "slug": "modular-bench",
     "title": "Modular Bench",
+    "date": null,
     "module": "furniture",
-    "type": "image",
-    "image": "images/P002.svg",
-    "altText": "Exploded view of modular furniture"
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "",
+    "media": {
+      "cover": "images/P002.svg",
+      "gallery": [],
+      "audio": null,
+      "waveIndex": null
+    }
   },
   {
-    "id": "ENG001",
+    "id": "ENG-001",
+    "slug": "sensor-array",
     "title": "Sensor Array",
+    "date": null,
     "module": "engineering",
-    "type": "image",
-    "image": "images/P001.svg",
-    "altText": "Technical view of a sensor"
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "",
+    "media": {
+      "cover": "images/P001.svg",
+      "gallery": [],
+      "audio": null,
+      "waveIndex": null
+    }
   },
   {
-    "id": "V001",
+    "id": "VIS-001",
+    "slug": "pixel-drift",
     "title": "Pixel Drift",
+    "date": null,
     "module": "visual",
-    "type": "image",
-    "images": ["images/P002.svg","images/P001-1.avif"],
-    "altText": "Screenshot from visual experiment"
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "",
+    "media": {
+      "cover": "images/P002.svg",
+      "gallery": [
+        { "src": "images/P001-1.avif", "alt": "Pixel Drift, frame 1" }
+      ],
+      "audio": null,
+      "waveIndex": null
+    }
   },
-
   {
-    "id": "XY0021",
+    "id": "FUR-003",
+    "slug": "test-2",
     "title": "Test_2",
+    "date": null,
     "module": "furniture",
-    "type": "image",
-    "icon": "images/P002.svg",
-    "photos": [
-      "images/P001-1.avif",
-      "images/P001-2.avif",
-      "images/P001-3.avif"
-    ],
-    "description": "A modular water infrastructure system \ninspired by urban flows. \n \nan thoer stuff right?"
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A modular water infrastructure system\ninspired by urban flows.",
+    "media": {
+      "cover": "images/P002.svg",
+      "gallery": [
+        { "src": "images/P001-1.avif", "alt": "Test_2, view 1" },
+        { "src": "images/P001-2.avif", "alt": "Test_2, view 2" },
+        { "src": "images/P001-3.avif", "alt": "Test_2, view 3" }
+      ],
+      "audio": null,
+      "waveIndex": null
+    }
   }
-
 ]
