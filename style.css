@@ -16,6 +16,8 @@
 body {
     background: var(--color-muted);
     font-size: 9pt;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--color-primary);
 }
 
 .hide-on-small{
@@ -30,10 +32,8 @@ body {
 
 .sidebar {
     width: 17%; /* 1/6 of the screen */
-    /*background: var(--color-secondary);*/
     padding: 40px 20px;
     box-sizing: border-box;
-    font-family: "neue-haas-grotesk-display", sans-serif;
     text-align: right;
 }
 
@@ -167,20 +167,9 @@ nav {
     left: 6px;
     padding: 2px 6px;
     font-size: 1em;
-    font-weight: bold;
+    font-weight: 600;
     border-radius: 4px;
-    pointer-events: none; /* makes it click-through */
-
-
-    /*font-family: 'Noto Sans', sans-serif; /* Apply Noto Sans */
-    font-family: "neue-haas-grotesk-display", sans-serif;
-    font-style: normal;
-    /*font-family: 'Roboto', sans-serif; /* Apply Roboto */
-    /*font-family: 'IBM Plex Sans', sans-serif; /* Apply IBM Plex Sans */
-
-    color: var(--color-primary); /* Change to desired text color */
-
-
+    pointer-events: none;
     cursor: default;
 }
 
@@ -282,24 +271,14 @@ nav {
 
 .box.text {
     position: relative;
-    top: 0; /* Align to the top of the container */
-    left: 0; /* Align to the left of the container */
-    padding: 5%; /* Set padding as a percentage of the parent container's dimensions */
-    text-align: left; /* Ensure text is aligned to the left */
-
-    /*font-family: 'Noto Sans', sans-serif; /* Apply Noto Sans */
-    font-family: "neue-haas-grotesk-display", sans-serif;
-    font-style: normal;
-    /*font-family: 'Roboto', sans-serif; /* Apply Roboto */
-    /*font-family: 'IBM Plex Sans', sans-serif; /* Apply IBM Plex Sans */
-
-    color: var(--color-primary); /* Change to desired text color */
+    top: 0;
+    left: 0;
+    padding: 5%;
+    text-align: left;
     font-size: 1em;
     font-weight: 500;
     margin: 0;
-
     cursor: default;
-
 }
 
 .bold {
