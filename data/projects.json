@@ -1,0 +1,65 @@
+[
+  {
+    "id": "001",
+    "title": "Kava (post tropical)",
+    "module": "music",
+    "type": "audio",
+    "src": "sounds/kava_v1.0.mp3",
+    "waveIndex": 7
+  },
+  {
+    "id": "002",
+    "title": "Zylk",
+    "module": "music",
+    "type": "audio",
+    "src": "sounds/zylk_v1.0.mp3",
+    "waveIndex": 11
+  },
+  {
+    "id": "XY001",
+    "title": "Aigües de Barcelona",
+    "module": "furniture",
+    "type": "image",
+    "image": "images/P001.svg",
+    "altText": "Perspective drawing of chair design"
+  },
+  {
+    "id": "XY002",
+    "title": "Modular Bench",
+    "module": "furniture",
+    "type": "image",
+    "image": "images/P002.svg",
+    "altText": "Exploded view of modular furniture"
+  },
+  {
+    "id": "ENG001",
+    "title": "Sensor Array",
+    "module": "engineering",
+    "type": "image",
+    "image": "images/P001.svg",
+    "altText": "Technical view of a sensor"
+  },
+  {
+    "id": "V001",
+    "title": "Pixel Drift",
+    "module": "visual",
+    "type": "image",
+    "images": ["images/P002.svg","images/P001-1.avif"],
+    "altText": "Screenshot from visual experiment"
+  },
+
+  {
+    "id": "XY0021",
+    "title": "Test_2",
+    "module": "furniture",
+    "type": "image",
+    "icon": "images/P002.svg",
+    "photos": [
+      "images/P001-1.avif",
+      "images/P001-2.avif",
+      "images/P001-3.avif"
+    ],
+    "description": "A modular water infrastructure system \ninspired by urban flows. \n \nan thoer stuff right?"
+  }
+
+]

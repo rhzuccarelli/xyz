@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>zuccarelli.xyz</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <ul>
+            <li>
+                <a href="#" class="menu-toggle" data-target="home-desc">ZUCCARELLI.XYZ</a>
+
+            </li>
+
+            <li class="menu-section">
+                <a href="#" class="menu-toggle" data-target="XY-desc">XY-</a>
+                <div class="menu-desc" id="XY-desc">
+                    <p>---</p>
+                    <!-- <p>This is the plane where many of the design projects exist.</p> -->
+                    <ul class="submenu">
+                        <li><a href="#" class="module-filter" data-module="design">Design</a></li>
+                        <li><a href="#" class="module-filter" data-module="furniture">Furniture</a></li>
+                        <li><a href="#" class="module-filter" data-module="engineering">Engineering</a></li>
+                    </ul>
+                </div>
+            </li>
+
+            <li class="menu-section">
+                <a href="#" class="menu-toggle" data-target="YZ-desc">-YZ</a>
+                <div class="menu-desc" id="YZ-desc">
+                    <p>---</p>
+                    <!-- <p>This is the plane where many of the audio-visual projects exist.</p> -->
+                    <ul class="submenu">
+                        <li><a href="#" class="module-filter" data-module="visual">Visual</a></li>
+                        <li><a href="#" class="module-filter" data-module="music">Music Spin</a></li>
+                        <li><a href="#" class="module-filter" data-module="photo">Photography</a></li>
+                    </ul>
+                </div>
+            </li>
+
+            <li class="menu-section">
+                <a href="#" class="menu-toggle" data-target="about-desc">About</a>
+                <div class="menu-desc" id="about-desc">
+                    This site is a creative playground, blending code, sound, and visuals.
+                </div>
+            </li>
+        </ul>
+
+        <div class="note-block" id="op-note">
+            <p class="note">OPERATIONAL NOTE</p>
+            <p class="note">Browse modules to see tailored descriptions and projects.</p>
+        </div>
+
+        <div class="note-block">
+            <p class="copyright">&copy; zuccarelli 2025</p>
+        </div>
+
+        <div class="project-details hidden">
+            <h3 class="project-title"></h3>
+            <p class="project-description"></p>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+        <section id="projects">
+            <div class="project-plane">
+                <!-- Projects will be injected here -->
+            </div>
+            <div id="project-viewers">
+                <!-- Project viewers will stack here -->
+            </div>
+        </section>
+    </main>
+
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<!-- Script loading -->
+<script src="scripts/waveform.js"></script>
+<script src="scripts/render.js"></script>
+
+<!-- UI Logic -->
+<script>
+
+    const main = document.querySelector('.main-content');
+    const homeLink = document.querySelector('.menu-toggle[data-target="home-desc"]');
+
+    // Label swapper with memory of the original text
+    function setHomeLabel(atTop) {
+        if (!homeLink) return;
+        if (!homeLink.dataset.origLabel) {
+            homeLink.dataset.origLabel = homeLink.textContent.trim();
+        }
+        homeLink.textContent = atTop ? homeLink.dataset.origLabel : 'BACK TO THE TOP';
+    }
+
+    const opNote = document.getElementById('op-note');
+
+    function setOperationalNote(key = 'landing') {
+        if (!opNote) return;
+        const texts = {
+            landing: {
+                title: 'OPERATIONAL NOTE',
+                body: 'Scroll to explore the archive. Open XY- or -YZ to filter by plane. Click any tile to view details below.'
+            },
+            all: {
+                title: 'OPERATIONAL NOTE: ALL MODULES',
+                body: 'Showing the full archive. Use the sidebar to narrow your view.'
+            },
+            design:    { title: 'OPERATIONAL NOTE: DESIGN MODULE',     body: 'Concepts and outcomes in product and spatial design.' },
+            furniture: { title: 'OPERATIONAL NOTE: FURNITURE MODULE',  body: 'Physical objects for domestic and public interaction.' },
+            engineering:{title: 'OPERATIONAL NOTE: ENGINEERING MODULE',body: 'Technical development serving function and aesthetics.' },
+            visual:    { title: 'OPERATIONAL NOTE: VISUAL MODULE',     body: 'Image-based, motion and mixed-media experiments.' },
+            music:     { title: 'OPERATIONAL NOTE: MUSIC MODULE',      body: 'Early-stage sonic studies, recorded live, mostly raw.' },
+            photo:     { title: 'OPERATIONAL NOTE: PHOTOGRAPHY MODULE',body: 'Analog/digital explorations in light, texture and story.' }
+        };
+
+        const t = texts[key] || texts.landing;
+        opNote.innerHTML = `
+    <p class="note">${t.title}</p>
+    <p class="note">${t.body}</p>
+  `;
+    }
+
+    // Start with the landing label
+    setHomeLabel(true);
+    setOperationalNote('landing');
+
+
+    // Toggle submenu panels / smart "back to top"
+    document.querySelectorAll('.menu-toggle').forEach(toggle => {
+        toggle.addEventListener('click', function (e) {
+            e.preventDefault();
+
+            if (main.scrollTop > 8) {
+                main.scrollTo({ top: 0, behavior: 'smooth' });
+                setOperationalNote('landing');   // ← make the landing note show up again
+                return;
+            }
+
+            const targetId = this.getAttribute('data-target');
+            const desc = document.getElementById(targetId);
+            desc?.classList.toggle('open');
+            filterProjectsByModule('all');
+            setOperationalNote('all');         // ← if they expand from the top, treat it as “all”
+        });
+    });
+
+
+    // Filter by module
+    document.querySelectorAll('.module-filter').forEach(link => {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            const module = this.dataset.module.toLowerCase();
+
+            if (typeof window.filterProjectsByModule === 'function') {
+                window.filterProjectsByModule(module);
+            }
+
+            setOperationalNote(module);
+        });
+    });
+
+    function getNoteText(module) {
+        const notes = {
+            design: "This module explores concepts and outcomes of product and spatial design.",
+            furniture: "Dedicated to physical objects created for domestic and public interaction.",
+            engineering: "Projects combining aesthetics with functionality through technical development.",
+            visual: "Visual experiments — image-based, motion, or mixed media.",
+            music: "This section contains early-stage sonic experiments, captured live and left mostly untouched.",
+            photo: "Photography explorations — analog and digital — focused on texture, light, and story.",
+            all: "Browse all modules to see the full archive."
+        };
+        return notes[module] || "No additional description available.";
+    }
+</script>
+</body>
+</html>
