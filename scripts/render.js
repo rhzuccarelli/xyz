@@ -354,6 +354,19 @@ function renderDetail(id) {
             right.addEventListener('click', () => move(1));
             update();
             activeCarousel = { move };
+
+            // Basic touch swipe on the media area
+            let touchStartX = null;
+            mediaWrap.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+            }, { passive: true });
+            mediaWrap.addEventListener('touchend', (e) => {
+                if (touchStartX == null) return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                touchStartX = null;
+                if (Math.abs(dx) < 40) return;
+                move(dx < 0 ? 1 : -1);
+            }, { passive: true });
         }
     } else if (project.cover) {
         const img = document.createElement('img');
