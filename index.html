@@ -71,8 +71,19 @@
 
     <main class="main-content">
         <section id="index">
-            <div class="project-plane">
-                <!-- Projects will be injected here -->
+            <div class="view-toggle" role="tablist" aria-label="view mode">
+                <a href="#/" class="view-toggle-link" data-view="index">INDEX</a>
+                <span class="view-toggle-sep">/</span>
+                <a href="#/grid" class="view-toggle-link" data-view="grid">GRID</a>
+            </div>
+            <div class="project-list" hidden>
+                <div class="project-rows"></div>
+                <aside class="preview-pane">
+                    <div class="preview-pane-inner"></div>
+                </aside>
+            </div>
+            <div class="project-plane" hidden>
+                <!-- Grid view -->
             </div>
         </section>
         <section id="detail" hidden>
@@ -104,12 +115,13 @@
         });
     });
 
-    // Module filters set the route
+    // Module filters set the route, preserving the current view (index vs grid)
     document.querySelectorAll('.module-filter').forEach(link => {
         link.addEventListener('click', function (e) {
             e.preventDefault();
             const module = this.dataset.module.toLowerCase();
-            location.hash = `#/m/${module}`;
+            const inGrid = /^#\/grid(\/|$)/.test(location.hash);
+            location.hash = inGrid ? `#/grid/m/${module}` : `#/m/${module}`;
         });
     });
 </script>

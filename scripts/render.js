@@ -1,19 +1,25 @@
 // Static archive renderer.
 // Routes (hash-based, so it works on any plain static host):
-//   #/                    index, all projects
-//   #/m/<module>          index, filtered by module
+//   #/                    index (list) view, all projects
+//   #/m/<module>          index view, filtered
+//   #/grid                grid view, all projects
+//   #/grid/m/<module>     grid view, filtered
 //   #/p/<id>              detail view for a single project
 
 const audio = document.getElementById('audio');
 const indexSection = document.getElementById('index');
 const detailSection = document.getElementById('detail');
 const projectSection = indexSection.querySelector('.project-plane');
+const projectList = indexSection.querySelector('.project-list');
+const projectRows = indexSection.querySelector('.project-rows');
+const previewInner = indexSection.querySelector('.preview-pane-inner');
 const mainEl = document.querySelector('.main-content');
 
 const waveObjects = [];
 let currentlyPlayingSrc = null;
 let allProjects = [];
 let currentFilter = 'all';
+let currentView = 'index';
 
 const OP_NOTES = {
     landing:     { title: 'OPERATIONAL NOTE',                    body: 'Browse the archive. Open XY- or -YZ to filter by plane. Click any tile to open its detail.' },
@@ -158,13 +164,72 @@ function buildTile(rawProject) {
     return box;
 }
 
-function renderIndex(filter) {
+function buildRow(rawProject, num) {
+    const project = normalizeProject(rawProject);
+    const row = document.createElement('a');
+    row.className = 'project-row';
+    row.href = `#/p/${project.id}`;
+    row.dataset.id = project.id;
+    if (project.cover) row.dataset.cover = project.cover;
+    if (project.gallery[0]) row.dataset.preview = project.gallery[0].src;
+    row.dataset.isAudio = project.isAudio ? '1' : '0';
+
+    const dateText = rawProject.date || '—';
+    const tagsText = (rawProject.tags || []).join(' · ') || '';
+
+    row.innerHTML = `
+        <span class="row-num">${String(num).padStart(3, '0')}</span>
+        <span class="row-id">${escapeHtml(project.id)}</span>
+        <span class="row-title">${escapeHtml(project.title)}</span>
+        <span class="row-date">${escapeHtml(dateText)}</span>
+        <span class="row-module">${escapeHtml(project.module)}</span>
+        <span class="row-tags">${escapeHtml(tagsText)}</span>
+    `;
+    return row;
+}
+
+function updatePreview(row) {
+    if (!row) {
+        previewInner.innerHTML = '';
+        return;
+    }
+    const cover = row.dataset.cover || row.dataset.preview;
+    const isAudio = row.dataset.isAudio === '1';
+    if (cover) {
+        previewInner.innerHTML = `<img src="${cover}" alt="" loading="lazy" decoding="async" />`;
+    } else if (isAudio) {
+        previewInner.innerHTML = `<div class="preview-placeholder">${escapeHtml(row.dataset.id)}<br><small>audio</small></div>`;
+    } else {
+        previewInner.innerHTML = `<div class="preview-placeholder">${escapeHtml(row.dataset.id)}</div>`;
+    }
+}
+
+function renderListView(filter) {
+    stopAllAudio();
+    waveObjects.length = 0;
+    projectRows.innerHTML = '';
+
+    const visible = filteredProjects(filter);
+    visible.forEach((rawProject, i) => {
+        const row = buildRow(rawProject, i + 1);
+        row.addEventListener('mouseenter', () => updatePreview(row));
+        row.addEventListener('focus', () => updatePreview(row));
+        projectRows.appendChild(row);
+    });
+
+    // Default preview = first row's media
+    updatePreview(projectRows.firstElementChild);
+
+    projectList.hidden = false;
+    projectSection.hidden = true;
+}
+
+function renderGridView(filter) {
     stopAllAudio();
     waveObjects.length = 0;
     projectSection.innerHTML = '';
 
     const visible = filteredProjects(filter);
-
     visible.forEach(rawProject => {
         const project = normalizeProject(rawProject);
         const sa = seededInt(project.id + 'a', 3);
@@ -184,10 +249,30 @@ function renderIndex(filter) {
         }
     });
 
+    projectList.hidden = true;
+    projectSection.hidden = false;
+}
+
+function renderIndex(filter, view) {
+    if (view === 'grid') renderGridView(filter);
+    else renderListView(filter);
+
     detailSection.hidden = true;
     indexSection.hidden = false;
     mainEl.scrollTo({ top: 0 });
     setSidebarMode(filter === 'all' ? 'all' : filter, null);
+    updateViewToggle(view, filter);
+}
+
+function updateViewToggle(view, filter) {
+    const links = indexSection.querySelectorAll('.view-toggle-link');
+    links.forEach(a => {
+        const v = a.dataset.view;
+        a.classList.toggle('is-active', v === view);
+        // Update hrefs so the toggle preserves the current filter
+        const sub = filter && filter !== 'all' ? `/m/${filter}` : '';
+        a.href = v === 'grid' ? `#/grid${sub}` : `#/${sub.slice(1) || ''}`;
+    });
 }
 
 // Carousel state for the active detail view, so keydown can drive it.
@@ -310,19 +395,23 @@ function renderDetail(id) {
 
 function parseRoute(hash) {
     const h = (hash || '').replace(/^#/, '');
-    if (!h || h === '/' || h === '') return { type: 'index', filter: 'all' };
-    let m = h.match(/^\/m\/([\w-]+)$/);
-    if (m) return { type: 'index', filter: m[1] };
+    if (!h || h === '/' || h === '') return { type: 'index', view: 'index', filter: 'all' };
+    let m = h.match(/^\/grid\/m\/([\w-]+)$/);
+    if (m) return { type: 'index', view: 'grid', filter: m[1] };
+    if (h === '/grid' || h === '/grid/') return { type: 'index', view: 'grid', filter: 'all' };
+    m = h.match(/^\/m\/([\w-]+)$/);
+    if (m) return { type: 'index', view: 'index', filter: m[1] };
     m = h.match(/^\/p\/(.+)$/);
     if (m) return { type: 'detail', id: decodeURIComponent(m[1]) };
-    return { type: 'index', filter: 'all' };
+    return { type: 'index', view: 'index', filter: 'all' };
 }
 
 function applyRoute() {
     const route = parseRoute(location.hash);
     if (route.type === 'index') {
         currentFilter = route.filter;
-        renderIndex(route.filter);
+        currentView = route.view;
+        renderIndex(route.filter, route.view);
     } else {
         renderDetail(route.id);
     }
