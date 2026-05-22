@@ -31,22 +31,22 @@ let currentFilter = 'all';
 let currentView = 'index';
 
 const OP_NOTES = {
-    landing:        { title: 'OPERATIONAL NOTE',                 body: 'Pick a door. WORK for collaborations, OWN for objects, ARCHIVE for everything.' },
-    archive:        { title: 'OPERATIONAL NOTE: ARCHIVE',        body: 'Showing the full archive. Use XY- or -YZ to narrow by module.' },
-    design:         { title: 'OPERATIONAL NOTE: DESIGN MODULE',  body: 'Concepts and outcomes in product and spatial design.' },
-    furniture:      { title: 'OPERATIONAL NOTE: FURNITURE MODULE', body: 'Physical objects for domestic and public interaction.' },
-    engineering:    { title: 'OPERATIONAL NOTE: ENGINEERING MODULE', body: 'Technical development serving function and aesthetics.' },
-    visual:         { title: 'OPERATIONAL NOTE: VISUAL MODULE',  body: 'Image-based, motion and mixed-media experiments.' },
-    music:          { title: 'OPERATIONAL NOTE: MUSIC MODULE',   body: 'Early-stage sonic studies, recorded live, mostly raw.' },
-    photo:          { title: 'OPERATIONAL NOTE: PHOTOGRAPHY MODULE', body: 'Analog/digital explorations in light, texture and story.' },
-    detail:         { title: 'OPERATIONAL NOTE: VIEWING ENTRY',  body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return.' },
-    shop:           { title: 'OPERATIONAL NOTE: SHOP',           body: 'Items currently for sale. Checkout is hosted by Stripe; this site never sees card data.' },
-    work:           { title: 'OPERATIONAL NOTE: WORK',           body: 'Selected client work. Pick a discipline.' },
-    'work/engineering': { title: 'OPERATIONAL NOTE: WORK / ENGINEERING', body: 'Hardware and embedded systems — collaborations with product teams.' },
-    'work/product':     { title: 'OPERATIONAL NOTE: WORK / PRODUCT',     body: 'Industrial and product design — from sketch to shipping.' },
-    own:            { title: 'OPERATIONAL NOTE: OWN',            body: 'Things you can buy. Pick a category.' },
-    'own/furniture':    { title: 'OPERATIONAL NOTE: OWN / FURNITURE',    body: 'One-off and small-batch furniture pieces.' },
-    'own/editions':     { title: 'OPERATIONAL NOTE: OWN / EDITIONS',     body: 'Limited prints, art objects, and small runs.' },
+    landing:        { title: 'OP · HOME',          body: 'Pick a door. WORK for collaborations, OWN for objects, ARCHIVE for everything.' },
+    archive:        { title: 'OP · ARCHIVE',       body: 'Showing the full archive. Use XY- or -YZ to narrow by module.' },
+    design:         { title: 'OP · DESIGN',        body: 'Concepts and outcomes in product and spatial design.' },
+    furniture:      { title: 'OP · FURNITURE',     body: 'Physical objects for domestic and public interaction.' },
+    engineering:    { title: 'OP · ENGINEERING',   body: 'Technical development serving function and aesthetics.' },
+    visual:         { title: 'OP · VISUAL',        body: 'Image-based, motion and mixed-media experiments.' },
+    music:          { title: 'OP · MUSIC',         body: 'Early-stage sonic studies, recorded live, mostly raw.' },
+    photo:          { title: 'OP · PHOTOGRAPHY',   body: 'Analog/digital explorations in light, texture and story.' },
+    detail:         { title: 'OP · ENTRY',         body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return.' },
+    shop:           { title: 'OP · SHOP',          body: 'Items currently for sale. Checkout is hosted by Stripe; this site never sees card data.' },
+    work:           { title: 'OP · WORK',          body: 'Selected client work. Pick a discipline.' },
+    'work/engineering': { title: 'OP · WORK / ENGINEERING', body: 'Hardware and embedded systems — collaborations with product teams.' },
+    'work/product':     { title: 'OP · WORK / PRODUCT',     body: 'Industrial and product design — from sketch to shipping.' },
+    own:            { title: 'OP · OWN',           body: 'Things you can buy. Pick a category.' },
+    'own/furniture':    { title: 'OP · OWN / FURNITURE',    body: 'One-off and small-batch furniture pieces.' },
+    'own/editions':     { title: 'OP · OWN / EDITIONS',     body: 'Limited prints, art objects, and small runs.' },
 };
 
 const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
@@ -276,6 +276,22 @@ function setActiveSection(name) {
     document.querySelectorAll('.sb-section').forEach(li => {
         li.classList.toggle('is-active', li.dataset.section === name);
     });
+}
+
+function markActiveSidebarLink(hash, moduleFilter) {
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar) return;
+    sidebar.querySelectorAll('a[aria-current="page"]').forEach(a => a.removeAttribute('aria-current'));
+    sidebar.querySelectorAll('.module-filter.is-active').forEach(a => a.classList.remove('is-active'));
+    if (hash) {
+        const normalized = hash.replace(/\/$/, '');
+        const link = sidebar.querySelector(`a[href="${normalized}"]`) || sidebar.querySelector(`a[href="${normalized}/"]`);
+        if (link) link.setAttribute('aria-current', 'page');
+    }
+    if (moduleFilter && moduleFilter !== 'all') {
+        const mf = sidebar.querySelector(`.module-filter[data-module="${moduleFilter}"]`);
+        if (mf) mf.classList.add('is-active');
+    }
 }
 
 function hideAllStages() {
@@ -608,6 +624,16 @@ function renderDetail(id) {
     const prev = idx > 0 ? peers[idx - 1] : null;
     const next = idx >= 0 && idx < peers.length - 1 ? peers[idx + 1] : null;
 
+    const crumbs = document.createElement('nav');
+    crumbs.className = 'detail-crumbs';
+    crumbs.setAttribute('aria-label', 'breadcrumb');
+    const archiveHref = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
+    const moduleCrumb = project.module
+        ? `<a href="#/archive/m/${escapeHtml(project.module)}">${escapeHtml(project.module)}</a> / `
+        : '';
+    crumbs.innerHTML = `<a href="${archiveHref}">archive</a> / ${moduleCrumb}<span class="detail-crumbs-id">${escapeHtml(project.id)}</span>`;
+    detailSection.appendChild(crumbs);
+
     const mediaWrap = document.createElement('div');
     mediaWrap.className = 'detail-media';
 
@@ -683,12 +709,10 @@ function renderDetail(id) {
 
     detailSection.appendChild(mediaWrap);
 
-    const upHref = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
     const navEl = document.createElement('nav');
     navEl.className = 'detail-nav';
     navEl.innerHTML = `
         <span class="detail-nav-prev">${prev ? `<a href="#/p/${prev.id}">← ${escapeHtml(prev.id)} ${escapeHtml(prev.title)}</a>` : ''}</span>
-        <a class="detail-nav-up" href="${upHref}">archive</a>
         <span class="detail-nav-next">${next ? `<a href="#/p/${next.id}">${escapeHtml(next.id)} ${escapeHtml(next.title)} →</a>` : ''}</span>
     `;
     detailSection.appendChild(navEl);
@@ -759,6 +783,10 @@ function applyRoute() {
         location.replace(location.pathname + location.search + route.to);
         return;
     }
+    // Clear the archive filter whenever we leave archive/detail context
+    if (route.type !== 'archive' && route.type !== 'detail') {
+        currentFilter = 'all';
+    }
     if (route.type === 'home') {
         renderHomepage();
     } else if (route.type === 'landing') {
@@ -778,6 +806,7 @@ function applyRoute() {
     } else if (route.type === 'detail') {
         renderDetail(route.id);
     }
+    markActiveSidebarLink(location.hash || '#/', currentFilter);
 }
 
 window.addEventListener('hashchange', applyRoute);
