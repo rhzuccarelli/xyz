@@ -37,27 +37,27 @@
             <li class="menu-section sb-section" data-section="archive">
                 <a href="#/archive" class="menu-top">ARCHIVE</a>
                 <div class="archive-subnav">
-                    <a href="#" class="menu-toggle" data-target="XY-desc">XY-</a>
+                    <button type="button" class="menu-toggle" data-target="XY-desc" aria-expanded="false">XY-</button>
                     <div class="menu-desc" id="XY-desc">
                         <ul class="submenu">
-                            <li><a href="#" class="module-filter" data-module="design">Design</a></li>
-                            <li><a href="#" class="module-filter" data-module="furniture">Furniture</a></li>
-                            <li><a href="#" class="module-filter" data-module="engineering">Engineering</a></li>
+                            <li><a href="#/archive/m/design" class="module-filter" data-module="design">Design</a></li>
+                            <li><a href="#/archive/m/furniture" class="module-filter" data-module="furniture">Furniture</a></li>
+                            <li><a href="#/archive/m/engineering" class="module-filter" data-module="engineering">Engineering</a></li>
                         </ul>
                     </div>
-                    <a href="#" class="menu-toggle" data-target="YZ-desc">-YZ</a>
+                    <button type="button" class="menu-toggle" data-target="YZ-desc" aria-expanded="false">-YZ</button>
                     <div class="menu-desc" id="YZ-desc">
                         <ul class="submenu">
-                            <li><a href="#" class="module-filter" data-module="visual">Visual</a></li>
-                            <li><a href="#" class="module-filter" data-module="music">Music Spin</a></li>
-                            <li><a href="#" class="module-filter" data-module="photo">Photography</a></li>
+                            <li><a href="#/archive/m/visual" class="module-filter" data-module="visual">Visual</a></li>
+                            <li><a href="#/archive/m/music" class="module-filter" data-module="music">Music Spin</a></li>
+                            <li><a href="#/archive/m/photo" class="module-filter" data-module="photo">Photography</a></li>
                         </ul>
                     </div>
                 </div>
             </li>
 
             <li class="menu-section">
-                <a href="#" class="menu-toggle" data-target="about-desc">About</a>
+                <button type="button" class="menu-toggle" data-target="about-desc" aria-expanded="false">About</button>
                 <div class="menu-desc" id="about-desc">
                     This site is a creative playground, blending code, sound, and visuals.
                 </div>
@@ -122,6 +122,7 @@
                 <span class="view-toggle-sep">/</span>
                 <a href="#/archive/grid" class="view-toggle-link" data-view="grid">GRID</a>
             </div>
+            <div class="archive-notice" hidden></div>
             <div class="project-list" hidden>
                 <div class="project-rows"></div>
                 <aside class="preview-pane">
@@ -165,17 +166,10 @@
             if (targetId === 'home-desc') return;
             e.preventDefault();
             const desc = document.getElementById(targetId);
-            desc?.classList.toggle('open');
-        });
-    });
-
-    // Module filters set the route within the archive section
-    document.querySelectorAll('.module-filter').forEach(link => {
-        link.addEventListener('click', function (e) {
-            e.preventDefault();
-            const module = this.dataset.module.toLowerCase();
-            const inGrid = /^#\/archive\/grid(\/|$)/.test(location.hash);
-            location.hash = inGrid ? `#/archive/grid/m/${module}` : `#/archive/m/${module}`;
+            const opened = desc?.classList.toggle('open');
+            if (this.tagName === 'BUTTON') {
+                this.setAttribute('aria-expanded', opened ? 'true' : 'false');
+            }
         });
     });
 </script>

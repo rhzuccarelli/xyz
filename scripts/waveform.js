@@ -52,15 +52,24 @@ function createCanvasWave(waveFn) {
     const secondaryFn = waveForms[(waveForms.indexOf(waveFn) + 3) % waveForms.length];
     const tertiaryFn = waveForms[(waveForms.indexOf(waveFn) + 5) % waveForms.length];
 
+    const styles = getComputedStyle(document.documentElement);
+    const tokenColor = (name, fallback) => (styles.getPropertyValue(name).trim() || fallback);
+    const colors = {
+        primary:   tokenColor('--color-primary',    '#1a1a1a'),
+        mute:      tokenColor('--color-text-mute',  '#666'),
+        faint:     tokenColor('--color-text-faint', '#777'),
+        secondary: tokenColor('--color-secondary',  '#c9c9c9'),
+    };
+
     function drawWave() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         t += 0.2;
         const time = isActive ? t + offset : 0;
 
         const allWaves = [
-            { fn: waveFn, color: '#000' },
-            { fn: secondaryFn, color: '#666' },
-            { fn: tertiaryFn, color: '#aaa' }
+            { fn: waveFn,       color: colors.primary },
+            { fn: secondaryFn,  color: colors.mute },
+            { fn: tertiaryFn,   color: colors.faint }
         ];
 
         allWaves.forEach(({ fn, color }, layerIndex) => {
@@ -77,11 +86,11 @@ function createCanvasWave(waveFn) {
                 else ctx.lineTo(posX, posY);
             }
 
-            ctx.strokeStyle = isActive ? color : '#ccc';
+            ctx.strokeStyle = isActive ? color : colors.secondary;
             ctx.lineWidth = 2 + (layerIndex === 0 ? 0.5 : -0.5);
             ctx.stroke();
 
-            ctx.fillStyle = isActive ? color : '#999';
+            ctx.fillStyle = isActive ? color : colors.faint;
             points.forEach(pt => {
                 ctx.beginPath();
                 ctx.arc(pt.x, pt.y, 1, 0, Math.PI * 2);

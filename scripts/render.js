@@ -21,6 +21,7 @@ const projectRows = indexSection.querySelector('.project-rows');
 const previewInner = indexSection.querySelector('.preview-pane-inner');
 const sectionHeader = indexSection.querySelector('.section-header');
 const viewToggle = indexSection.querySelector('.view-toggle');
+const archiveNotice = indexSection.querySelector('.archive-notice');
 const mainEl = document.querySelector('.main-content');
 
 const waveObjects = [];
@@ -28,7 +29,15 @@ let currentlyPlayingSrc = null;
 let allProjects = [];
 let sections = null;
 let currentFilter = 'all';
-let currentView = 'index';
+let currentView = (() => {
+    try { return sessionStorage.getItem('xyz.view') || 'index'; }
+    catch { return 'index'; }
+})();
+
+function persistView(v) {
+    currentView = v;
+    try { sessionStorage.setItem('xyz.view', v); } catch {}
+}
 
 const OP_NOTES = {
     landing:        { title: 'OP · HOME',          body: 'Pick a door. WORK for collaborations, OWN for objects, ARCHIVE for everything.' },
@@ -548,6 +557,7 @@ function renderWorkSection(slug) {
     indexSection.hidden = false;
     setActiveSection('work');
     setSidebarMode(`work/${slug}`, null);
+    setArchiveNotice(null);
 
     const conf = (sections && sections.work && sections.work[slug]) || {};
     const contact = sections?.work?.contact || null;
@@ -564,6 +574,7 @@ function renderOwnSection(slug) {
     indexSection.hidden = false;
     setActiveSection('own');
     setSidebarMode(`own/${slug}`, null);
+    setArchiveNotice(null);
 
     const conf = (sections && sections.own && sections.own[slug]) || {};
     setSectionHeader({ blurb: conf.blurb || '' });
@@ -573,6 +584,25 @@ function renderOwnSection(slug) {
     mainEl.scrollTo({ top: 0 });
 }
 
+function setArchiveNotice(filter) {
+    if (!archiveNotice) return;
+    const parts = [];
+    if (filter && filter !== 'all') {
+        parts.push(`<span class="notice-pill">filtered · ${escapeHtml(filter)} <a href="#/archive" class="notice-clear" aria-label="clear filter">×</a></span>`);
+    }
+    const lockedCount = allProjects.filter(p => (p.status || 'published') === 'locked').length;
+    if (lockedCount > 0) {
+        parts.push(`<a href="#/unlock" class="notice-lock">${lockedCount} entr${lockedCount === 1 ? 'y' : 'ies'} locked · enter passphrase</a>`);
+    }
+    if (parts.length) {
+        archiveNotice.innerHTML = parts.join('');
+        archiveNotice.hidden = false;
+    } else {
+        archiveNotice.innerHTML = '';
+        archiveNotice.hidden = true;
+    }
+}
+
 function renderArchive(filter, view) {
     stopAllAudio();
     hideAllStages();
@@ -580,6 +610,7 @@ function renderArchive(filter, view) {
     setActiveSection('archive');
     setSidebarMode(filter === 'all' ? 'archive' : filter, null);
     setSectionHeader(null);
+    setArchiveNotice(filter);
 
     if (view === 'grid') renderGridView(filter);
     else renderListView({ filter });
@@ -595,6 +626,7 @@ function renderShop() {
     setActiveSection('own'); // shop is conceptually under "own"
     setSidebarMode('shop', null);
     setSectionHeader(null);
+    setArchiveNotice(null);
     updateViewToggle('index', null, false);
     renderListView({ shop: true, emptyText: 'Nothing for sale right now.' });
 
@@ -783,6 +815,14 @@ function applyRoute() {
         location.replace(location.pathname + location.search + route.to);
         return;
     }
+    // Honor the persisted view (index/grid) when entering archive without an
+    // explicit /grid segment in the URL.
+    if (route.type === 'archive' && route.view === 'index' && currentView === 'grid'
+        && /^#?\/archive(\/m\/[\w-]+)?\/?$/.test(location.hash)) {
+        const mod = route.filter && route.filter !== 'all' ? `/m/${route.filter}` : '';
+        location.replace(location.pathname + location.search + `#/archive/grid${mod}`);
+        return;
+    }
     // Clear the archive filter whenever we leave archive/detail context
     if (route.type !== 'archive' && route.type !== 'detail') {
         currentFilter = 'all';
@@ -797,7 +837,7 @@ function applyRoute() {
         renderOwnSection(route.slug);
     } else if (route.type === 'archive') {
         currentFilter = route.filter;
-        currentView = route.view;
+        persistView(route.view);
         renderArchive(route.filter, route.view);
     } else if (route.type === 'unlock') {
         renderUnlock();
