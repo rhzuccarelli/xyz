@@ -15,33 +15,44 @@
     <aside class="sidebar">
         <ul>
             <li>
-                <a href="#" class="menu-toggle" data-target="home-desc">ZUCCARELLI.XYZ</a>
-
+                <a href="#/" class="menu-toggle home-link" data-target="home-desc">ZUCCARELLI.XYZ</a>
             </li>
 
-            <li class="menu-section">
-                <a href="#" class="menu-toggle" data-target="XY-desc">XY-</a>
-                <div class="menu-desc" id="XY-desc">
-                    <p>---</p>
-                    <!-- <p>This is the plane where many of the design projects exist.</p> -->
-                    <ul class="submenu">
-                        <li><a href="#" class="module-filter" data-module="design">Design</a></li>
-                        <li><a href="#" class="module-filter" data-module="furniture">Furniture</a></li>
-                        <li><a href="#" class="module-filter" data-module="engineering">Engineering</a></li>
-                    </ul>
-                </div>
+            <li class="menu-section sb-section" data-section="work">
+                <a href="#/work" class="menu-top">WORK</a>
+                <ul class="submenu">
+                    <li><a href="#/work/engineering">Engineering</a></li>
+                    <li><a href="#/work/product">Product</a></li>
+                </ul>
             </li>
 
-            <li class="menu-section">
-                <a href="#" class="menu-toggle" data-target="YZ-desc">-YZ</a>
-                <div class="menu-desc" id="YZ-desc">
-                    <p>---</p>
-                    <!-- <p>This is the plane where many of the audio-visual projects exist.</p> -->
-                    <ul class="submenu">
-                        <li><a href="#" class="module-filter" data-module="visual">Visual</a></li>
-                        <li><a href="#" class="module-filter" data-module="music">Music Spin</a></li>
-                        <li><a href="#" class="module-filter" data-module="photo">Photography</a></li>
-                    </ul>
+            <li class="menu-section sb-section" data-section="own">
+                <a href="#/own" class="menu-top">OWN</a>
+                <ul class="submenu">
+                    <li><a href="#/own/furniture">Furniture</a></li>
+                    <li><a href="#/own/editions">Editions</a></li>
+                </ul>
+            </li>
+
+            <li class="menu-section sb-section" data-section="archive">
+                <a href="#/archive" class="menu-top">ARCHIVE</a>
+                <div class="archive-subnav">
+                    <a href="#" class="menu-toggle" data-target="XY-desc">XY-</a>
+                    <div class="menu-desc" id="XY-desc">
+                        <ul class="submenu">
+                            <li><a href="#" class="module-filter" data-module="design">Design</a></li>
+                            <li><a href="#" class="module-filter" data-module="furniture">Furniture</a></li>
+                            <li><a href="#" class="module-filter" data-module="engineering">Engineering</a></li>
+                        </ul>
+                    </div>
+                    <a href="#" class="menu-toggle" data-target="YZ-desc">-YZ</a>
+                    <div class="menu-desc" id="YZ-desc">
+                        <ul class="submenu">
+                            <li><a href="#" class="module-filter" data-module="visual">Visual</a></li>
+                            <li><a href="#" class="module-filter" data-module="music">Music Spin</a></li>
+                            <li><a href="#" class="module-filter" data-module="photo">Photography</a></li>
+                        </ul>
+                    </div>
                 </div>
             </li>
 
@@ -50,10 +61,6 @@
                 <div class="menu-desc" id="about-desc">
                     This site is a creative playground, blending code, sound, and visuals.
                 </div>
-            </li>
-
-            <li class="menu-section shop-section" hidden>
-                <a href="#/shop">Shop</a>
             </li>
         </ul>
 
@@ -74,11 +81,44 @@
     </aside>
 
     <main class="main-content">
-        <section id="index">
+        <section id="home" hidden>
+            <div class="home-stage">
+                <h1 class="home-name"></h1>
+                <p class="home-tagline"></p>
+                <nav class="home-doors">
+                    <a href="#/work" class="home-door">
+                        <span class="home-door-label">WORK</span>
+                        <span class="home-door-sub">client work · engineering + product</span>
+                    </a>
+                    <a href="#/own" class="home-door">
+                        <span class="home-door-label">OWN</span>
+                        <span class="home-door-sub">objects for sale · furniture + editions</span>
+                    </a>
+                    <a href="#/archive" class="home-door">
+                        <span class="home-door-label">ARCHIVE</span>
+                        <span class="home-door-sub">everything · the full picture</span>
+                    </a>
+                </nav>
+            </div>
+        </section>
+
+        <section id="landing" hidden>
+            <div class="landing-stage">
+                <p class="landing-intro"></p>
+                <nav class="landing-doors"></nav>
+                <p class="landing-contact" hidden></p>
+            </div>
+        </section>
+
+        <section id="index" hidden>
+            <div class="section-header" hidden>
+                <p class="section-blurb"></p>
+                <p class="section-contact" hidden></p>
+            </div>
             <div class="view-toggle" role="tablist" aria-label="view mode">
-                <a href="#/" class="view-toggle-link" data-view="index">INDEX</a>
+                <a href="#/archive" class="view-toggle-link" data-view="index">INDEX</a>
                 <span class="view-toggle-sep">/</span>
-                <a href="#/grid" class="view-toggle-link" data-view="grid">GRID</a>
+                <a href="#/archive/grid" class="view-toggle-link" data-view="grid">GRID</a>
             </div>
             <div class="project-list" hidden>
                 <div class="project-rows"></div>
@@ -100,7 +140,7 @@
                     <button type="submit" class="unlock-submit" aria-label="submit">&rarr;</button>
                 </form>
                 <p class="unlock-status note" hidden></p>
-                <a href="#/" class="unlock-back">&larr; back to index</a>
+                <a href="#/" class="unlock-back">&larr; back to home</a>
             </div>
         </section>
     </main>
@@ -115,27 +155,25 @@
 
 <!-- Sidebar interactions: clicks update the route; the router does the rest -->
 <script>
-    // Accordion expand/collapse for XY- / -YZ panels (purely visual)
+    // Accordion expand/collapse for XY- / -YZ / About panels (purely visual)
     document.querySelectorAll('.menu-toggle[data-target]').forEach(toggle => {
         toggle.addEventListener('click', function (e) {
-            e.preventDefault();
             const targetId = this.getAttribute('data-target');
-            if (targetId === 'home-desc') {
-                location.hash = '#/';
-                return;
-            }
+            // home-desc / home-link goes to homepage; let the default href work
+            if (targetId === 'home-desc') return;
+            e.preventDefault();
             const desc = document.getElementById(targetId);
             desc?.classList.toggle('open');
         });
     });
 
-    // Module filters set the route, preserving the current view (index vs grid)
+    // Module filters set the route within the archive section
     document.querySelectorAll('.module-filter').forEach(link => {
         link.addEventListener('click', function (e) {
             e.preventDefault();
             const module = this.dataset.module.toLowerCase();
-            const inGrid = /^#\/grid(\/|$)/.test(location.hash);
-            location.hash = inGrid ? `#/grid/m/${module}` : `#/m/${module}`;
+            const inGrid = /^#\/archive\/grid(\/|$)/.test(location.hash);
+            location.hash = inGrid ? `#/archive/grid/m/${module}` : `#/archive/m/${module}`;
         });
     });
 </script>

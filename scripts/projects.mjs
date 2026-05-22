@@ -20,6 +20,7 @@ const projectsPath = resolve(root, 'data', 'projects.json');
 
 const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
 const STATUSES = ['draft', 'published', 'locked'];
+const SURFACES = ['work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
 
 const MODULE_PREFIX = {
@@ -81,6 +82,9 @@ function validateEntry(p, idx, ids, slugs) {
     if (p.forSale !== undefined) {
       errors.push(`${where}: locked entry must not have "forSale" (would leak that something is being sold)`);
     }
+    if (p.surface !== undefined) {
+      errors.push(`${where}: locked entry must not have "surface" (would leak existence on a middle-layer page)`);
+    }
     if (p.lock !== undefined && !isValidLockBlob(p.lock)) {
       errors.push(`${where}: lock blob is missing salt/iv/ciphertext or has non-base64 values`);
     }
@@ -119,6 +123,17 @@ function validateEntry(p, idx, ids, slugs) {
       }
       if (fs.note != null && typeof fs.note !== 'string') {
         errors.push(`${where}: forSale.note must be a string`);
+      }
+    }
+  }
+  if (p.surface !== undefined) {
+    if (!Array.isArray(p.surface)) {
+      errors.push(`${where}: surface must be an array of strings`);
+    } else {
+      for (const s of p.surface) {
+        if (!SURFACES.includes(s)) {
+          errors.push(`${where}: surface value "${s}" not in ${SURFACES.join(', ')}`);
+        }
       }
     }
   }

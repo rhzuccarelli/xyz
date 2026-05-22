@@ -1,14 +1,17 @@
 // Static archive renderer.
-// Routes (hash-based, so it works on any plain static host):
-//   #/                    index (list) view, all projects
-//   #/m/<module>          index view, filtered
-//   #/grid                grid view, all projects
-//   #/grid/m/<module>     grid view, filtered
-//   #/p/<id>              detail view for a single project
-//   #/shop                list view of for-sale entries
-//   #/unlock              passphrase prompt for locked entries (unlisted)
+// Three-tier IA:
+//   Surface — #/                              homepage with three doors
+//   Middle  — #/work, #/work/<slug>            curated portfolio (Engineering, Product)
+//             #/own,  #/own/<slug>             curated shop (Furniture, Editions)
+//             #/archive                        entry to the full archive
+//   Depth   — #/archive, #/archive/m/<mod>,    the existing list / grid / detail flow
+//             #/archive/grid, #/archive/grid/m/<mod>, #/p/<id>
+//   Aux     — #/shop                           every for-sale item in one list (no sidebar link)
+//             #/unlock                         passphrase prompt (unlisted)
 
 const audio = document.getElementById('audio');
+const homeSection = document.getElementById('home');
+const landingSection = document.getElementById('landing');
 const indexSection = document.getElementById('index');
 const detailSection = document.getElementById('detail');
 const unlockSection = document.getElementById('unlock');
@@ -16,25 +19,34 @@ const projectSection = indexSection.querySelector('.project-plane');
 const projectList = indexSection.querySelector('.project-list');
 const projectRows = indexSection.querySelector('.project-rows');
 const previewInner = indexSection.querySelector('.preview-pane-inner');
+const sectionHeader = indexSection.querySelector('.section-header');
+const viewToggle = indexSection.querySelector('.view-toggle');
 const mainEl = document.querySelector('.main-content');
 
 const waveObjects = [];
 let currentlyPlayingSrc = null;
 let allProjects = [];
+let sections = null;
 let currentFilter = 'all';
 let currentView = 'index';
 
 const OP_NOTES = {
-    landing:     { title: 'OPERATIONAL NOTE',                    body: 'Browse the archive. Open XY- or -YZ to filter by plane. Click any tile to open its detail.' },
-    all:         { title: 'OPERATIONAL NOTE: ALL MODULES',        body: 'Showing the full archive. Use the sidebar to narrow your view.' },
-    design:      { title: 'OPERATIONAL NOTE: DESIGN MODULE',      body: 'Concepts and outcomes in product and spatial design.' },
-    furniture:   { title: 'OPERATIONAL NOTE: FURNITURE MODULE',   body: 'Physical objects for domestic and public interaction.' },
-    engineering: { title: 'OPERATIONAL NOTE: ENGINEERING MODULE', body: 'Technical development serving function and aesthetics.' },
-    visual:      { title: 'OPERATIONAL NOTE: VISUAL MODULE',      body: 'Image-based, motion and mixed-media experiments.' },
-    music:       { title: 'OPERATIONAL NOTE: MUSIC MODULE',       body: 'Early-stage sonic studies, recorded live, mostly raw.' },
-    photo:       { title: 'OPERATIONAL NOTE: PHOTOGRAPHY MODULE', body: 'Analog/digital explorations in light, texture and story.' },
-    detail:      { title: 'OPERATIONAL NOTE: VIEWING ENTRY',      body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return to the index.' },
-    shop:        { title: 'OPERATIONAL NOTE: SHOP',               body: 'Items currently for sale. Checkout is hosted by Stripe; this site never sees card data.' },
+    landing:        { title: 'OPERATIONAL NOTE',                 body: 'Pick a door. WORK for collaborations, OWN for objects, ARCHIVE for everything.' },
+    archive:        { title: 'OPERATIONAL NOTE: ARCHIVE',        body: 'Showing the full archive. Use XY- or -YZ to narrow by module.' },
+    design:         { title: 'OPERATIONAL NOTE: DESIGN MODULE',  body: 'Concepts and outcomes in product and spatial design.' },
+    furniture:      { title: 'OPERATIONAL NOTE: FURNITURE MODULE', body: 'Physical objects for domestic and public interaction.' },
+    engineering:    { title: 'OPERATIONAL NOTE: ENGINEERING MODULE', body: 'Technical development serving function and aesthetics.' },
+    visual:         { title: 'OPERATIONAL NOTE: VISUAL MODULE',  body: 'Image-based, motion and mixed-media experiments.' },
+    music:          { title: 'OPERATIONAL NOTE: MUSIC MODULE',   body: 'Early-stage sonic studies, recorded live, mostly raw.' },
+    photo:          { title: 'OPERATIONAL NOTE: PHOTOGRAPHY MODULE', body: 'Analog/digital explorations in light, texture and story.' },
+    detail:         { title: 'OPERATIONAL NOTE: VIEWING ENTRY',  body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return.' },
+    shop:           { title: 'OPERATIONAL NOTE: SHOP',           body: 'Items currently for sale. Checkout is hosted by Stripe; this site never sees card data.' },
+    work:           { title: 'OPERATIONAL NOTE: WORK',           body: 'Selected client work. Pick a discipline.' },
+    'work/engineering': { title: 'OPERATIONAL NOTE: WORK / ENGINEERING', body: 'Hardware and embedded systems — collaborations with product teams.' },
+    'work/product':     { title: 'OPERATIONAL NOTE: WORK / PRODUCT',     body: 'Industrial and product design — from sketch to shipping.' },
+    own:            { title: 'OPERATIONAL NOTE: OWN',            body: 'Things you can buy. Pick a category.' },
+    'own/furniture':    { title: 'OPERATIONAL NOTE: OWN / FURNITURE',    body: 'One-off and small-batch furniture pieces.' },
+    'own/editions':     { title: 'OPERATIONAL NOTE: OWN / EDITIONS',     body: 'Limited prints, art objects, and small runs.' },
 };
 
 const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
@@ -43,7 +55,6 @@ function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Cheap deterministic hash so spacers don't reshuffle on every filter change.
 function seededInt(seed, modulo) {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) h = ((h ^ seed.charCodeAt(i)) * 16777619) >>> 0;
@@ -118,7 +129,7 @@ async function tryUnlock(passphrase) {
             applyUnlock(p.id, plaintext);
             count++;
         } catch {
-            // wrong key (or corrupt blob) — keep trying others
+            // wrong key — keep trying others
         }
     }
     if (count > 0) {
@@ -153,7 +164,7 @@ function bindUnlockForm() {
         } else {
             showStatus(`unlocked ${n} entr${n === 1 ? 'y' : 'ies'}`);
             if (location.hash.startsWith('#/unlock')) {
-                setTimeout(() => { location.hash = '#/'; }, 800);
+                setTimeout(() => { location.hash = '#/archive'; }, 800);
             }
         }
     });
@@ -164,9 +175,7 @@ function bindUnlockForm() {
 function normalizeProject(p) {
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
-        ? m.gallery
-            .filter(g => g && g.src)
-            .map(g => ({ src: g.src, alt: g.alt || p.title || '' }))
+        ? m.gallery.filter(g => g && g.src).map(g => ({ src: g.src, alt: g.alt || p.title || '' }))
         : [];
     return {
         id: p.id,
@@ -181,6 +190,7 @@ function normalizeProject(p) {
         waveIndex: m.waveIndex ?? null,
         isPrivate: !!p._private,
         forSale: p.forSale || null,
+        surface: Array.isArray(p.surface) ? p.surface : [],
     };
 }
 
@@ -218,6 +228,10 @@ function filteredProjects(filter) {
     return filter === 'all' ? list : list.filter(p => p.module === filter);
 }
 
+function surfaceFilteredProjects(surfaceKey) {
+    return publishedProjects().filter(p => Array.isArray(p.surface) && p.surface.includes(surfaceKey));
+}
+
 function setOperationalNote(key) {
     const note = document.getElementById('op-note');
     if (!note) return;
@@ -226,11 +240,6 @@ function setOperationalNote(key) {
 }
 
 function setSidebarMode(mode, project) {
-    const home = document.querySelector('.menu-toggle[data-target="home-desc"]');
-    if (home) {
-        if (!home.dataset.origLabel) home.dataset.origLabel = home.textContent.trim();
-        home.textContent = mode === 'detail' ? 'BACK' : home.dataset.origLabel;
-    }
     const details = document.querySelector('.sidebar .project-details');
     if (mode === 'detail' && project) {
         details?.classList.remove('hidden');
@@ -239,9 +248,28 @@ function setSidebarMode(mode, project) {
         setOperationalNote('detail');
     } else {
         details?.classList.add('hidden');
-        setOperationalNote(mode === 'all' ? 'all' : (mode in OP_NOTES ? mode : 'landing'));
+        setOperationalNote(mode in OP_NOTES ? mode : 'landing');
     }
 }
+
+function setActiveSection(name) {
+    // Drives sidebar group visibility via CSS (body[data-section="..."])
+    document.body.dataset.section = name;
+    // Highlight the active top-level group
+    document.querySelectorAll('.sb-section').forEach(li => {
+        li.classList.toggle('is-active', li.dataset.section === name);
+    });
+}
+
+function hideAllStages() {
+    homeSection.hidden = true;
+    landingSection.hidden = true;
+    indexSection.hidden = true;
+    detailSection.hidden = true;
+    unlockSection.hidden = true;
+}
+
+// --- Tile / row builders ---
 
 function buildTile(rawProject) {
     const project = normalizeProject(rawProject);
@@ -295,7 +323,6 @@ function buildRow(rawProject, num, opts = {}) {
     row.dataset.isAudio = project.isAudio ? '1' : '0';
 
     const dateText = rawProject.date || '—';
-    // In shop mode the rightmost column shows the price instead of tags.
     const rightCol = opts.isShop && project.forSale?.price
         ? `<span class="row-price">${escapeHtml(project.forSale.price)}</span>`
         : `<span class="row-tags">${escapeHtml((rawProject.tags || []).join(' · ') || '')}</span>`;
@@ -327,30 +354,36 @@ function updatePreview(row) {
     }
 }
 
-function renderListView(filter, opts = {}) {
+// --- List / grid renderers (used by archive, shop, work/own sub-pages) ---
+
+function renderListView(opts = {}) {
     stopAllAudio();
     waveObjects.length = 0;
     projectRows.innerHTML = '';
 
-    const visible = opts.shop
-        ? publishedProjects().filter(p => p.forSale && p.forSale.url)
-        : filteredProjects(filter);
+    let visible;
+    if (opts.shop) {
+        visible = publishedProjects().filter(p => p.forSale && p.forSale.url);
+    } else if (opts.surface) {
+        visible = surfaceFilteredProjects(opts.surface);
+    } else {
+        visible = filteredProjects(opts.filter || 'all');
+    }
 
     visible.forEach((rawProject, i) => {
-        const row = buildRow(rawProject, i + 1, { isShop: !!opts.shop });
+        const row = buildRow(rawProject, i + 1, { isShop: !!opts.isShopRow || !!opts.shop });
         row.addEventListener('mouseenter', () => updatePreview(row));
         row.addEventListener('focus', () => updatePreview(row));
         projectRows.appendChild(row);
     });
 
-    if (opts.shop && !visible.length) {
+    if (!visible.length) {
         const empty = document.createElement('p');
         empty.className = 'shop-empty';
-        empty.textContent = 'Nothing for sale right now.';
+        empty.textContent = opts.emptyText || 'Nothing here yet.';
         projectRows.appendChild(empty);
     }
 
-    // Default preview = first row's media
     updatePreview(projectRows.firstElementChild);
 
     projectList.hidden = false;
@@ -371,9 +404,7 @@ function renderGridView(filter) {
             sp.className = 'box';
             projectSection.appendChild(sp);
         }
-
         projectSection.appendChild(buildTile(rawProject));
-
         const sb = seededInt(project.id + 'b', 2);
         for (let i = 0; i < sb; i++) {
             const sp = document.createElement('div');
@@ -386,42 +417,157 @@ function renderGridView(filter) {
     projectSection.hidden = false;
 }
 
-function renderIndex(filter, view) {
-    if (view === 'grid') renderGridView(filter);
-    else renderListView(filter);
-
-    detailSection.hidden = true;
-    unlockSection.hidden = true;
-    indexSection.hidden = false;
-    mainEl.scrollTo({ top: 0 });
-    setSidebarMode(filter === 'all' ? 'all' : filter, null);
-    updateViewToggle(view, filter);
+function setSectionHeader(header) {
+    if (!header) {
+        sectionHeader.hidden = true;
+        return;
+    }
+    const blurb = sectionHeader.querySelector('.section-blurb');
+    const contact = sectionHeader.querySelector('.section-contact');
+    blurb.innerHTML = escapeHtml(header.blurb || '').replace(/\n/g, '<br>');
+    if (header.contact) {
+        contact.innerHTML = `contact: <a href="mailto:${escapeHtml(header.contact)}">${escapeHtml(header.contact)}</a>`;
+        contact.hidden = false;
+    } else {
+        contact.hidden = true;
+    }
+    sectionHeader.hidden = false;
 }
 
-function renderShop() {
-    renderListView(null, { shop: true });
-
-    detailSection.hidden = true;
-    unlockSection.hidden = true;
-    indexSection.hidden = false;
-    mainEl.scrollTo({ top: 0 });
-    setSidebarMode('shop', null);
-    // No view toggle on shop; clear active state
-    indexSection.querySelectorAll('.view-toggle-link').forEach(a => a.classList.remove('is-active'));
-}
-
-function updateViewToggle(view, filter) {
+function updateViewToggle(view, filter, visible) {
+    if (!visible) {
+        viewToggle.hidden = true;
+        return;
+    }
+    viewToggle.hidden = false;
     const links = indexSection.querySelectorAll('.view-toggle-link');
     links.forEach(a => {
         const v = a.dataset.view;
         a.classList.toggle('is-active', v === view);
-        // Update hrefs so the toggle preserves the current filter
         const sub = filter && filter !== 'all' ? `/m/${filter}` : '';
-        a.href = v === 'grid' ? `#/grid${sub}` : `#/${sub.slice(1) || ''}`;
+        a.href = v === 'grid' ? `#/archive/grid${sub}` : `#/archive${sub}`;
     });
 }
 
-// Carousel state for the active detail view, so keydown can drive it.
+// --- Page renderers ---
+
+function renderHomepage() {
+    stopAllAudio();
+    hideAllStages();
+    homeSection.hidden = false;
+    setActiveSection('home');
+    setSidebarMode('landing', null);
+    // Populate name/tagline from sections.json
+    const hp = (sections && sections.homepage) || {};
+    const nameEl = homeSection.querySelector('.home-name');
+    const tagEl = homeSection.querySelector('.home-tagline');
+    if (nameEl) nameEl.textContent = hp.name || 'ZUCCARELLI.XYZ';
+    if (tagEl) tagEl.textContent = hp.tagline || '';
+    mainEl.scrollTo({ top: 0 });
+}
+
+function renderLanding(section) {
+    stopAllAudio();
+    hideAllStages();
+    landingSection.hidden = false;
+    setActiveSection(section);
+    setSidebarMode(section, null);
+
+    const conf = (sections && sections[section]) || {};
+    const stage = landingSection.querySelector('.landing-stage');
+    const introEl = landingSection.querySelector('.landing-intro');
+    const doorsEl = landingSection.querySelector('.landing-doors');
+    const contactEl = landingSection.querySelector('.landing-contact');
+
+    stage.dataset.section = section;
+    introEl.textContent = conf.intro || '';
+
+    const subs = section === 'work'
+        ? [
+            { slug: 'engineering', label: 'ENGINEERING', sub: 'client work' },
+            { slug: 'product',     label: 'PRODUCT',     sub: 'design work' },
+          ]
+        : [
+            { slug: 'furniture', label: 'FURNITURE', sub: 'objects for sale' },
+            { slug: 'editions',  label: 'EDITIONS',  sub: 'art / small runs' },
+          ];
+
+    doorsEl.innerHTML = subs.map(s => `
+        <a href="#/${section}/${s.slug}" class="landing-door">
+            <span class="landing-door-label">${escapeHtml(s.label)}</span>
+            <span class="landing-door-sub">${escapeHtml(s.sub)}</span>
+        </a>
+    `).join('');
+
+    if (section === 'work' && conf.contact) {
+        contactEl.innerHTML = `contact: <a href="mailto:${escapeHtml(conf.contact)}">${escapeHtml(conf.contact)}</a>`;
+        contactEl.hidden = false;
+    } else {
+        contactEl.hidden = true;
+    }
+
+    mainEl.scrollTo({ top: 0 });
+}
+
+function renderWorkSection(slug) {
+    stopAllAudio();
+    hideAllStages();
+    indexSection.hidden = false;
+    setActiveSection('work');
+    setSidebarMode(`work/${slug}`, null);
+
+    const conf = (sections && sections.work && sections.work[slug]) || {};
+    const contact = sections?.work?.contact || null;
+    setSectionHeader({ blurb: conf.blurb || '', contact });
+    updateViewToggle('index', null, false);
+    renderListView({ surface: `work/${slug}`, emptyText: 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.' });
+
+    mainEl.scrollTo({ top: 0 });
+}
+
+function renderOwnSection(slug) {
+    stopAllAudio();
+    hideAllStages();
+    indexSection.hidden = false;
+    setActiveSection('own');
+    setSidebarMode(`own/${slug}`, null);
+
+    const conf = (sections && sections.own && sections.own[slug]) || {};
+    setSectionHeader({ blurb: conf.blurb || '' });
+    updateViewToggle('index', null, false);
+    renderListView({ surface: `own/${slug}`, isShopRow: true, emptyText: 'Nothing in this category yet.' });
+
+    mainEl.scrollTo({ top: 0 });
+}
+
+function renderArchive(filter, view) {
+    stopAllAudio();
+    hideAllStages();
+    indexSection.hidden = false;
+    setActiveSection('archive');
+    setSidebarMode(filter === 'all' ? 'archive' : filter, null);
+    setSectionHeader(null);
+
+    if (view === 'grid') renderGridView(filter);
+    else renderListView({ filter });
+
+    updateViewToggle(view, filter, true);
+    mainEl.scrollTo({ top: 0 });
+}
+
+function renderShop() {
+    stopAllAudio();
+    hideAllStages();
+    indexSection.hidden = false;
+    setActiveSection('own'); // shop is conceptually under "own"
+    setSidebarMode('shop', null);
+    setSectionHeader(null);
+    updateViewToggle('index', null, false);
+    renderListView({ shop: true, emptyText: 'Nothing for sale right now.' });
+
+    mainEl.scrollTo({ top: 0 });
+}
+
 let activeCarousel = null;
 
 function renderDetail(id) {
@@ -439,8 +585,6 @@ function renderDetail(id) {
     let peers = filteredProjects(currentFilter);
     let idx = peers.findIndex(p => p.id === id);
     if (idx === -1) {
-        // The detail isn't part of the current filter (eg. user shared a link).
-        // Fall back to the full archive so prev/next still work.
         peers = filteredProjects('all');
         idx = peers.findIndex(p => p.id === id);
     }
@@ -502,11 +646,8 @@ function renderDetail(id) {
             update();
             activeCarousel = { move };
 
-            // Basic touch swipe on the media area
             let touchStartX = null;
-            mediaWrap.addEventListener('touchstart', (e) => {
-                touchStartX = e.touches[0].clientX;
-            }, { passive: true });
+            mediaWrap.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
             mediaWrap.addEventListener('touchend', (e) => {
                 if (touchStartX == null) return;
                 const dx = e.changedTouches[0].clientX - touchStartX;
@@ -548,62 +689,99 @@ function renderDetail(id) {
     `;
     detailSection.appendChild(meta);
 
-    const upHref = `#/${currentFilter === 'all' ? '' : `m/${currentFilter}`}`;
+    const upHref = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
     const navEl = document.createElement('nav');
     navEl.className = 'detail-nav';
     navEl.innerHTML = `
         <span class="detail-nav-prev">${prev ? `<a href="#/p/${prev.id}">← ${escapeHtml(prev.id)} ${escapeHtml(prev.title)}</a>` : ''}</span>
-        <a class="detail-nav-up" href="${upHref}">index</a>
+        <a class="detail-nav-up" href="${upHref}">archive</a>
         <span class="detail-nav-next">${next ? `<a href="#/p/${next.id}">${escapeHtml(next.id)} ${escapeHtml(next.title)} →</a>` : ''}</span>
     `;
     detailSection.appendChild(navEl);
 
-    indexSection.hidden = true;
-    unlockSection.hidden = true;
+    hideAllStages();
     detailSection.hidden = false;
+    setActiveSection('detail');
     mainEl.scrollTo({ top: 0 });
     setSidebarMode('detail', project);
 }
 
 function renderUnlock() {
     stopAllAudio();
-    indexSection.hidden = true;
-    detailSection.hidden = true;
+    hideAllStages();
     unlockSection.hidden = false;
+    setActiveSection('unlock');
+    setSidebarMode('landing', null);
     mainEl.scrollTo({ top: 0 });
-    setSidebarMode('unlock', null);
     const input = unlockSection.querySelector('.unlock-input');
     if (input) { input.value = ''; input.focus(); }
     const status = unlockSection.querySelector('.unlock-status');
     if (status) status.hidden = true;
 }
 
+// --- Router ---
+
 function parseRoute(hash) {
     const h = (hash || '').replace(/^#/, '');
-    if (!h || h === '/' || h === '') return { type: 'index', view: 'index', filter: 'all' };
+    if (!h || h === '/' || h === '') return { type: 'home' };
+
     if (h === '/unlock' || h === '/unlock/') return { type: 'unlock' };
     if (h === '/shop' || h === '/shop/') return { type: 'shop' };
-    let m = h.match(/^\/grid\/m\/([\w-]+)$/);
-    if (m) return { type: 'index', view: 'grid', filter: m[1] };
-    if (h === '/grid' || h === '/grid/') return { type: 'index', view: 'grid', filter: 'all' };
+
+    if (h === '/work' || h === '/work/') return { type: 'landing', section: 'work' };
+    if (h === '/own' || h === '/own/') return { type: 'landing', section: 'own' };
+
+    let m;
+    m = h.match(/^\/work\/(engineering|product)\/?$/);
+    if (m) return { type: 'work', slug: m[1] };
+    m = h.match(/^\/own\/(furniture|editions)\/?$/);
+    if (m) return { type: 'own', slug: m[1] };
+
+    // Archive routes
+    if (h === '/archive' || h === '/archive/') return { type: 'archive', view: 'index', filter: 'all' };
+    m = h.match(/^\/archive\/grid\/m\/([\w-]+)\/?$/);
+    if (m) return { type: 'archive', view: 'grid', filter: m[1] };
+    if (h === '/archive/grid' || h === '/archive/grid/') return { type: 'archive', view: 'grid', filter: 'all' };
+    m = h.match(/^\/archive\/m\/([\w-]+)\/?$/);
+    if (m) return { type: 'archive', view: 'index', filter: m[1] };
+
+    // Legacy redirects: old archive URLs without the /archive prefix
+    m = h.match(/^\/grid\/m\/([\w-]+)$/);
+    if (m) return { type: 'redirect', to: `#/archive/grid/m/${m[1]}` };
+    if (h === '/grid' || h === '/grid/') return { type: 'redirect', to: '#/archive/grid' };
     m = h.match(/^\/m\/([\w-]+)$/);
-    if (m) return { type: 'index', view: 'index', filter: m[1] };
+    if (m) return { type: 'redirect', to: `#/archive/m/${m[1]}` };
+
     m = h.match(/^\/p\/(.+)$/);
     if (m) return { type: 'detail', id: decodeURIComponent(m[1]) };
-    return { type: 'index', view: 'index', filter: 'all' };
+
+    // Unknown route → homepage
+    return { type: 'home' };
 }
 
 function applyRoute() {
     const route = parseRoute(location.hash);
-    if (route.type === 'index') {
+    if (route.type === 'redirect') {
+        location.replace(location.pathname + location.search + route.to);
+        return;
+    }
+    if (route.type === 'home') {
+        renderHomepage();
+    } else if (route.type === 'landing') {
+        renderLanding(route.section);
+    } else if (route.type === 'work') {
+        renderWorkSection(route.slug);
+    } else if (route.type === 'own') {
+        renderOwnSection(route.slug);
+    } else if (route.type === 'archive') {
         currentFilter = route.filter;
         currentView = route.view;
-        renderIndex(route.filter, route.view);
+        renderArchive(route.filter, route.view);
     } else if (route.type === 'unlock') {
         renderUnlock();
     } else if (route.type === 'shop') {
         renderShop();
-    } else {
+    } else if (route.type === 'detail') {
         renderDetail(route.id);
     }
 }
@@ -614,7 +792,7 @@ window.addEventListener('keydown', (e) => {
     const route = parseRoute(location.hash);
     if (route.type !== 'detail') return;
     if (e.key === 'Escape') {
-        location.hash = `#/${currentFilter === 'all' ? '' : `m/${currentFilter}`}`;
+        location.hash = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
         return;
     }
     if (e.key === 'ArrowLeft') {
@@ -632,21 +810,17 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
-function toggleShopLink() {
-    const link = document.querySelector('.shop-section');
-    if (!link) return;
-    link.hidden = !allProjects.some(p => p.forSale && p.forSale.url);
-}
-
-fetch('data/projects.json')
-    .then(r => r.json())
-    .then(data => {
-        allProjects = data;
+Promise.all([
+    fetch('data/projects.json').then(r => r.json()),
+    fetch('data/sections.json').then(r => r.json()).catch(() => ({})),
+])
+    .then(([projects, sect]) => {
+        allProjects = projects;
+        sections = sect;
         restoreUnlockedSession();
         bindUnlockForm();
-        toggleShopLink();
         applyRoute();
     })
     .catch(err => {
-        console.error('Error loading projects:', err);
+        console.error('Error loading data:', err);
     });

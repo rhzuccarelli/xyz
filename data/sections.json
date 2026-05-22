@@ -1,0 +1,25 @@
+{
+  "homepage": {
+    "name": "ZUCCARELLI.XYZ",
+    "tagline": "engineering · product · objects · sound"
+  },
+  "work": {
+    "intro": "Selected client work and collaborations.",
+    "contact": "work@zuccarelli.xyz",
+    "engineering": {
+      "blurb": "Hardware, embedded systems, and engineering for product teams.\nTypical engagement: prototype to small-batch production."
+    },
+    "product": {
+      "blurb": "Industrial and product design from sketch to shipping.\nWorking with founders, studios, and manufacturers."
+    }
+  },
+  "own": {
+    "intro": "Objects and editions available now.",
+    "furniture": {
+      "blurb": "One-off and small-batch furniture pieces."
+    },
+    "editions": {
+      "blurb": "Limited prints, art objects, and small runs."
+    }
+  }
+}
