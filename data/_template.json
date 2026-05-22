@@ -16,6 +16,7 @@
     "audio": null,
     "waveIndex": null
   },
+  "surface": ["work/engineering", "own/furniture"],
   "forSale": {
     "url": "https://buy.stripe.com/your_payment_link",
     "price": "€12",

@@ -1,6 +1,14 @@
 # xyz
 
-A static archive of design, music and photography projects.
+A static archive of design, engineering, furniture, music and photography
+projects, organised in three layers:
+
+- **Surface** — a homepage with three doors (Work · Own · Archive). Anyone
+  lands here and self-selects.
+- **Middle** — `#/work` for collaborations (Engineering, Product), `#/own`
+  for objects you can buy (Furniture, Editions). Curated views.
+- **Depth** — `#/archive` is the full unfiltered archive (list/grid,
+  modules, detail). All paths eventually lead here.
 
 Vanilla HTML/CSS/JS — no build step, no framework, no runtime dependencies.
 Drop the folder on any static host and it runs.
@@ -78,25 +86,43 @@ Each entry in `data/projects.json` looks like:
 | `media.gallery` | no | Array of `{ src, alt }`; opens as a carousel in the detail view. |
 | `media.audio` | no | Path to an audio file. Presence flips the entry to "audio" rendering. |
 | `media.waveIndex` | when audio present | Index (0–9) into `scripts/waveform.js` waveform set. |
+| `surface` | no | Array of middle-page slugs the entry should appear on. Allowed values: `"work/engineering"`, `"work/product"`, `"own/furniture"`, `"own/editions"`. An entry can appear on multiple. Absent / empty → archive-only. |
+| `forSale` | no | `{ url, price?, note? }` — see [Selling items](#selling-items). |
 
 Type (image vs audio) is derived from `media.audio` — you don't set it explicitly.
+
+## Section copy
+
+The homepage name/tagline and the intro/blurb/contact for each middle-layer
+page live in `data/sections.json`. Edit it to change site-level copy
+without touching code. Renderer hot-loads it alongside `projects.json`.
 
 ## Routes
 
 The site is a single page with hash routes; refresh and link sharing both work.
 
-| route | view |
-| --- | --- |
-| `#/` | list view, full archive (default) |
-| `#/m/<module>` | list view, filtered |
-| `#/grid` | grid view, full archive |
-| `#/grid/m/<module>` | grid view, filtered |
-| `#/p/<id>` | detail view for a single entry |
-| `#/shop` | list view filtered to entries with a `forSale` block |
-| `#/unlock` | passphrase prompt for locked entries (unlisted — no UI links here) |
+| layer | route | view |
+| --- | --- | --- |
+| Surface | `#/` | Homepage — three doors |
+| Middle  | `#/work` | Work landing (Engineering / Product) |
+|         | `#/work/engineering` | Curated list filtered by `surface ⊇ ["work/engineering"]` |
+|         | `#/work/product` | Curated list filtered by `"work/product"` |
+|         | `#/own` | Own landing (Furniture / Editions) |
+|         | `#/own/furniture` | Curated list filtered by `"own/furniture"`, with price column |
+|         | `#/own/editions` | Curated list filtered by `"own/editions"`, with price column |
+| Depth   | `#/archive` | Full archive list view |
+|         | `#/archive/m/<module>` | Archive filtered by module |
+|         | `#/archive/grid` | Grid view of the archive |
+|         | `#/archive/grid/m/<module>` | Filtered grid view |
+|         | `#/p/<id>` | Detail view (shared across all sections) |
+| Aux     | `#/shop` | Every for-sale entry in one list (unlisted) |
+|         | `#/unlock` | Passphrase prompt for locked entries (unlisted) |
+
+Legacy URLs from before the IA change (`#/m/<module>`, `#/grid`,
+`#/grid/m/<module>`) silently redirect to their `#/archive/...` equivalents.
 
 In the detail view: `←` / `→` step through the carousel (or prev/next entry
-when there's no carousel); `Esc` returns to the list.
+when there's no carousel); `Esc` returns to the archive.
 
 ## Locking entries
 
@@ -167,13 +193,18 @@ Any entry can declare itself for-sale by adding a `forSale` block:
   renderer never parses it; the real price comes from Stripe at checkout.
 - `note` — optional small text under the buy button.
 
-When at least one entry has `forSale`, the sidebar shows a **Shop** link
-pointing to `#/shop` (a filtered list view with the price in the rightmost
-column). The detail view of any for-sale entry shows a **BUY** button that
-opens the Stripe URL in a new tab.
+For-sale entries surface in two places:
 
-Locked entries cannot have `forSale` — that would leak the existence of a
-gated item. The validator enforces this.
+- **Middle layer** — set `surface: ["own/furniture"]` or `surface: ["own/editions"]`
+  so the entry appears on the relevant Own sub-page with its price in the
+  rightmost column.
+- **Detail view** — any entry with `forSale` shows a **BUY** button below
+  the description that opens the Stripe URL in a new tab.
+- **`#/shop`** — unlisted route that lists every for-sale entry regardless
+  of category. Useful for press / collectors; not linked from the sidebar.
+
+Locked entries cannot have `forSale` or `surface` — that would leak the
+existence of a gated item. The validator enforces this.
 
 ### Honest security model (selling)
 
@@ -206,16 +237,18 @@ site locally once to confirm nothing is broken.
 
 ```
 .
-├── index.html                  page shell
+├── index.html                  page shell (sidebar, sections, scripts)
 ├── style.css                   all styling
 ├── favicon.svg
 ├── data/
 │   ├── projects.json           the archive — single source of truth
+│   ├── sections.json           homepage / Work / Own copy + contact email
 │   └── _template.json          single-entry reference
 ├── scripts/
-│   ├── render.js               router, list view, detail view
+│   ├── render.js               router, all page renderers, view logic
 │   ├── waveform.js             10 procedural waveforms for audio entries
-│   └── projects.mjs            `add` / `validate` helper (Node, no deps)
+│   ├── lockbox.mjs             WebCrypto helper (Node side) for lock/unlock
+│   └── projects.mjs            `add` / `validate` / `lock` / `unlock` helper
 ├── images/                     SVG icons + raster gallery photos
 └── sounds/                     MP3s
 ```
