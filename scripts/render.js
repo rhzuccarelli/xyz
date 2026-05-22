@@ -244,7 +244,24 @@ function setSidebarMode(mode, project) {
     if (mode === 'detail' && project) {
         details?.classList.remove('hidden');
         details.querySelector('.project-title').textContent = `${project.id} — ${project.title}`;
+        const moduleEl = details.querySelector('.project-module');
+        const privateBadge = project.isPrivate ? ' · PRIVATE' : '';
+        moduleEl.textContent = `${project.module}${privateBadge}`;
         details.querySelector('.project-description').textContent = project.description || '';
+        const buyEl = details.querySelector('.project-buy');
+        const fs = project.forSale;
+        if (fs && fs.url) {
+            buyEl.innerHTML = `
+                <a class="buy-button" href="${escapeHtml(fs.url)}" target="_blank" rel="noopener noreferrer">
+                    BUY${fs.price ? ` &middot; ${escapeHtml(fs.price)}` : ''}
+                </a>
+                ${fs.note ? `<span class="buy-note">${escapeHtml(fs.note)}</span>` : ''}
+            `;
+            buyEl.hidden = false;
+        } else {
+            buyEl.innerHTML = '';
+            buyEl.hidden = true;
+        }
         setOperationalNote('detail');
     } else {
         details?.classList.add('hidden');
@@ -665,29 +682,6 @@ function renderDetail(id) {
     }
 
     detailSection.appendChild(mediaWrap);
-
-    const meta = document.createElement('div');
-    meta.className = 'detail-meta';
-    const descHtml = project.description
-        ? `<p class="detail-description">${escapeHtml(project.description).replace(/\n/g, '<br>')}</p>`
-        : '';
-    const privateBadge = project.isPrivate ? '<span class="private-badge">PRIVATE</span>' : '';
-    const fs = project.forSale;
-    const buyHtml = fs && fs.url ? `
-        <p class="detail-buy">
-            <a class="buy-button" href="${escapeHtml(fs.url)}" target="_blank" rel="noopener noreferrer">
-                BUY${fs.price ? ` &middot; ${escapeHtml(fs.price)}` : ''}
-            </a>
-            ${fs.note ? `<span class="buy-note">${escapeHtml(fs.note)}</span>` : ''}
-        </p>
-    ` : '';
-    meta.innerHTML = `
-        <h2 class="detail-title"><span class="bold">${escapeHtml(project.id)}</span> ${escapeHtml(project.title)}</h2>
-        <p class="detail-module">${escapeHtml(project.module)}${privateBadge}</p>
-        ${descHtml}
-        ${buyHtml}
-    `;
-    detailSection.appendChild(meta);
 
     const upHref = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
     const navEl = document.createElement('nav');
