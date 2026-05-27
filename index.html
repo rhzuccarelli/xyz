@@ -6,7 +6,7 @@
     <title>zuccarelli.xyz</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" />
     <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
@@ -69,8 +69,18 @@
             <p class="note">Browse modules to see tailored descriptions and projects.</p>
         </div>
 
+        <div class="note-block" id="home-shortcuts">
+            <p class="note">Shortcuts</p>
+            <div class="a-shortcuts">
+                <span class="a-kbd">/</span><span>filter</span>
+                <span class="a-kbd">↑↓</span><span>traverse</span>
+                <span class="a-kbd">↵</span><span>open</span>
+                <span class="a-kbd">esc</span><span>close</span>
+            </div>
+        </div>
+
         <div class="note-block">
-            <p class="copyright">&copy; zuccarelli 2025</p>
+            <p class="copyright">&copy; zuccarelli 2026</p>
         </div>
 
         <div class="project-details hidden">
@@ -84,24 +94,66 @@
 
     <main class="main-content">
         <section id="home" hidden>
-            <div class="home-stage">
-                <h1 class="home-name"></h1>
-                <p class="home-tagline"></p>
-                <nav class="home-doors">
-                    <a href="#/work" class="home-door">
-                        <span class="home-door-label">WORK</span>
-                        <span class="home-door-sub">collaborations · engineering + product</span>
-                    </a>
-                    <a href="#/own" class="home-door">
-                        <span class="home-door-label">OWN</span>
-                        <span class="home-door-sub">objects for sale · furniture + editions</span>
-                    </a>
-                    <a href="#/archive" class="home-door">
-                        <span class="home-door-label">ARCHIVE</span>
-                        <span class="home-door-sub">everything · all modules</span>
-                    </a>
-                </nav>
+            <div class="home-main">
+                <header class="a-masthead">
+                    <div class="a-mast-row">
+                        <div>
+                            <h1 class="a-name"></h1>
+                            <p class="a-tagline"></p>
+                        </div>
+                        <div class="a-mast-right">
+                            <div class="a-meta-pair">
+                                <span class="a-meta-k">issue</span>
+                                <span class="a-meta-v" id="home-issue-date"></span>
+                            </div>
+                            <div class="a-meta-pair">
+                                <span class="a-meta-k">located</span>
+                                <span class="a-meta-v" id="home-located"></span>
+                            </div>
+                            <div class="a-meta-pair">
+                                <span class="a-meta-k">contact</span>
+                                <span class="a-meta-v" id="home-contact"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="a-now">
+                        <span class="a-now-dot" aria-hidden="true"></span>
+                        <span class="a-now-tag">NOW</span>
+                        <span class="a-now-text" id="home-now"></span>
+                    </div>
+                </header>
+
+                <div class="a-filter-row">
+                    <span class="a-filter-prompt">/</span>
+                    <input class="a-filter-input" type="text"
+                           placeholder="filter — title, id, module or tag"
+                           spellcheck="false" autocomplete="off" aria-label="filter entries" />
+                    <span class="a-filter-count"></span>
+                    <button class="a-filter-clear" hidden>clear</button>
+                </div>
+
+                <div class="a-index">
+                    <div class="a-index-head">
+                        <span>№</span>
+                        <span>ID</span>
+                        <span>TITLE</span>
+                        <span>DATE</span>
+                        <span>MODULE</span>
+                        <span>TAGS</span>
+                    </div>
+                    <div class="a-rows"></div>
+                </div>
+
+                <div class="a-foot">
+                    <a href="#/archive" class="a-foot-link">→ full archive</a>
+                    <span class="a-foot-sep">·</span>
+                    <a href="#/archive/grid" class="a-foot-link">grid view</a>
+                </div>
             </div>
+
+            <aside class="preview">
+                <div class="preview-empty">no selection</div>
+            </aside>
         </section>
 
         <section id="landing" hidden>
@@ -151,6 +203,11 @@
 </div>
 
 <audio id="audio" preload="auto"></audio>
+
+<div class="drawer-shell" id="home-drawer" aria-hidden="true">
+    <button class="drawer-scrim" aria-label="Close drawer" tabindex="-1"></button>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Entry detail"></div>
+</div>
 
 <!-- Script loading -->
 <script src="scripts/waveform.js"></script>

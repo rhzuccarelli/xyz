@@ -10,7 +10,7 @@
 //             #/unlock                         passphrase prompt (unlisted)
 
 const audio = document.getElementById('audio');
-const homeSection = document.getElementById('home');
+const homeSection    = document.getElementById('home');
 const landingSection = document.getElementById('landing');
 const indexSection = document.getElementById('index');
 const detailSection = document.getElementById('detail');
@@ -28,6 +28,16 @@ const waveObjects = [];
 let currentlyPlayingSrc = null;
 let allProjects = [];
 let sections = null;
+
+// --- Homepage state ---
+let homeProjects    = [];
+let homeHoverId     = null;
+let homeFocusId     = null;
+let homeOpenId      = null;
+let homeFilter      = '';
+let homeKbHandler   = null;
+let homeIssueTimer  = null;
+let homeInputsBound = false;
 let currentFilter = 'all';
 let currentView = (() => {
     try { return sessionStorage.getItem('xyz.view') || 'index'; }
@@ -303,7 +313,306 @@ function markActiveSidebarLink(hash, moduleFilter) {
     }
 }
 
+// --- Homepage helpers ---
+
+function formatIssueDate(d) {
+    d = d || new Date();
+    const y   = String(d.getFullYear()).slice(2);
+    const mon = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}.${mon}.${day}`;
+}
+
+function buildCoverHTML(project) {
+    const hue    = (project && project.coverHue != null) ? project.coverHue : 215;
+    const bg     = `oklch(0.94 0.012 ${hue})`;
+    const stripe = `oklch(0.78 0.05 ${hue})`;
+    const pid    = 'cvp' + (project ? project.id.replace(/[^a-z0-9]/gi, '') : 'x');
+    return `<figure class="cover cover-lg">
+  <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="${pid}" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="18" height="18" fill="${bg}"/>
+        <line x1="0" y1="0" x2="0" y2="18" stroke="${stripe}" stroke-width="6"/>
+      </pattern>
+    </defs>
+    <rect width="200" height="200" fill="url(#${pid})"/>
+  </svg>
+  <figcaption class="cover-cap">
+    <span class="cover-cap-id">${escapeHtml(project ? project.id : '')}</span>
+    <span class="cover-cap-mod">// cover placeholder · ${escapeHtml(project ? project.module : '')}</span>
+  </figcaption>
+</figure>`;
+}
+
+function renderHomePreview(project) {
+    const pane = homeSection.querySelector('.preview');
+    if (!pane) return;
+    if (!project) {
+        pane.innerHTML = '<div class="preview-empty">no selection</div>';
+        return;
+    }
+    const dateText = escapeHtml(project.date || '—');
+    const desc = project.description || '';
+    const fs = project.forSale;
+    pane.innerHTML = `
+        <div class="preview-cover-wrap">${buildCoverHTML(project)}</div>
+        <div class="preview-meta">
+            <div class="preview-id">${escapeHtml(project.id)}</div>
+            <div class="preview-title">${escapeHtml(project.title)}</div>
+            <div class="preview-sub">
+                <span>${dateText}</span>
+                <span class="preview-sep">·</span>
+                <span>${escapeHtml(project.module)}</span>
+            </div>
+            ${desc ? `<p class="preview-desc">${escapeHtml(desc)}</p>` : ''}
+            ${fs && fs.price ? `<div class="preview-buy">
+                <span class="preview-price">${escapeHtml(fs.price)}</span>
+                <span class="preview-buy-hint">↵ to open</span>
+            </div>` : ''}
+        </div>`;
+}
+
+function getHomeVisible() {
+    const q = homeFilter.trim().toLowerCase();
+    if (!q) return homeProjects;
+    return homeProjects.filter(p =>
+        (p.title || '').toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        (p.module || '').toLowerCase().includes(q) ||
+        (p.tags || []).some(t => t.toLowerCase().includes(q))
+    );
+}
+
+function renderHomeRows() {
+    const rowsEl   = homeSection.querySelector('.a-rows');
+    const countEl  = homeSection.querySelector('.a-filter-count');
+    const clearBtn = homeSection.querySelector('.a-filter-clear');
+    if (!rowsEl) return;
+
+    const visible = getHomeVisible();
+    const total   = homeProjects.length;
+
+    if (countEl) {
+        countEl.textContent = visible.length === total
+            ? `${total} entries`
+            : `${visible.length} of ${total}`;
+    }
+    if (clearBtn) clearBtn.hidden = !homeFilter;
+
+    rowsEl.innerHTML = '';
+
+    if (!visible.length) {
+        const empty = document.createElement('div');
+        empty.className = 'a-empty';
+        empty.innerHTML = 'no entries match — <button>clear filter</button>';
+        empty.querySelector('button').addEventListener('click', () => {
+            homeFilter = '';
+            const inp = homeSection.querySelector('.a-filter-input');
+            if (inp) { inp.value = ''; inp.focus(); }
+            renderHomeRows();
+        });
+        rowsEl.appendChild(empty);
+        renderHomePreview(null);
+        return;
+    }
+
+    visible.forEach((project, i) => {
+        const isFocus = homeFocusId === project.id;
+        const isLead  = i === 0 && !homeFilter;
+        const tags    = (project.tags || []).join(', ');
+        const dateText = project.date || '—';
+        const isNow   = project.status === 'in-progress';
+        const fs      = project.forSale;
+
+        const row = document.createElement('a');
+        const cls = ['a-row'];
+        if (isLead)  cls.push('a-row-lead');
+        if (isFocus) cls.push('a-row-focus');
+        row.className  = cls.join(' ');
+        row.href       = '#';
+        row.dataset.id = project.id;
+
+        let titleInner = escapeHtml(project.title);
+        if (isNow)      titleInner += '<span class="a-row-now-tag">NOW</span>';
+        if (fs && fs.price) titleInner += `<span class="a-row-price">${escapeHtml(fs.price)}</span>`;
+
+        row.innerHTML = `
+            <span class="a-c-num">${String(i + 1).padStart(2, '0')}</span>
+            <span class="a-c-id">${escapeHtml(project.id)}</span>
+            <span class="a-c-title">${titleInner}</span>
+            <span class="a-c-date">${escapeHtml(dateText)}</span>
+            <span class="a-c-mod">${escapeHtml(project.module)}</span>
+            <span class="a-c-tags">${escapeHtml(tags)}</span>`;
+
+        row.addEventListener('mouseenter', () => {
+            homeHoverId = project.id;
+            if (!homeFocusId) renderHomePreview(project);
+        });
+
+        row.addEventListener('click', (e) => {
+            e.preventDefault();
+            openHomeDrawer(project);
+        });
+
+        rowsEl.appendChild(row);
+    });
+
+    // Show preview for focused or hovered project, falling back to first visible
+    const previewId = homeFocusId || homeHoverId;
+    const previewProject = homeProjects.find(p => p.id === previewId) || visible[0] || null;
+    renderHomePreview(previewProject);
+}
+
+function openHomeDrawer(project) {
+    const shell  = document.getElementById('home-drawer');
+    const drawer = shell && shell.querySelector('.drawer');
+    if (!shell || !drawer) return;
+
+    homeOpenId = project.id;
+    document.body.style.overflow = 'hidden';
+
+    const dateText = project.date || '—';
+    const isNow    = project.status === 'in-progress';
+    const fs       = project.forSale;
+    const tags     = (project.tags || []).map(t => `<li>#${escapeHtml(t)}</li>`).join('');
+
+    drawer.innerHTML = `
+        <header class="drawer-head">
+            <div class="drawer-crumbs">
+                <a href="#" class="drawer-home-link">home</a>
+                <span> / </span>
+                <span class="drawer-crumbs-id">${escapeHtml(project.id)}</span>
+            </div>
+            <button class="drawer-close" aria-label="Close">
+                <span>esc</span><span class="drawer-x">×</span>
+            </button>
+        </header>
+        <div class="drawer-body">
+            <div class="drawer-media">${buildCoverHTML(project)}</div>
+            <div class="drawer-text">
+                <div class="drawer-eyebrow">
+                    <span>${escapeHtml(project.module)}</span>
+                    <span class="drawer-sep">·</span>
+                    <span>${escapeHtml(dateText)}</span>
+                    ${isNow ? '<span class="drawer-now-pill">NOW</span>' : ''}
+                </div>
+                <h2 class="drawer-title">${escapeHtml(project.title)}</h2>
+                ${project.description ? `<p class="drawer-desc">${escapeHtml(project.description)}</p>` : ''}
+                ${tags ? `<ul class="drawer-tags">${tags}</ul>` : ''}
+                ${fs && fs.url ? `<div class="drawer-buy">
+                    <a class="drawer-buy-btn" href="${escapeHtml(fs.url)}" target="_blank" rel="noopener noreferrer">
+                        BUY${fs.price ? ` <span class="drawer-buy-price">${escapeHtml(fs.price)}</span>` : ''}
+                    </a>
+                    ${fs.note ? `<p class="drawer-buy-note">${escapeHtml(fs.note)}</p>` : ''}
+                </div>` : ''}
+            </div>
+        </div>
+        <footer class="drawer-foot">
+            <a href="#/p/${encodeURIComponent(project.id)}" class="drawer-nav-link">→ full entry</a>
+        </footer>`;
+
+    drawer.querySelector('.drawer-close').addEventListener('click', closeHomeDrawer);
+    drawer.querySelector('.drawer-home-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        closeHomeDrawer();
+    });
+
+    shell.classList.add('is-open');
+    shell.removeAttribute('aria-hidden');
+}
+
+function closeHomeDrawer() {
+    const shell = document.getElementById('home-drawer');
+    if (!shell) return;
+    homeOpenId = null;
+    shell.classList.remove('is-open');
+    shell.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+}
+
+function makeHomeKeyHandler(filterInput) {
+    return function onHomeKey(e) {
+        if (parseRoute(location.hash).type !== 'home') return;
+
+        const inFilter = document.activeElement === filterInput;
+
+        if (homeOpenId) {
+            if (e.key === 'Escape') closeHomeDrawer();
+            return;
+        }
+
+        if (inFilter) {
+            if (e.key === 'Escape') {
+                filterInput.blur();
+                homeFilter = '';
+                filterInput.value = '';
+                renderHomeRows();
+            }
+            return;
+        }
+
+        if (e.key === '/') {
+            e.preventDefault();
+            if (filterInput) filterInput.focus();
+            return;
+        }
+
+        if (e.key === 'Escape') {
+            homeFocusId = null;
+            renderHomeRows();
+            return;
+        }
+
+        const visible = getHomeVisible();
+        if (!visible.length) return;
+
+        if (e.key === 'ArrowDown' || e.key === 'j') {
+            e.preventDefault();
+            const idx  = homeFocusId != null ? visible.findIndex(p => p.id === homeFocusId) : -1;
+            const next = visible[Math.min(idx + 1, visible.length - 1)];
+            homeFocusId = next.id;
+            homeHoverId = next.id;
+            renderHomeRows();
+            homeSection.querySelector('.a-row-focus')?.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+
+        if (e.key === 'ArrowUp' || e.key === 'k') {
+            e.preventDefault();
+            const idx  = homeFocusId != null ? visible.findIndex(p => p.id === homeFocusId) : visible.length;
+            const next = visible[Math.max(idx - 1, 0)];
+            homeFocusId = next.id;
+            homeHoverId = next.id;
+            renderHomeRows();
+            homeSection.querySelector('.a-row-focus')?.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+
+        if (e.key === 'Enter' && homeFocusId != null) {
+            e.preventDefault();
+            const project = homeProjects.find(p => p.id === homeFocusId);
+            if (project) openHomeDrawer(project);
+        }
+    };
+}
+
+function cleanupHome() {
+    if (homeKbHandler) {
+        window.removeEventListener('keydown', homeKbHandler);
+        homeKbHandler = null;
+    }
+    if (homeIssueTimer) {
+        clearInterval(homeIssueTimer);
+        homeIssueTimer = null;
+    }
+    closeHomeDrawer();
+}
+
+// --- End homepage helpers ---
+
 function hideAllStages() {
+    cleanupHome();
     homeSection.hidden = true;
     landingSection.hidden = true;
     indexSection.hidden = true;
@@ -495,16 +804,79 @@ function updateViewToggle(view, filter, visible) {
 
 function renderHomepage() {
     stopAllAudio();
-    hideAllStages();
+    hideAllStages(); // also calls cleanupHome
     homeSection.hidden = false;
     setActiveSection('home');
     setSidebarMode('landing', null);
-    // Populate name/tagline from sections.json
-    const hp = (sections && sections.homepage) || {};
-    const nameEl = homeSection.querySelector('.home-name');
-    const tagEl = homeSection.querySelector('.home-tagline');
-    if (nameEl) nameEl.textContent = hp.name || 'ZUCCARELLI.XYZ';
-    if (tagEl) tagEl.textContent = hp.tagline || '';
+
+    // Reset state
+    homeProjects = publishedProjects().slice(0, 12);
+    homeHoverId  = homeProjects.length ? homeProjects[0].id : null;
+    homeFocusId  = null;
+    homeOpenId   = null;
+    homeFilter   = '';
+
+    // Populate masthead from sections.json
+    const home = (sections && sections.home) || {};
+    const hp   = (sections && sections.homepage) || {};
+
+    const nameEl     = homeSection.querySelector('.a-name');
+    const taglineEl  = homeSection.querySelector('.a-tagline');
+    const issueDateEl = document.getElementById('home-issue-date');
+    const locatedEl  = document.getElementById('home-located');
+    const contactEl  = document.getElementById('home-contact');
+    const nowTextEl  = document.getElementById('home-now');
+
+    if (nameEl)      nameEl.textContent     = home.name      || hp.name    || 'Riccardo Zuccarelli';
+    if (taglineEl)   taglineEl.textContent  = home.manifesto || hp.tagline || '';
+    if (issueDateEl) issueDateEl.textContent = formatIssueDate();
+    if (locatedEl)   locatedEl.textContent  = home.located   || '';
+    if (contactEl)   contactEl.textContent  = home.contact   || '';
+    if (nowTextEl)   nowTextEl.textContent  = home.now       || '';
+
+    // Update footer archive link with total count
+    const footLink = homeSection.querySelector('.a-foot-link');
+    if (footLink) footLink.textContent = `→ full archive (${publishedProjects().length} entries)`;
+
+    // Bind inputs once
+    const filterInput = homeSection.querySelector('.a-filter-input');
+    const clearBtn    = homeSection.querySelector('.a-filter-clear');
+    if (!homeInputsBound) {
+        homeInputsBound = true;
+        if (filterInput) {
+            filterInput.addEventListener('input', (e) => {
+                homeFilter  = e.target.value;
+                homeFocusId = null;
+                renderHomeRows();
+            });
+        }
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                homeFilter = '';
+                if (filterInput) { filterInput.value = ''; filterInput.focus(); }
+                renderHomeRows();
+            });
+        }
+        const shell = document.getElementById('home-drawer');
+        const scrim = shell && shell.querySelector('.drawer-scrim');
+        if (scrim) scrim.addEventListener('click', closeHomeDrawer);
+    }
+
+    // Reset filter input value on each visit
+    if (filterInput) filterInput.value = '';
+
+    // Render rows and preview
+    renderHomeRows();
+
+    // Mount keyboard handler
+    homeKbHandler = makeHomeKeyHandler(filterInput);
+    window.addEventListener('keydown', homeKbHandler);
+
+    // Live issue date — refresh every 30 s
+    homeIssueTimer = setInterval(() => {
+        if (issueDateEl) issueDateEl.textContent = formatIssueDate();
+    }, 30000);
+
     mainEl.scrollTo({ top: 0 });
 }
 
