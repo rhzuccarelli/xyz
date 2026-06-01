@@ -2168,6 +2168,16 @@ body[data-section="home"] #home-shortcuts {
         gap: var(--space-3);
         flex-wrap: wrap;
     }
+    /* Keep "About" inline with the nav row (WORK · SHOP · ARCHIVE): dissolve
+       its li so the toggle joins the menu line, while its description — sized
+       to full width by .menu-desc { flex-basis: 100% } — drops to its own row
+       and no longer pushes the toggle onto a line of its own. */
+    .menu-section:not(.sb-section) {
+        display: contents;
+    }
+    .menu-section:not(.sb-section) > .menu-toggle {
+        width: auto;
+    }
     .main-content {
         order: 1;
         padding: var(--space-3);
