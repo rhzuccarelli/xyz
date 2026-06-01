@@ -790,9 +790,8 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
    ============================================================ */
 
 #home {
-    display: flex;
-    min-height: 100vh;
-    font-family: var(--font-display);
+    display: block;
+    font-family: var(--font-mono);
 }
 
 .home-stage {
@@ -865,6 +864,291 @@ body[data-section="home"] .main-content {
 }
 body[data-section="home"] #home-shortcuts {
     display: block;
+}
+
+/* ============================================================
+   Homepage — archive grid (asymmetric lattice)
+   Ported from the "Archive Grid" design handoff (gallery direction).
+   ============================================================ */
+
+.home-grid-wrap {
+    /* gallery direction tokens (the attached default) */
+    --line: rgba(22, 20, 16, 0.10);
+    --ink: #26241f;
+    --tint: transparent;
+    --tint2: rgba(22, 20, 16, 0.035);
+    --muted: rgba(38, 36, 31, 0.46);
+    --grid-accent: #2f5fdb;
+
+    padding: clamp(10px, 2.4vw, 26px);
+    font-family: "Space Mono", var(--font-mono);
+    color: var(--ink);
+}
+
+#home .grid {
+    display: grid;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+}
+
+#home .cell {
+    aspect-ratio: 1 / 1;
+    position: relative;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    transition: background 0.3s ease;
+}
+
+#home .cell.icon {
+    background: var(--tint);
+    cursor: pointer;
+}
+
+#home .cell.empty {
+    background: transparent;
+}
+
+#home .cell.empty:hover {
+    background: var(--tint2);
+}
+
+#home .icon-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16%;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+#home .glyph {
+    width: 100%;
+    height: 100%;
+    color: var(--ink);
+    transition: color 0.3s ease;
+}
+
+#home .idx {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+#home .cell.icon:hover .idx,
+#home .cell.hot .idx {
+    opacity: 1;
+}
+
+/* gallery hover behaviour: scale + recolor the glyph (no cell fill) */
+#home .cell.icon:hover .icon-inner,
+#home .cell.hot .icon-inner {
+    transform: scale(1.08);
+}
+
+#home .cell.icon:hover .glyph,
+#home .cell.hot .glyph {
+    color: var(--grid-accent);
+}
+
+/* labels (labelMode: hover — shown only when the project is hot) */
+#home .label-inner {
+    position: absolute;
+    inset: 0;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    opacity: 1;
+    transition: opacity 0.25s ease;
+}
+
+#home .label-inner:not(.show) {
+    opacity: 0;
+}
+
+#home .l-id {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+#home .l-title {
+    font-size: clamp(10px, 1.05vw, 12.5px);
+    line-height: 1.25;
+    font-weight: 500;
+    color: var(--ink);
+    text-wrap: pretty;
+}
+
+#home .l-meta {
+    margin-top: auto;
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+#home .cell.label.hot {
+    background: var(--tint2);
+}
+
+#home .cell.label.hot .l-meta {
+    opacity: 1;
+}
+
+/* ------------------------------------------------------------
+   Grid project preview popup (modal overlay)
+   ------------------------------------------------------------ */
+
+.ovl-shell[hidden] {
+    display: none !important;
+}
+
+.ovl {
+    --line: rgba(22, 20, 16, 0.10);
+    --ink: #26241f;
+    --ovl-tint: #f0efeb;
+    --muted: rgba(38, 36, 31, 0.46);
+    --grid-accent: #2f5fdb;
+
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--color-muted) 70%, transparent);
+    backdrop-filter: blur(7px);
+    padding: 24px;
+    animation: ovl-fade 0.2s ease;
+    font-family: "Space Mono", var(--font-mono);
+    color: var(--ink);
+}
+
+@keyframes ovl-fade {
+    from { opacity: 0; }
+}
+
+.ovl-card {
+    display: flex;
+    align-items: stretch;
+    width: min(640px, 92vw);
+    max-height: 90vh;
+    background: var(--color-muted);
+    border: 1px solid var(--ink);
+}
+
+.ovl-figure {
+    flex: 1.05;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11%;
+    color: var(--ink);
+    background: var(--ovl-tint);
+    border-right: 1px solid var(--line);
+}
+
+.ovl-figure svg {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+}
+
+.ovl-meta {
+    flex: 1;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ovl-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.ovl-row b {
+    color: var(--ink);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.ovl-title {
+    font-size: 20px;
+    line-height: 1.15;
+    font-weight: 500;
+    margin: 4px 0 8px;
+    text-wrap: balance;
+}
+
+.ovl-desc {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    white-space: pre-line;
+}
+
+.ovl-foot {
+    margin-top: auto;
+    display: flex;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.ovl-foot button {
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+    background: none;
+    border: 1px solid var(--line);
+    padding: 6px 11px;
+    border-radius: 2px;
+    transition: all 0.15s ease;
+}
+
+.ovl-foot button:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+.ovl-open {
+    margin-top: 12px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--grid-accent);
+    text-decoration: none;
+}
+
+.ovl-open:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+    .ovl-card {
+        flex-direction: column;
+    }
+    .ovl-figure {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        min-height: 220px;
+    }
 }
 
 /* ============================================================
