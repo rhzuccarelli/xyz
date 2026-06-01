@@ -2130,27 +2130,27 @@ body[data-section="home"] #home-shortcuts {
     }
 }
 
-/* ≤640px: sidebar collapses to a top bar */
+/* ≤640px: sidebar collapses to a top bar (nav), info blocks drop below content */
 @media (max-width: 640px) {
     .layout {
         flex-direction: column;
         height: auto;
         min-height: 100vh;
     }
+    /* Drop the sidebar box so its children join the column flow directly:
+       the nav rides on top, the info blocks (shortcuts, copyright, op note,
+       project details) fall below the grid / list. */
     .sidebar {
-        width: 100%;
-        min-width: 0;
-        padding: var(--space-3) var(--space-3) var(--space-2);
-        border-right: none;
-        border-bottom: var(--border-hairline);
-        text-align: left;
-        height: auto;
-        overflow: visible;
+        display: contents;
     }
-    .sidebar ul {
+    .sidebar > ul {
+        order: 0;
         display: flex;
         flex-wrap: wrap;
         gap: 0 var(--space-3);
+        padding: var(--space-3) var(--space-3) var(--space-2);
+        border-bottom: var(--border-hairline);
+        text-align: left;
     }
     .sidebar ul li,
     .sidebar ul li a {
@@ -2168,17 +2168,20 @@ body[data-section="home"] #home-shortcuts {
         gap: var(--space-3);
         flex-wrap: wrap;
     }
-    .note-block,
-    .project-details {
-        margin-top: var(--space-2);
-        padding-top: var(--space-2);
+    .main-content {
+        order: 1;
+        padding: var(--space-3);
+        overflow-y: visible;
+    }
+    .sidebar > .note-block,
+    .sidebar > .project-details {
+        order: 2;
+        margin: 0;
+        /* base rule keeps a top hairline on each block as a separator */
+        padding: var(--space-2) var(--space-3);
         text-align: left;
     }
     .copyright {
         text-align: left;
-    }
-    .main-content {
-        padding: var(--space-3);
-        overflow-y: visible;
     }
 }
