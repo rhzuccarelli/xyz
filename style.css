@@ -2147,6 +2147,7 @@ body[data-section="home"] #home-shortcuts {
         order: 0;
         display: flex;
         flex-wrap: wrap;
+        align-items: baseline;
         gap: 0 var(--space-3);
         padding: var(--space-3) var(--space-3) var(--space-2);
         border-bottom: var(--border-hairline);
@@ -2156,6 +2157,18 @@ body[data-section="home"] #home-shortcuts {
     .sidebar ul li a {
         text-align: left;
         margin-bottom: 0;
+    }
+    /* The brand's desktop spacing would make the nav line tall and drop the
+       baseline-aligned items; collapse it in the horizontal bar. */
+    .sidebar > ul .home-link {
+        margin-bottom: 0;
+    }
+    /* Sit the About toggle on the same baseline and flush-left like a link. */
+    .menu-section:not(.sb-section) > .menu-toggle {
+        width: auto;
+        align-self: baseline;
+        text-align: left;
+        line-height: inherit;
     }
     .menu-section {
         flex-basis: auto;
@@ -2174,9 +2187,6 @@ body[data-section="home"] #home-shortcuts {
        and no longer pushes the toggle onto a line of its own. */
     .menu-section:not(.sb-section) {
         display: contents;
-    }
-    .menu-section:not(.sb-section) > .menu-toggle {
-        width: auto;
     }
     .main-content {
         order: 1;
