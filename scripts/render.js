@@ -29,15 +29,16 @@ let currentlyPlayingSrc = null;
 let allProjects = [];
 let sections = null;
 
-// --- Homepage state ---
-let homeProjects    = [];
+// --- Homepage (archive grid / lattice) state ---
+let homeProjects    = [];   // grid-format projects { id, title, cat, glyph, year, ... }
 let homeHoverId     = null;
 let homeFocusId     = null;
 let homeOpenId      = null;
-let homeFilter      = '';
+let homeLayout      = null;  // { rows, cols, map, placed }
+let homeOrder       = [];    // traversal order
+let homeCols        = 0;
 let homeKbHandler   = null;
-let homeIssueTimer  = null;
-let homeInputsBound = false;
+let homeResizeHandler = null;
 let currentFilter = 'all';
 let currentView = (() => {
     try { return sessionStorage.getItem('xyz.view') || 'index'; }
@@ -313,286 +314,391 @@ function markActiveSidebarLink(hash, moduleFilter) {
     }
 }
 
-// --- Homepage helpers ---
+// --- Homepage helpers (archive grid / asymmetric lattice) ---
+// Ported from the "Archive Grid" design handoff: a square lattice where each
+// project = an icon cell + a label cell directly below it, scattered across the
+// grid with deliberate empty squares. Clicking an icon opens a modal preview.
 
-function formatIssueDate(d) {
-    d = d || new Date();
-    const y   = String(d.getFullYear()).slice(2);
-    const mon = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}.${mon}.${day}`;
+// module → grid category code + placeholder glyph type
+const MODULE_CAT = {
+    music: 'MUS', furniture: 'FUR', engineering: 'ENG',
+    visual: 'VIS', design: 'DES', photo: 'PHO',
+};
+const MODULE_GLYPH = {
+    music: 'wave', furniture: 'shell', engineering: 'blob',
+    visual: 'pixels', design: 'bars', photo: 'rings',
+};
+
+function toGridProject(raw) {
+    const mod = raw.module || '';
+    return {
+        id: raw.id,
+        title: raw.title || '',
+        cat: MODULE_CAT[mod] || mod.slice(0, 3).toUpperCase() || '—',
+        glyph: MODULE_GLYPH[mod] || 'wave',
+        year: raw.date ? String(raw.date).slice(0, 4) : '—',
+        module: mod,
+        description: raw.description || '',
+    };
 }
 
-function buildCoverHTML(project) {
-    const hue    = (project && project.coverHue != null) ? project.coverHue : 215;
-    const bg     = `oklch(0.94 0.012 ${hue})`;
-    const stripe = `oklch(0.78 0.05 ${hue})`;
-    const pid    = 'cvp' + (project ? project.id.replace(/[^a-z0-9]/gi, '') : 'x');
-    return `<figure class="cover cover-lg">
-  <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <pattern id="${pid}" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="18" height="18" fill="${bg}"/>
-        <line x1="0" y1="0" x2="0" y2="18" stroke="${stripe}" stroke-width="6"/>
-      </pattern>
-    </defs>
-    <rect width="200" height="200" fill="url(#${pid})"/>
-  </svg>
-  <figcaption class="cover-cap">
-    <span class="cover-cap-id">${escapeHtml(project ? project.id : '')}</span>
-    <span class="cover-cap-mod">// cover placeholder · ${escapeHtml(project ? project.module : '')}</span>
-  </figcaption>
-</figure>`;
+// Seeded RNG (mulberry32) so layouts/glyphs are stable across renders.
+function mul32(a) {
+    return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+function seedOf(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
 }
 
-function renderHomePreview(project) {
-    const pane = homeSection.querySelector('.preview');
-    if (!pane) return;
-    if (!project) {
-        pane.innerHTML = '<div class="preview-empty">no selection</div>';
-        return;
+// ---- procedural glyphs (viewBox 0 0 120 120, stroke=currentColor) ----
+function waveformPath(rng, freq, amp, n) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+        const x = 22 + (76 * i) / n;
+        const y = 60 + Math.sin((i / n) * Math.PI * 2 * freq + rng() * 6) * amp
+            + (rng() - 0.5) * amp * 0.5;
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
     }
-    const dateText = escapeHtml(project.date || '—');
-    const desc = project.description || '';
-    const fs = project.forSale;
-    pane.innerHTML = `
-        <div class="preview-cover-wrap">${buildCoverHTML(project)}</div>
-        <div class="preview-meta">
-            <div class="preview-id">${escapeHtml(project.id)}</div>
-            <div class="preview-title">${escapeHtml(project.title)}</div>
-            <div class="preview-sub">
-                <span>${dateText}</span>
-                <span class="preview-sep">·</span>
-                <span>${escapeHtml(project.module)}</span>
+    return 'M' + pts.join(' L');
+}
+const GLYPH_BUILDERS = {
+    wave(rng) {
+        return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">`
+            + `<line x1="22" y1="60" x2="98" y2="60" stroke-width="1" opacity="0.35"/>`
+            + `<path d="${waveformPath(rng, 3 + rng() * 2, 14, 60)}" stroke-width="2"/>`
+            + `<path d="${waveformPath(rng, 6 + rng() * 3, 9, 60)}" stroke-width="1" opacity="0.55" stroke-dasharray="1 2.5"/>`
+            + `</g>`;
+    },
+    shell(rng) {
+        const ribs = 5 + Math.floor(rng() * 2);
+        const top = 30, bot = 84, cx = 60, rx = 34;
+        let lines = '';
+        for (let i = 1; i < ribs; i++) {
+            const x = cx - rx + (2 * rx * i) / ribs;
+            const curve = (x - cx) / rx;
+            lines += `<path d="M${x} ${bot} C ${x + curve * 8} ${top + 18}, ${cx + curve * 14} ${top + 4}, ${cx} ${top}" fill="none" stroke-width="1.5"/>`;
+        }
+        return `<g stroke-linecap="round" stroke-linejoin="round">`
+            + `<path d="M${cx - rx} ${bot} A ${rx} ${rx} 0 0 1 ${cx + rx} ${bot}" fill="none" stroke-width="2"/>`
+            + `<line x1="${cx - rx}" y1="${bot}" x2="${cx + rx}" y2="${bot}" stroke-width="2"/>`
+            + `<path d="M${cx - rx + 4} ${bot - 16} A ${rx - 4} ${rx - 4} 0 0 1 ${cx + rx - 4} ${bot - 16}" fill="none" stroke-width="1" opacity="0.5"/>`
+            + lines + `</g>`;
+    },
+    blob(rng) {
+        const n = 7, cx = 60, cy = 58, base = 30;
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+            const r = base * (0.7 + rng() * 0.55) * (1 + 0.25 * Math.cos(a * 2));
+            pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.92]);
+        }
+        let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+        for (let i = 1; i <= n; i++) {
+            const p = pts[i % n], prev = pts[(i - 1) % n];
+            const mx = (p[0] + prev[0]) / 2, my = (p[1] + prev[1]) / 2;
+            d += ` Q ${prev[0].toFixed(1)} ${prev[1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
+        }
+        d += ' Z';
+        return `<g fill="none" stroke-linejoin="round">`
+            + `<path d="${d}" stroke-width="2"/>`
+            + `<line x1="${cx}" y1="${cy + 4}" x2="${cx}" y2="92" stroke-width="1" opacity="0.4"/>`
+            + `<line x1="${cx - 9}" y1="92" x2="${cx + 9}" y2="92" stroke-width="2"/>`
+            + `</g>`;
+    },
+    pixels(rng) {
+        let cells = '';
+        const g = 6, step = 76 / g, o = 22;
+        for (let r = 0; r < g; r++) {
+            for (let c = 0; c < g; c++) {
+                const v = rng();
+                if (v < 0.42) continue;
+                const filled = v > 0.72;
+                cells += `<rect x="${(o + c * step + 1.2).toFixed(1)}" y="${(o + r * step + 1.2).toFixed(1)}" width="${(step - 2.4).toFixed(1)}" height="${(step - 2.4).toFixed(1)}" fill="${filled ? 'currentColor' : 'none'}" stroke-width="1"/>`;
+            }
+        }
+        return `<g>${cells}</g>`;
+    },
+    rings(rng) {
+        let rings = '';
+        const cx = 60, cy = 60;
+        const count = 4 + Math.floor(rng() * 2);
+        for (let i = 0; i < count; i++) {
+            const rr = 8 + (i * 30) / count;
+            const dx = (rng() - 0.5) * 8, dy = (rng() - 0.5) * 8;
+            rings += `<circle cx="${(cx + dx).toFixed(1)}" cy="${(cy + dy).toFixed(1)}" r="${rr.toFixed(1)}" fill="none" stroke-width="${i === 0 ? 2 : 1.3}" opacity="${i === 0 ? 1 : 0.7}"/>`;
+        }
+        return `<g>${rings}</g>`;
+    },
+    lissajous(rng) {
+        const a = 2 + Math.floor(rng() * 3), b = 3 + Math.floor(rng() * 3);
+        const ph = rng() * Math.PI, pts = [];
+        for (let i = 0; i <= 120; i++) {
+            const t = (i / 120) * Math.PI * 2;
+            const x = 60 + Math.sin(a * t + ph) * 34;
+            const y = 60 + Math.sin(b * t) * 30;
+            pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+        }
+        return `<path d="M${pts.join(' L')}" fill="none" stroke-width="1.5" stroke-linejoin="round"/>`;
+    },
+    bars(rng) {
+        let bars = '';
+        const n = 7, o = 22, step = 76 / n, bot = 90;
+        for (let i = 0; i < n; i++) {
+            const h = 14 + rng() * 50;
+            const x = (o + i * step + step / 2).toFixed(1);
+            bars += `<line x1="${x}" y1="${bot}" x2="${x}" y2="${(bot - h).toFixed(1)}" stroke-width="${(step - 4).toFixed(1)}" opacity="0.9"/>`;
+        }
+        return `<g stroke-linecap="butt">${bars}</g>`;
+    },
+};
+
+function homeGlyphSvg(type, seed, stroke = 2) {
+    const rng = mul32(seedOf(seed || type));
+    const build = GLYPH_BUILDERS[type] || GLYPH_BUILDERS.wave;
+    return `<svg viewBox="0 0 120 120" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" `
+        + `style="display:block;color:currentColor" stroke="currentColor" stroke-width="${stroke}" `
+        + `vector-effect="non-scaling-stroke">${build(rng)}</svg>`;
+}
+
+// Build an asymmetric lattice: each project = icon cell + label cell below it.
+function homeBuildLayout(cols, projects, seed, airiness) {
+    const occ = new Set();
+    const key = (r, c) => r + ',' + c;
+    const free = (r, c) => c >= 0 && c < cols && !occ.has(key(r, c));
+    const rng = mul32(seed);
+    const placed = [];
+    let cursor = Math.floor(rng() * Math.min(2, cols));
+    let maxRow = 0;
+    for (const p of projects) {
+        cursor += Math.floor(rng() * (airiness + 1));
+        let r = 0, c = 0, guard = 0;
+        while (guard++ < 4000) {
+            r = Math.floor(cursor / cols); c = cursor % cols;
+            if (free(r, c) && free(r + 1, c)) break;
+            cursor++;
+        }
+        occ.add(key(r, c)); occ.add(key(r + 1, c));
+        placed.push({ p, r, c });
+        maxRow = Math.max(maxRow, r + 1);
+        cursor = r * cols + c + 1;
+    }
+    const rows = maxRow + 1;
+    const map = {};
+    for (const { p, r, c } of placed) {
+        map[key(r, c)] = { kind: 'icon', p };
+        map[key(r + 1, c)] = { kind: 'label', p };
+    }
+    return { rows, cols, map, placed };
+}
+
+function homeColsForWidth() {
+    const lg = 12; // desktop default (matches the attached design)
+    const w = window.innerWidth;
+    if (w < 560) return Math.max(3, Math.round(lg * 0.42)); // ~5
+    if (w < 960) return Math.max(4, Math.round(lg * 0.62)); // ~7
+    return lg;
+}
+
+function buildHomeCell(data) {
+    const cell = document.createElement('div');
+    if (!data) { cell.className = 'cell empty'; return cell; }
+    const p = data.p;
+    cell.dataset.id = p.id;
+    if (data.kind === 'icon') {
+        cell.className = 'cell icon';
+        cell.setAttribute('role', 'button');
+        cell.setAttribute('aria-label', `${p.id} — ${p.title}`);
+        cell.innerHTML = `<div class="icon-inner">`
+            + `<div class="glyph">${homeGlyphSvg(p.glyph, p.id, 1.4)}</div>`
+            + `<span class="idx">${escapeHtml(p.id)}</span></div>`;
+        cell.addEventListener('mouseenter', () => setHomeHot(p.id));
+        cell.addEventListener('mouseleave', () => setHomeHot(null));
+        cell.addEventListener('click', () => openHomeOverlay(p));
+    } else {
+        cell.className = 'cell label';
+        cell.innerHTML = `<div class="label-inner">`
+            + `<span class="l-id">${escapeHtml(p.id)}</span>`
+            + `<span class="l-title">${escapeHtml(p.title)}</span>`
+            + `<span class="l-meta">${escapeHtml(p.cat)} · ${escapeHtml(p.year)}</span></div>`;
+        cell.addEventListener('mouseenter', () => setHomeHot(p.id));
+        cell.addEventListener('mouseleave', () => setHomeHot(null));
+    }
+    return cell;
+}
+
+function renderHomeGrid() {
+    const grid = homeSection.querySelector('.grid');
+    if (!grid) return;
+    const cols = homeColsForWidth();
+    homeCols = cols;
+    const seed = 1337 + cols + homeProjects.length;
+    const airiness = 1 + Math.round((12 - cols) / 4);
+    homeLayout = homeBuildLayout(cols, homeProjects, seed, airiness);
+    homeOrder = [...homeLayout.placed].sort((a, b) => a.r - b.r || a.c - b.c).map(x => x.p);
+
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < homeLayout.rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            frag.appendChild(buildHomeCell(homeLayout.map[r + ',' + c] || null));
+        }
+    }
+    grid.appendChild(frag);
+    applyHomeHot();
+}
+
+function setHomeHot(id) {
+    homeHoverId = id;
+    applyHomeHot();
+}
+
+// Apply the .hot class (hover OR keyboard focus) to both cells of a project,
+// and reveal its label (labelMode: hover).
+function applyHomeHot() {
+    const grid = homeSection.querySelector('.grid');
+    if (!grid) return;
+    const hot = homeHoverId || homeFocusId;
+    grid.querySelectorAll('.cell.hot').forEach(c => c.classList.remove('hot'));
+    grid.querySelectorAll('.label-inner.show').forEach(c => c.classList.remove('show'));
+    if (!hot) return;
+    grid.querySelectorAll(`.cell[data-id="${hot}"]`).forEach(c => {
+        c.classList.add('hot');
+        const li = c.querySelector('.label-inner');
+        if (li) li.classList.add('show');
+    });
+}
+
+function scrollHomeFocusIntoView() {
+    if (!homeFocusId) return;
+    const grid = homeSection.querySelector('.grid');
+    const cell = grid && grid.querySelector(`.cell.icon[data-id="${homeFocusId}"]`);
+    if (cell) cell.scrollIntoView({ block: 'nearest' });
+}
+
+function homeFocusBy(dir) {
+    if (!homeOrder.length) return;
+    const cur = homeFocusId;
+    let i = homeOrder.findIndex(p => p.id === cur);
+    if (i < 0) {
+        homeFocusId = homeOrder[0].id;
+    } else if (dir === 'next') {
+        homeFocusId = homeOrder[(i + 1) % homeOrder.length].id;
+    } else if (dir === 'prev') {
+        homeFocusId = homeOrder[(i - 1 + homeOrder.length) % homeOrder.length].id;
+    } else {
+        // up / down: move within the same column to the nearest project
+        const cellOf = (id) => homeLayout.placed.find(x => x.p.id === id);
+        const cc = cellOf(cur);
+        const cand = homeLayout.placed
+            .filter(x => x.c === cc.c && (dir === 'down' ? x.r > cc.r : x.r < cc.r))
+            .sort((a, b) => dir === 'down' ? a.r - b.r : b.r - a.r)[0];
+        if (cand) {
+            homeFocusId = cand.p.id;
+        } else {
+            homeFocusId = dir === 'down'
+                ? homeOrder[(i + 1) % homeOrder.length].id
+                : homeOrder[(i - 1 + homeOrder.length) % homeOrder.length].id;
+        }
+    }
+    homeHoverId = null;
+    applyHomeHot();
+    scrollHomeFocusIntoView();
+}
+
+// --- Grid project preview popup (the modal overlay from the design) ---
+
+function buildOverlayHTML(p) {
+    const desc = p.description ? `<p class="ovl-desc">${escapeHtml(p.description)}</p>` : '';
+    return `
+        <div class="ovl">
+            <div class="ovl-card">
+                <div class="ovl-figure">${homeGlyphSvg(p.glyph, p.id, 1.6)}</div>
+                <div class="ovl-meta">
+                    <div class="ovl-row"><span>ID</span><b>${escapeHtml(p.id)}</b></div>
+                    <div class="ovl-title">${escapeHtml(p.title)}</div>
+                    <div class="ovl-row"><span>CATEGORY</span><b>${escapeHtml(p.cat)}</b></div>
+                    <div class="ovl-row"><span>YEAR</span><b>${escapeHtml(p.year)}</b></div>
+                    ${desc}
+                    <div class="ovl-foot">
+                        <button type="button" data-nav="-1">← prev</button>
+                        <button type="button" data-nav="close">esc</button>
+                        <button type="button" data-nav="1">next →</button>
+                    </div>
+                    <a class="ovl-open" href="#/p/${encodeURIComponent(p.id)}">open full entry →</a>
+                </div>
             </div>
-            ${desc ? `<p class="preview-desc">${escapeHtml(desc)}</p>` : ''}
-            ${fs && fs.price ? `<div class="preview-buy">
-                <span class="preview-price">${escapeHtml(fs.price)}</span>
-                <span class="preview-buy-hint">↵ to open</span>
-            </div>` : ''}
         </div>`;
 }
 
-function getHomeVisible() {
-    const q = homeFilter.trim().toLowerCase();
-    if (!q) return homeProjects;
-    return homeProjects.filter(p =>
-        (p.title || '').toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q) ||
-        (p.module || '').toLowerCase().includes(q) ||
-        (p.tags || []).some(t => t.toLowerCase().includes(q))
-    );
-}
-
-function renderHomeRows() {
-    const rowsEl   = homeSection.querySelector('.a-rows');
-    const countEl  = homeSection.querySelector('.a-filter-count');
-    const clearBtn = homeSection.querySelector('.a-filter-clear');
-    if (!rowsEl) return;
-
-    const visible = getHomeVisible();
-    const total   = homeProjects.length;
-
-    if (countEl) {
-        countEl.textContent = visible.length === total
-            ? `${total} entries`
-            : `${visible.length} of ${total}`;
-    }
-    if (clearBtn) clearBtn.hidden = !homeFilter;
-
-    rowsEl.innerHTML = '';
-
-    if (!visible.length) {
-        const empty = document.createElement('div');
-        empty.className = 'a-empty';
-        empty.innerHTML = 'no entries match — <button>clear filter</button>';
-        empty.querySelector('button').addEventListener('click', () => {
-            homeFilter = '';
-            const inp = homeSection.querySelector('.a-filter-input');
-            if (inp) { inp.value = ''; inp.focus(); }
-            renderHomeRows();
-        });
-        rowsEl.appendChild(empty);
-        renderHomePreview(null);
-        return;
-    }
-
-    visible.forEach((project, i) => {
-        const isFocus = homeFocusId === project.id;
-        const isLead  = i === 0 && !homeFilter;
-        const tags    = (project.tags || []).join(', ');
-        const dateText = project.date || '—';
-        const isNow   = project.status === 'in-progress';
-        const fs      = project.forSale;
-
-        const row = document.createElement('a');
-        const cls = ['a-row'];
-        if (isLead)  cls.push('a-row-lead');
-        if (isFocus) cls.push('a-row-focus');
-        row.className  = cls.join(' ');
-        row.href       = '#';
-        row.dataset.id = project.id;
-
-        let titleInner = escapeHtml(project.title);
-        if (isNow)      titleInner += '<span class="a-row-now-tag">NOW</span>';
-        if (fs && fs.price) titleInner += `<span class="a-row-price">${escapeHtml(fs.price)}</span>`;
-
-        row.innerHTML = `
-            <span class="a-c-num">${String(i + 1).padStart(2, '0')}</span>
-            <span class="a-c-id">${escapeHtml(project.id)}</span>
-            <span class="a-c-title">${titleInner}</span>
-            <span class="a-c-date">${escapeHtml(dateText)}</span>
-            <span class="a-c-mod">${escapeHtml(project.module)}</span>
-            <span class="a-c-tags">${escapeHtml(tags)}</span>`;
-
-        row.addEventListener('mouseenter', () => {
-            homeHoverId = project.id;
-            if (!homeFocusId) renderHomePreview(project);
-        });
-
-        row.addEventListener('click', (e) => {
-            e.preventDefault();
-            openHomeDrawer(project);
-        });
-
-        rowsEl.appendChild(row);
-    });
-
-    // Show preview for focused or hovered project, falling back to first visible
-    const previewId = homeFocusId || homeHoverId;
-    const previewProject = homeProjects.find(p => p.id === previewId) || visible[0] || null;
-    renderHomePreview(previewProject);
-}
-
-function openHomeDrawer(project) {
-    const shell  = document.getElementById('home-drawer');
-    const drawer = shell && shell.querySelector('.drawer');
-    if (!shell || !drawer) return;
-
+function openHomeOverlay(project) {
+    const shell = document.getElementById('home-overlay');
+    if (!shell) return;
     homeOpenId = project.id;
+    homeFocusId = project.id;
     document.body.style.overflow = 'hidden';
 
-    const dateText = project.date || '—';
-    const isNow    = project.status === 'in-progress';
-    const fs       = project.forSale;
-    const tags     = (project.tags || []).map(t => `<li>#${escapeHtml(t)}</li>`).join('');
+    shell.innerHTML = buildOverlayHTML(project);
+    shell.hidden = false;
 
-    drawer.innerHTML = `
-        <header class="drawer-head">
-            <div class="drawer-crumbs">
-                <a href="#" class="drawer-home-link">home</a>
-                <span> / </span>
-                <span class="drawer-crumbs-id">${escapeHtml(project.id)}</span>
-            </div>
-            <button class="drawer-close" aria-label="Close">
-                <span>esc</span><span class="drawer-x">×</span>
-            </button>
-        </header>
-        <div class="drawer-body">
-            <div class="drawer-media">${buildCoverHTML(project)}</div>
-            <div class="drawer-text">
-                <div class="drawer-eyebrow">
-                    <span>${escapeHtml(project.module)}</span>
-                    <span class="drawer-sep">·</span>
-                    <span>${escapeHtml(dateText)}</span>
-                    ${isNow ? '<span class="drawer-now-pill">NOW</span>' : ''}
-                </div>
-                <h2 class="drawer-title">${escapeHtml(project.title)}</h2>
-                ${project.description ? `<p class="drawer-desc">${escapeHtml(project.description)}</p>` : ''}
-                ${tags ? `<ul class="drawer-tags">${tags}</ul>` : ''}
-                ${fs && fs.url ? `<div class="drawer-buy">
-                    <a class="drawer-buy-btn" href="${escapeHtml(fs.url)}" target="_blank" rel="noopener noreferrer">
-                        BUY${fs.price ? ` <span class="drawer-buy-price">${escapeHtml(fs.price)}</span>` : ''}
-                    </a>
-                    ${fs.note ? `<p class="drawer-buy-note">${escapeHtml(fs.note)}</p>` : ''}
-                </div>` : ''}
-            </div>
-        </div>
-        <footer class="drawer-foot">
-            <a href="#/p/${encodeURIComponent(project.id)}" class="drawer-nav-link">→ full entry</a>
-        </footer>`;
-
-    drawer.querySelector('.drawer-close').addEventListener('click', closeHomeDrawer);
-    drawer.querySelector('.drawer-home-link').addEventListener('click', (e) => {
-        e.preventDefault();
-        closeHomeDrawer();
+    shell.querySelector('.ovl').addEventListener('click', closeHomeOverlay);
+    shell.querySelector('.ovl-card').addEventListener('click', (e) => e.stopPropagation());
+    shell.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const v = btn.dataset.nav;
+            if (v === 'close') closeHomeOverlay();
+            else navHomeOverlay(parseInt(v, 10));
+        });
     });
-
-    shell.classList.add('is-open');
-    shell.removeAttribute('aria-hidden');
+    applyHomeHot();
 }
 
-function closeHomeDrawer() {
-    const shell = document.getElementById('home-drawer');
-    if (!shell) return;
+function navHomeOverlay(delta) {
+    if (!homeProjects.length) return;
+    const i = homeProjects.findIndex(p => p.id === homeOpenId);
+    const n = homeProjects[(i + delta + homeProjects.length) % homeProjects.length];
+    openHomeOverlay(n);
+}
+
+function closeHomeOverlay() {
+    const shell = document.getElementById('home-overlay');
     homeOpenId = null;
-    shell.classList.remove('is-open');
-    shell.setAttribute('aria-hidden', 'true');
+    if (shell) { shell.hidden = true; shell.innerHTML = ''; }
     document.body.style.overflow = '';
 }
 
-function makeHomeKeyHandler(filterInput) {
+function makeHomeKeyHandler() {
     return function onHomeKey(e) {
         if (parseRoute(location.hash).type !== 'home') return;
 
-        const inFilter = document.activeElement === filterInput;
-
         if (homeOpenId) {
-            if (e.key === 'Escape') closeHomeDrawer();
+            if (e.key === 'Escape') closeHomeOverlay();
+            else if (e.key === 'ArrowRight') navHomeOverlay(1);
+            else if (e.key === 'ArrowLeft') navHomeOverlay(-1);
             return;
         }
 
-        if (inFilter) {
-            if (e.key === 'Escape') {
-                filterInput.blur();
-                homeFilter = '';
-                filterInput.value = '';
-                renderHomeRows();
-            }
-            return;
-        }
-
-        if (e.key === '/') {
+        if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
             e.preventDefault();
-            if (filterInput) filterInput.focus();
-            return;
-        }
-
-        if (e.key === 'Escape') {
+            homeFocusBy(
+                e.key === 'ArrowRight' ? 'next'
+                : e.key === 'ArrowLeft' ? 'prev'
+                : e.key === 'ArrowDown' ? 'down' : 'up'
+            );
+        } else if (e.key === 'Enter' && homeFocusId) {
+            const p = homeProjects.find(x => x.id === homeFocusId);
+            if (p) openHomeOverlay(p);
+        } else if (e.key === 'Escape') {
             homeFocusId = null;
-            renderHomeRows();
-            return;
-        }
-
-        const visible = getHomeVisible();
-        if (!visible.length) return;
-
-        if (e.key === 'ArrowDown' || e.key === 'j') {
-            e.preventDefault();
-            const idx  = homeFocusId != null ? visible.findIndex(p => p.id === homeFocusId) : -1;
-            const next = visible[Math.min(idx + 1, visible.length - 1)];
-            homeFocusId = next.id;
-            homeHoverId = next.id;
-            renderHomeRows();
-            homeSection.querySelector('.a-row-focus')?.scrollIntoView({ block: 'nearest' });
-            return;
-        }
-
-        if (e.key === 'ArrowUp' || e.key === 'k') {
-            e.preventDefault();
-            const idx  = homeFocusId != null ? visible.findIndex(p => p.id === homeFocusId) : visible.length;
-            const next = visible[Math.max(idx - 1, 0)];
-            homeFocusId = next.id;
-            homeHoverId = next.id;
-            renderHomeRows();
-            homeSection.querySelector('.a-row-focus')?.scrollIntoView({ block: 'nearest' });
-            return;
-        }
-
-        if (e.key === 'Enter' && homeFocusId != null) {
-            e.preventDefault();
-            const project = homeProjects.find(p => p.id === homeFocusId);
-            if (project) openHomeDrawer(project);
+            homeHoverId = null;
+            applyHomeHot();
         }
     };
 }
@@ -602,11 +708,11 @@ function cleanupHome() {
         window.removeEventListener('keydown', homeKbHandler);
         homeKbHandler = null;
     }
-    if (homeIssueTimer) {
-        clearInterval(homeIssueTimer);
-        homeIssueTimer = null;
+    if (homeResizeHandler) {
+        window.removeEventListener('resize', homeResizeHandler);
+        homeResizeHandler = null;
     }
-    closeHomeDrawer();
+    closeHomeOverlay();
 }
 
 // --- End homepage helpers ---
@@ -809,73 +915,27 @@ function renderHomepage() {
     setActiveSection('home');
     setSidebarMode('landing', null);
 
-    // Reset state
-    homeProjects = publishedProjects().slice(0, 12);
-    homeHoverId  = homeProjects.length ? homeProjects[0].id : null;
+    // Reset state and build the grid from the published catalogue
+    homeProjects = publishedProjects().map(toGridProject);
+    homeHoverId  = null;
     homeFocusId  = null;
     homeOpenId   = null;
-    homeFilter   = '';
 
-    // Populate masthead from sections.json
-    const home = (sections && sections.home) || {};
-    const hp   = (sections && sections.homepage) || {};
+    renderHomeGrid();
 
-    const nameEl     = homeSection.querySelector('.a-name');
-    const taglineEl  = homeSection.querySelector('.a-tagline');
-    const issueDateEl = document.getElementById('home-issue-date');
-    const locatedEl  = document.getElementById('home-located');
-    const contactEl  = document.getElementById('home-contact');
-    const nowTextEl  = document.getElementById('home-now');
-
-    if (nameEl)      nameEl.textContent     = home.name      || hp.name    || 'Riccardo Zuccarelli';
-    if (taglineEl)   taglineEl.textContent  = home.manifesto || hp.tagline || '';
-    if (issueDateEl) issueDateEl.textContent = formatIssueDate();
-    if (locatedEl)   locatedEl.textContent  = home.located   || '';
-    if (contactEl)   contactEl.textContent  = home.contact   || '';
-    if (nowTextEl)   nowTextEl.textContent  = home.now       || '';
-
-    // Update footer archive link with total count
-    const footLink = homeSection.querySelector('.a-foot-link');
-    if (footLink) footLink.textContent = `→ full archive (${publishedProjects().length} entries)`;
-
-    // Bind inputs once
-    const filterInput = homeSection.querySelector('.a-filter-input');
-    const clearBtn    = homeSection.querySelector('.a-filter-clear');
-    if (!homeInputsBound) {
-        homeInputsBound = true;
-        if (filterInput) {
-            filterInput.addEventListener('input', (e) => {
-                homeFilter  = e.target.value;
-                homeFocusId = null;
-                renderHomeRows();
-            });
-        }
-        if (clearBtn) {
-            clearBtn.addEventListener('click', () => {
-                homeFilter = '';
-                if (filterInput) { filterInput.value = ''; filterInput.focus(); }
-                renderHomeRows();
-            });
-        }
-        const shell = document.getElementById('home-drawer');
-        const scrim = shell && shell.querySelector('.drawer-scrim');
-        if (scrim) scrim.addEventListener('click', closeHomeDrawer);
-    }
-
-    // Reset filter input value on each visit
-    if (filterInput) filterInput.value = '';
-
-    // Render rows and preview
-    renderHomeRows();
-
-    // Mount keyboard handler
-    homeKbHandler = makeHomeKeyHandler(filterInput);
+    // Mount keyboard handler (traverse / open / close)
+    homeKbHandler = makeHomeKeyHandler();
     window.addEventListener('keydown', homeKbHandler);
 
-    // Live issue date — refresh every 30 s
-    homeIssueTimer = setInterval(() => {
-        if (issueDateEl) issueDateEl.textContent = formatIssueDate();
-    }, 30000);
+    // Re-flow the lattice when the column count changes on resize
+    let resizeTimer = null;
+    homeResizeHandler = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (homeColsForWidth() !== homeCols) renderHomeGrid();
+        }, 150);
+    };
+    window.addEventListener('resize', homeResizeHandler);
 
     mainEl.scrollTo({ top: 0 });
 }
