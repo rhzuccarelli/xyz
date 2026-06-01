@@ -330,10 +330,19 @@ function toGridProject(raw) {
         title: raw.title || '',
         cat: MODULE_CAT[mod] || mod.slice(0, 3).toUpperCase() || '—',
         glyph: MODULE_GLYPH[mod] || 'wave',
+        cover: raw.media?.cover || null,
         year: raw.date ? String(raw.date).slice(0, 4) : '—',
         module: mod,
         description: raw.description || '',
     };
+}
+
+// The grid cell figure: the project's cover SVG when it has one, otherwise the
+// procedural glyph as a fallback (audio-only entries have no cover).
+function homeFigure(p, stroke = 1.4) {
+    return p.cover
+        ? `<img src="${escapeHtml(p.cover)}" alt="" loading="lazy" decoding="async" />`
+        : homeGlyphSvg(p.glyph, p.id, stroke);
 }
 
 // Seeded RNG (mulberry32) so layouts/glyphs are stable across renders.
@@ -510,7 +519,7 @@ function buildHomeCell(data) {
         cell.setAttribute('role', 'button');
         cell.setAttribute('aria-label', `${p.id} — ${p.title}`);
         cell.innerHTML = `<div class="icon-inner">`
-            + `<div class="glyph">${homeGlyphSvg(p.glyph, p.id, 1.4)}</div>`
+            + `<div class="glyph">${homeFigure(p)}</div>`
             + `<span class="idx">${escapeHtml(p.id)}</span></div>`;
         cell.addEventListener('mouseenter', () => setHomeHot(p.id));
         cell.addEventListener('mouseleave', () => setHomeHot(null));
@@ -641,7 +650,7 @@ function buildOverlayHTML(p) {
     return `
         <div class="ovl">
             <div class="ovl-card">
-                <div class="ovl-figure">${homeGlyphSvg(p.glyph, p.id, 1.6)}</div>
+                <div class="ovl-figure">${homeFigure(p, 1.6)}</div>
                 <div class="ovl-meta">
                     <div class="ovl-row"><span>ID</span><b>${escapeHtml(p.id)}</b></div>
                     <div class="ovl-title">${escapeHtml(p.title)}</div>

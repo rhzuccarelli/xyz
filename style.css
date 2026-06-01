@@ -944,6 +944,14 @@ body[data-section="home"] #home-shortcuts {
     transition: color 0.3s ease;
 }
 
+/* Cover SVGs (carry their own colours) fill the figure box. */
+.lattice-wrap .glyph img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
 .lattice-wrap .idx {
     position: absolute;
     top: 7px;
@@ -1072,10 +1080,12 @@ body[data-section="home"] #home-shortcuts {
     border-right: 1px solid var(--line);
 }
 
-.ovl-figure svg {
+.ovl-figure svg,
+.ovl-figure img {
     width: 100%;
     height: auto;
     max-height: 100%;
+    object-fit: contain;
 }
 
 .ovl-meta {
