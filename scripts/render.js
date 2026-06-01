@@ -1,6 +1,6 @@
 // Static archive renderer.
 // Three-tier IA:
-//   Surface — #/                              homepage with three doors
+//   Surface — #/                              homepage: the lattice grid of recent work
 //   Middle  — #/work, #/work/<slug>            curated portfolio (Engineering, Product)
 //             #/own,  #/own/<slug>             curated shop (Furniture, Editions)
 //             #/archive                        entry to the full archive
@@ -29,7 +29,9 @@ let currentlyPlayingSrc = null;
 let allProjects = [];
 let sections = null;
 
-// --- Homepage (archive grid / lattice) state ---
+// --- Lattice state (shared by the homepage and the archive grid view) ---
+// Only one lattice is mounted at a time, so the home* state is reused for both.
+let latticeGridEl   = null; // the .grid element the lattice is currently rendered into
 let homeProjects    = [];   // grid-format projects { id, title, cat, glyph, year, ... }
 let homeHoverId     = null;
 let homeFocusId     = null;
@@ -51,7 +53,7 @@ function persistView(v) {
 }
 
 const OP_NOTES = {
-    landing:        { title: 'OP · HOME',          body: 'Pick a door. WORK for collaborations, OWN for objects, ARCHIVE for everything.' },
+    landing:        { title: 'OP · HOME',          body: 'Pick a door. WORK for collaborations, SHOP for objects, ARCHIVE for everything.' },
     archive:        { title: 'OP · ARCHIVE',       body: 'Showing the full archive. Use XY- or -YZ to narrow by module.' },
     design:         { title: 'OP · DESIGN',        body: 'Concepts and outcomes in product and spatial design.' },
     furniture:      { title: 'OP · FURNITURE',     body: 'Physical objects for domestic and public interaction.' },
@@ -64,21 +66,13 @@ const OP_NOTES = {
     work:           { title: 'OP · WORK',          body: 'Selected client work. Pick a discipline.' },
     'work/engineering': { title: 'OP · WORK / ENGINEERING', body: 'Hardware and embedded systems — collaborations with product teams.' },
     'work/product':     { title: 'OP · WORK / PRODUCT',     body: 'Industrial and product design — from sketch to shipping.' },
-    own:            { title: 'OP · OWN',           body: 'Things you can buy. Pick a category.' },
-    'own/furniture':    { title: 'OP · OWN / FURNITURE',    body: 'One-off and small-batch furniture pieces.' },
-    'own/editions':     { title: 'OP · OWN / EDITIONS',     body: 'Limited prints, art objects, and small runs.' },
+    own:            { title: 'OP · SHOP',          body: 'Things you can buy. Pick a category.' },
+    'own/furniture':    { title: 'OP · SHOP / FURNITURE',   body: 'One-off and small-batch furniture pieces.' },
+    'own/editions':     { title: 'OP · SHOP / EDITIONS',    body: 'Limited prints, art objects, and small runs.' },
 };
-
-const isSVG = src => typeof src === 'string' && /\.svg(\?.*)?$/i.test(src);
 
 function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function seededInt(seed, modulo) {
-    let h = 2166136261;
-    for (let i = 0; i < seed.length; i++) h = ((h ^ seed.charCodeAt(i)) * 16777619) >>> 0;
-    return h % modulo;
 }
 
 // --- Locked entries (client-side AES-GCM + PBKDF2 mirror of scripts/lockbox.mjs) ---
@@ -533,8 +527,8 @@ function buildHomeCell(data) {
     return cell;
 }
 
-function renderHomeGrid() {
-    const grid = homeSection.querySelector('.grid');
+function renderLattice() {
+    const grid = latticeGridEl;
     if (!grid) return;
     const cols = homeColsForWidth();
     homeCols = cols;
@@ -555,6 +549,33 @@ function renderHomeGrid() {
     applyHomeHot();
 }
 
+// Mount the lattice into a given .grid element from a set of grid-format
+// projects, then wire up keyboard traversal and responsive re-flow. Both the
+// homepage and the archive grid view go through here so they look and behave
+// identically. Always paired with cleanupHome() (run by hideAllStages).
+function mountLattice(gridEl, gridProjects) {
+    latticeGridEl = gridEl;
+    homeProjects  = gridProjects;
+    homeHoverId   = null;
+    homeFocusId   = null;
+    homeOpenId    = null;
+
+    renderLattice();
+
+    homeKbHandler = makeHomeKeyHandler();
+    window.addEventListener('keydown', homeKbHandler);
+
+    // Re-flow the lattice when the column count changes on resize
+    let resizeTimer = null;
+    homeResizeHandler = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (homeColsForWidth() !== homeCols) renderLattice();
+        }, 150);
+    };
+    window.addEventListener('resize', homeResizeHandler);
+}
+
 function setHomeHot(id) {
     homeHoverId = id;
     applyHomeHot();
@@ -563,7 +584,7 @@ function setHomeHot(id) {
 // Apply the .hot class (hover OR keyboard focus) to both cells of a project,
 // and reveal its label (labelMode: hover).
 function applyHomeHot() {
-    const grid = homeSection.querySelector('.grid');
+    const grid = latticeGridEl;
     if (!grid) return;
     const hot = homeHoverId || homeFocusId;
     grid.querySelectorAll('.cell.hot').forEach(c => c.classList.remove('hot'));
@@ -578,7 +599,7 @@ function applyHomeHot() {
 
 function scrollHomeFocusIntoView() {
     if (!homeFocusId) return;
-    const grid = homeSection.querySelector('.grid');
+    const grid = latticeGridEl;
     const cell = grid && grid.querySelector(`.cell.icon[data-id="${homeFocusId}"]`);
     if (cell) cell.scrollIntoView({ block: 'nearest' });
 }
@@ -676,7 +697,8 @@ function closeHomeOverlay() {
 
 function makeHomeKeyHandler() {
     return function onHomeKey(e) {
-        if (parseRoute(location.hash).type !== 'home') return;
+        // Active whenever a lattice is mounted (homepage or archive grid view).
+        if (!latticeGridEl) return;
 
         if (homeOpenId) {
             if (e.key === 'Escape') closeHomeOverlay();
@@ -713,6 +735,7 @@ function cleanupHome() {
         homeResizeHandler = null;
     }
     closeHomeOverlay();
+    latticeGridEl = null;
 }
 
 // --- End homepage helpers ---
@@ -726,48 +749,7 @@ function hideAllStages() {
     unlockSection.hidden = true;
 }
 
-// --- Tile / row builders ---
-
-function buildTile(rawProject) {
-    const project = normalizeProject(rawProject);
-    const box = document.createElement('div');
-    box.className = 'project-box';
-    box.dataset.module = project.module;
-
-    const imageBox = document.createElement('div');
-    imageBox.className = 'box';
-
-    if (project.isAudio) {
-        const idx = project.waveIndex ?? 0;
-        const waveFn = waveForms[idx % waveForms.length];
-        const waveObj = createCanvasWave(waveFn);
-        waveObjects.push(waveObj);
-        imageBox.appendChild(waveObj.canvas);
-        waveObj.canvas.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleAudio(project, waveObj);
-        });
-    } else {
-        const cover = project.cover || project.gallery[0]?.src || '';
-        if (cover) {
-            const img = document.createElement('img');
-            img.src = cover;
-            img.alt = project.gallery[0]?.alt || project.title;
-            img.loading = isSVG(cover) ? 'eager' : 'lazy';
-            img.decoding = 'async';
-            imageBox.appendChild(img);
-        }
-    }
-
-    const textBox = document.createElement('div');
-    textBox.className = 'box text';
-    textBox.innerHTML = `<span class="bold">${escapeHtml(project.id)}</span> ${escapeHtml(project.title)}`;
-
-    box.appendChild(imageBox);
-    box.appendChild(textBox);
-    box.addEventListener('click', () => { location.hash = `#/p/${project.id}`; });
-    return box;
-}
+// --- Row builder ---
 
 function buildRow(rawProject, num, opts = {}) {
     const project = normalizeProject(rawProject);
@@ -850,25 +832,17 @@ function renderListView(opts = {}) {
 function renderGridView(filter) {
     stopAllAudio();
     waveObjects.length = 0;
-    projectSection.innerHTML = '';
 
-    const visible = filteredProjects(filter);
-    visible.forEach(rawProject => {
-        const project = normalizeProject(rawProject);
-        const sa = seededInt(project.id + 'a', 3);
-        for (let i = 0; i < sa; i++) {
-            const sp = document.createElement('div');
-            sp.className = 'box';
-            projectSection.appendChild(sp);
-        }
-        projectSection.appendChild(buildTile(rawProject));
-        const sb = seededInt(project.id + 'b', 2);
-        for (let i = 0; i < sb; i++) {
-            const sp = document.createElement('div');
-            sp.className = 'box hide-on-small';
-            projectSection.appendChild(sp);
-        }
-    });
+    // The archive grid view reuses the homepage lattice (the "winner" grid)
+    // so the whole site shares one grid language. Build a .grid host inside
+    // the project-plane and mount the lattice into it.
+    projectSection.innerHTML = '';
+    projectSection.classList.add('lattice-wrap');
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    projectSection.appendChild(grid);
+
+    mountLattice(grid, filteredProjects(filter).map(toGridProject));
 
     projectList.hidden = true;
     projectSection.hidden = false;
@@ -915,27 +889,8 @@ function renderHomepage() {
     setActiveSection('home');
     setSidebarMode('landing', null);
 
-    // Reset state and build the grid from the published catalogue
-    homeProjects = publishedProjects().map(toGridProject);
-    homeHoverId  = null;
-    homeFocusId  = null;
-    homeOpenId   = null;
-
-    renderHomeGrid();
-
-    // Mount keyboard handler (traverse / open / close)
-    homeKbHandler = makeHomeKeyHandler();
-    window.addEventListener('keydown', homeKbHandler);
-
-    // Re-flow the lattice when the column count changes on resize
-    let resizeTimer = null;
-    homeResizeHandler = () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (homeColsForWidth() !== homeCols) renderHomeGrid();
-        }, 150);
-    };
-    window.addEventListener('resize', homeResizeHandler);
+    // Build the lattice from the published catalogue
+    mountLattice(homeSection.querySelector('.grid'), publishedProjects().map(toGridProject));
 
     mainEl.scrollTo({ top: 0 });
 }

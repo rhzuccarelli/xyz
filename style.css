@@ -867,11 +867,14 @@ body[data-section="home"] #home-shortcuts {
 }
 
 /* ============================================================
-   Homepage — archive grid (asymmetric lattice)
+   Asymmetric lattice grid
+   The homepage "winner" grid, shared with the archive grid view so the
+   whole site speaks one grid language. Scoped to .lattice-wrap, which sits
+   on both the homepage (#home .home-grid-wrap) and the archive grid host.
    Ported from the "Archive Grid" design handoff (gallery direction).
    ============================================================ */
 
-.home-grid-wrap {
+.lattice-wrap {
     /* gallery direction tokens (the attached default) */
     --line: rgba(22, 20, 16, 0.10);
     --ink: #26241f;
@@ -885,14 +888,25 @@ body[data-section="home"] #home-shortcuts {
     color: var(--ink);
 }
 
-#home .grid {
+/* When the lattice hosts the archive grid view, neutralise the legacy
+   column-masonry layout that otherwise styles .project-plane. */
+.project-plane.lattice-wrap {
+    column-count: auto;
+    column-gap: 0;
+    border-bottom: none;
+    min-height: 0;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.lattice-wrap .grid {
     display: grid;
     width: 100%;
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
 }
 
-#home .cell {
+.lattice-wrap .cell {
     aspect-ratio: 1 / 1;
     position: relative;
     border-right: 1px solid var(--line);
@@ -900,20 +914,20 @@ body[data-section="home"] #home-shortcuts {
     transition: background 0.3s ease;
 }
 
-#home .cell.icon {
+.lattice-wrap .cell.icon {
     background: var(--tint);
     cursor: pointer;
 }
 
-#home .cell.empty {
+.lattice-wrap .cell.empty {
     background: transparent;
 }
 
-#home .cell.empty:hover {
+.lattice-wrap .cell.empty:hover {
     background: var(--tint2);
 }
 
-#home .icon-inner {
+.lattice-wrap .icon-inner {
     position: absolute;
     inset: 0;
     display: flex;
@@ -923,14 +937,14 @@ body[data-section="home"] #home-shortcuts {
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-#home .glyph {
+.lattice-wrap .glyph {
     width: 100%;
     height: 100%;
     color: var(--ink);
     transition: color 0.3s ease;
 }
 
-#home .idx {
+.lattice-wrap .idx {
     position: absolute;
     top: 7px;
     left: 8px;
@@ -941,24 +955,24 @@ body[data-section="home"] #home-shortcuts {
     transition: opacity 0.2s ease;
 }
 
-#home .cell.icon:hover .idx,
-#home .cell.hot .idx {
+.lattice-wrap .cell.icon:hover .idx,
+.lattice-wrap .cell.hot .idx {
     opacity: 1;
 }
 
 /* gallery hover behaviour: scale + recolor the glyph (no cell fill) */
-#home .cell.icon:hover .icon-inner,
-#home .cell.hot .icon-inner {
+.lattice-wrap .cell.icon:hover .icon-inner,
+.lattice-wrap .cell.hot .icon-inner {
     transform: scale(1.08);
 }
 
-#home .cell.icon:hover .glyph,
-#home .cell.hot .glyph {
+.lattice-wrap .cell.icon:hover .glyph,
+.lattice-wrap .cell.hot .glyph {
     color: var(--grid-accent);
 }
 
 /* labels (labelMode: hover — shown only when the project is hot) */
-#home .label-inner {
+.lattice-wrap .label-inner {
     position: absolute;
     inset: 0;
     padding: 9px;
@@ -969,17 +983,17 @@ body[data-section="home"] #home-shortcuts {
     transition: opacity 0.25s ease;
 }
 
-#home .label-inner:not(.show) {
+.lattice-wrap .label-inner:not(.show) {
     opacity: 0;
 }
 
-#home .l-id {
+.lattice-wrap .l-id {
     font-size: 9.5px;
     letter-spacing: 0.08em;
     color: var(--muted);
 }
 
-#home .l-title {
+.lattice-wrap .l-title {
     font-size: clamp(10px, 1.05vw, 12.5px);
     line-height: 1.25;
     font-weight: 500;
@@ -987,7 +1001,7 @@ body[data-section="home"] #home-shortcuts {
     text-wrap: pretty;
 }
 
-#home .l-meta {
+.lattice-wrap .l-meta {
     margin-top: auto;
     font-size: 9px;
     letter-spacing: 0.07em;
@@ -996,11 +1010,11 @@ body[data-section="home"] #home-shortcuts {
     transition: opacity 0.2s ease;
 }
 
-#home .cell.label.hot {
+.lattice-wrap .cell.label.hot {
     background: var(--tint2);
 }
 
-#home .cell.label.hot .l-meta {
+.lattice-wrap .cell.label.hot .l-meta {
     opacity: 1;
 }
 
