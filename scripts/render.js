@@ -501,14 +501,20 @@ function homeBuildLayout(cols, projects, seed, airiness) {
     return { rows, cols, map, placed };
 }
 
-// Desktop column count for the currently-mounted lattice. The homepage uses a
-// tighter grid (it shares the stage with the word-mark nav); the archive grid
-// view keeps the wider default.
-let latticeColsLg = 12;
+// Lattice mode: the homepage renders a compact, centered block beside the
+// section nav ('home'); the archive grid view keeps the wider full-bleed
+// layout ('archive'). latticeAiriness overrides the auto scatter when set.
+let latticeMode     = 'archive';
+let latticeAiriness = null;
 
 function homeColsForWidth() {
-    const lg = latticeColsLg; // desktop default for the mounted lattice
     const w = window.innerWidth;
+    if (latticeMode === 'home') {
+        if (w < 560) return 4;
+        if (w < 960) return 5;
+        return 6;
+    }
+    const lg = 12; // desktop default (matches the attached design)
     if (w < 560) return Math.max(3, Math.round(lg * 0.42)); // ~5
     if (w < 960) return Math.max(4, Math.round(lg * 0.62)); // ~7
     return lg;
@@ -547,7 +553,9 @@ function renderLattice() {
     const cols = homeColsForWidth();
     homeCols = cols;
     const seed = 1337 + cols + homeProjects.length;
-    const airiness = 1 + Math.round((12 - cols) / 4);
+    const airiness = latticeAiriness != null
+        ? latticeAiriness
+        : 1 + Math.round((12 - cols) / 4);
     homeLayout = homeBuildLayout(cols, homeProjects, seed, airiness);
     homeOrder = [...homeLayout.placed].sort((a, b) => a.r - b.r || a.c - b.c).map(x => x.p);
 
@@ -567,10 +575,9 @@ function renderLattice() {
 // projects, then wire up keyboard traversal and responsive re-flow. Both the
 // homepage and the archive grid view go through here so they look and behave
 // identically. Always paired with cleanupHome() (run by hideAllStages).
-function mountLattice(gridEl, gridProjects, colsLg = 12) {
+function mountLattice(gridEl, gridProjects) {
     latticeGridEl = gridEl;
     homeProjects  = gridProjects;
-    latticeColsLg = colsLg;
     homeHoverId   = null;
     homeFocusId   = null;
     homeOpenId    = null;
@@ -850,7 +857,9 @@ function renderGridView(filter) {
 
     // The archive grid view reuses the homepage lattice (the "winner" grid)
     // so the whole site shares one grid language. Build a .grid host inside
-    // the project-plane and mount the lattice into it.
+    // the project-plane and mount the lattice into it, in full-bleed mode.
+    latticeMode = 'archive';
+    latticeAiriness = null;
     projectSection.innerHTML = '';
     projectSection.classList.add('lattice-wrap');
     const grid = document.createElement('div');
@@ -905,11 +914,13 @@ function renderHomepage() {
     setSidebarMode('landing', null);
 
     // Build the lattice from the entries tagged for the landing surface, in a
-    // tighter 6-column grid. Fall back to the full published catalogue so the
+    // compact 6-column block. Fall back to the full published catalogue so the
     // homepage is never blank if nothing is tagged yet.
+    latticeMode = 'home';
+    latticeAiriness = 1;
     const tagged = surfaceFilteredProjects('landing');
     const featured = tagged.length ? tagged : publishedProjects();
-    mountLattice(homeSection.querySelector('.grid'), featured.map(toGridProject), 6);
+    mountLattice(homeSection.querySelector('.grid'), featured.map(toGridProject));
 
     mainEl.scrollTo({ top: 0 });
 }
