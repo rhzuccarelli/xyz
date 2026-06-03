@@ -35,6 +35,15 @@ node scripts/projects.mjs add
 Prompts walk you through every field, suggest the next id (e.g. `MUS-003`)
 based on the chosen module, and slugify the title.
 
+When you give a `media.cover` or `media.gallery` path, point it at the file
+wherever it lives (absolute, `~/…`, or relative to the repo). The file is
+**copied into `images/` and renamed after the id** — cover → `images/<id>.<ext>`,
+gallery items → `images/<id>-1.<ext>`, `-2`, … — and the stored path is updated
+to match. A path that already points inside `images/` is referenced in place
+(so existing art can be reused, no duplicate copy). If a target name already
+exists the command stops without overwriting it or writing the entry. Audio is
+stored as a plain path (drop the file in `sounds/` yourself).
+
 **Manual:** copy `data/_template.json` into `data/projects.json` (the array)
 and edit. Then validate:
 
