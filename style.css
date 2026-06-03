@@ -831,7 +831,7 @@ body[data-section="home"] #home {
 .home-nav-link {
     text-decoration: none;
     font-family: "Space Mono", var(--font-mono);
-    font-size: clamp(20px, 2.4vw, 30px);
+    font-size: clamp(16px, 1.9vw, 24px);
     line-height: 1.15;
     letter-spacing: 0.01em;
     color: var(--color-primary);
@@ -853,7 +853,7 @@ body[data-section="home"] #home {
 
 /* Bound the homepage lattice to a centered, square-ish block */
 body[data-section="home"] .home-grid-wrap.lattice-wrap {
-    width: min(58vh, 560px);
+    width: min(72vh, 680px);
     padding: 0;
     flex: 0 0 auto;
 }
