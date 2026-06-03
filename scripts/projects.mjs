@@ -55,9 +55,10 @@ async function fileExists(relPath) {
 }
 
 // Turn a user-typed path (absolute, ~-relative, or relative to the repo
-// root) into an absolute path.
+// root) into an absolute path. Strips wrapping quotes, which Windows
+// "Copy as path" adds (e.g. "C:\Users\me\hello.svg").
 function resolveSource(input) {
-  let p = input;
+  let p = input.trim().replace(/^["']|["']$/g, '');
   if (p === '~') p = homedir();
   else if (p.startsWith('~/')) p = resolve(homedir(), p.slice(2));
   return isAbsolute(p) ? p : resolve(root, p);
