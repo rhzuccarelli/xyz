@@ -786,6 +786,202 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 }
 
 /* ============================================================
+   Work feed (#/work/<slug>)
+   A single vertical column of full project entries. Each entry is a
+   self-contained slideshow (cover → NOTES → photos) above a constrained
+   caption block. The bands bleed past the main-content side padding so the
+   cover art runs edge to edge while the captions stay aligned to the text.
+   ============================================================ */
+.feed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);                 /* 48px between entries */
+    margin: 0 calc(-1 * var(--space-4)) var(--space-5);
+    font-family: var(--font-mono);
+}
+
+.feed-entry {
+    display: block;
+    color: inherit;
+}
+
+/* ---- Carousel viewport ---- */
+.feed-figure {
+    position: relative;
+    width: 100%;
+    height: clamp(360px, 60vh, 720px);   /* tall, full-bleed band */
+    background: var(--color-paper-tint);
+    border-block: var(--border-hairline);/* hairline top + bottom only */
+    overflow: hidden;
+}
+
+.feed-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    cursor: pointer;                     /* click the slide to advance */
+}
+
+.feed-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(20px, 4vw, 56px);
+}
+
+.feed-slide img {
+    max-width: min(1040px, 90%);
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.feed-slide svg {                        /* glyph fallback when no image */
+    width: min(560px, 70%);
+    height: auto;
+    color: var(--color-primary);
+}
+
+/* ---- Description slide (slide index 1, the "NOTES" slide) ---- */
+.feed-slide.is-desc {
+    padding: clamp(28px, 6vw, 80px);
+    padding-left: clamp(76px, 9vw, 132px); /* clear of the left arrow */
+    justify-content: flex-start;
+}
+
+.feed-desc {
+    max-width: 56ch;
+}
+
+.feed-desc-label {
+    display: block;
+    font-size: var(--size-xs);
+    letter-spacing: 0.12em;
+    color: var(--color-text-mute);
+    margin-bottom: var(--space-3);
+}
+
+.feed-desc p {
+    font-size: clamp(15px, 1.6vw, 21px);
+    line-height: 1.5;
+    color: var(--color-primary);
+    white-space: pre-line;               /* honor \n line breaks in copy */
+    text-wrap: pretty;
+}
+
+/* ---- Controls ---- */
+.feed-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-muted) 72%, transparent);
+    border: var(--border-hairline);
+    cursor: pointer;
+    transition: background-color var(--transition-fast),
+                border-color var(--transition-fast);
+}
+
+.feed-arrow:hover {
+    background: var(--color-muted);
+    border-color: var(--color-primary);
+}
+
+.feed-prev { left: clamp(8px, 1.5vw, 20px); }
+.feed-next { right: clamp(8px, 1.5vw, 20px); }
+
+.feed-counter {
+    position: absolute;
+    bottom: var(--space-3);
+    left: clamp(20px, 4vw, 56px);
+    white-space: nowrap;
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-text-mute);
+    font-variant-numeric: tabular-nums;
+}
+
+.feed-dots {
+    position: absolute;
+    bottom: var(--space-3);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.feed-dot {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-secondary);
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.feed-dot.is-note {                      /* the description slide's dot: a bar */
+    width: 9px;
+    height: 4px;
+    border-radius: 1px;
+}
+
+.feed-dot.is-active {
+    background: var(--color-primary);
+}
+
+/* ---- Caption block beneath the carousel ---- */
+.feed-meta {
+    padding: var(--space-3) var(--space-4) 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: var(--width-content);     /* text stays constrained as art bleeds */
+}
+
+.feed-tags {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    flex-wrap: wrap;
+    font-size: var(--size-sm);
+    letter-spacing: 0.06em;
+    color: var(--color-text-mute);
+}
+
+.feed-id {
+    font-weight: 600;
+    color: var(--color-primary);
+    white-space: nowrap;
+}
+
+.feed-cat { white-space: nowrap; }
+
+.feed-price {
+    margin-left: auto;
+    color: var(--color-primary);
+    white-space: nowrap;
+}
+
+.feed-title {
+    font-size: var(--size-xl);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+}
+
+/* ============================================================
    Homepage (#/)
    ============================================================ */
 

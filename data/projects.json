@@ -68,7 +68,7 @@
     "tags": [],
     "status": "published",
     "order": null,
-    "description": "",
+    "description": "Repeatable seat units that tile into a bench of any length.\nPowder-coated steel frame, oiled-oak top.",
     "media": {
       "cover": "images/P002.svg",
       "gallery": [],
@@ -76,7 +76,8 @@
       "waveIndex": null
     },
     "surface": [
-      "landing"
+      "landing",
+      "work/product"
     ]
   },
   {
@@ -88,7 +89,7 @@
     "tags": [],
     "status": "published",
     "order": null,
-    "description": "",
+    "description": "Low-power environmental sensing.\nMesh-radio nodes streaming open telemetry across a site.",
     "media": {
       "cover": "images/P001.svg",
       "gallery": [],
@@ -96,7 +97,8 @@
       "waveIndex": null
     },
     "surface": [
-      "landing"
+      "landing",
+      "work/engineering"
     ]
   },
   {
@@ -154,7 +156,8 @@
       "waveIndex": null
     },
     "surface": [
-      "landing"
+      "landing",
+      "work/product"
     ]
   }
 ]

@@ -18,6 +18,7 @@ const unlockSection = document.getElementById('unlock');
 const projectSection = indexSection.querySelector('.project-plane');
 const projectList = indexSection.querySelector('.project-list');
 const projectRows = indexSection.querySelector('.project-rows');
+const feedEl = indexSection.querySelector('.feed');
 const previewInner = indexSection.querySelector('.preview-pane-inner');
 const sectionHeader = indexSection.querySelector('.section-header');
 const viewToggle = indexSection.querySelector('.view-toggle');
@@ -849,6 +850,7 @@ function renderListView(opts = {}) {
 
     projectList.hidden = false;
     projectSection.hidden = true;
+    feedEl.hidden = true;
 }
 
 function renderGridView(filter) {
@@ -870,6 +872,136 @@ function renderGridView(filter) {
 
     projectList.hidden = true;
     projectSection.hidden = false;
+    feedEl.hidden = true;
+}
+
+// --- Vertical scroll feed (Work) ---
+// Each entry is shown in full: a self-contained slideshow whose first slide is
+// the cover, second is the description ("NOTES"), and the rest are gallery
+// photos. The visitor scrolls vertically through entries and pages each one's
+// media sideways in place. See design-reference / the Work-feed handoff.
+
+// Ordered slide list: cover → description → remaining photos.
+function buildFeedSlides(p) {
+    const imgs = [];
+    if (p.cover) imgs.push({ src: p.cover, alt: p.title });
+    p.gallery.forEach(g => imgs.push({ src: g.src, alt: g.alt }));
+
+    const slides = [];
+    if (imgs.length) slides.push({ type: 'img', src: imgs[0].src, alt: imgs[0].alt });
+    else slides.push({ type: 'glyph' });                        // line-art fallback
+    if (p.description) slides.push({ type: 'desc', text: p.description, id: p.id });
+    for (let i = 1; i < imgs.length; i++) slides.push({ type: 'img', src: imgs[i].src, alt: imgs[i].alt });
+    return slides;
+}
+
+function buildFeedCarousel(p) {
+    const slides = buildFeedSlides(p);
+    const fig = document.createElement('figure');
+    fig.className = 'feed-figure';
+
+    const track = document.createElement('div');
+    track.className = 'feed-track';
+    slides.forEach(s => {
+        const slide = document.createElement('div');
+        slide.className = 'feed-slide' + (s.type === 'desc' ? ' is-desc' : '');
+        if (s.type === 'img') {
+            slide.innerHTML = `<img src="${escapeHtml(s.src)}" alt="${escapeHtml(s.alt || '')}" loading="lazy" decoding="async" />`;
+        } else if (s.type === 'glyph') {
+            slide.innerHTML = homeGlyphSvg(MODULE_GLYPH[p.module] || 'wave', p.id, 1.4);
+        } else {
+            slide.innerHTML = `<div class="feed-desc"><span class="feed-desc-label">${escapeHtml(s.id)} · NOTES</span><p>${escapeHtml(s.text)}</p></div>`;
+        }
+        track.appendChild(slide);
+    });
+    fig.appendChild(track);
+
+    // Controls only render when there's more than one slide to page through.
+    if (slides.length > 1) {
+        const prev = document.createElement('button');
+        prev.type = 'button'; prev.className = 'feed-arrow feed-prev';
+        prev.setAttribute('aria-label', 'previous slide'); prev.textContent = '←';
+        const next = document.createElement('button');
+        next.type = 'button'; next.className = 'feed-arrow feed-next';
+        next.setAttribute('aria-label', 'next slide'); next.textContent = '→';
+        const counter = document.createElement('span');
+        counter.className = 'feed-counter';
+        const dots = document.createElement('div');
+        dots.className = 'feed-dots';
+        const dotEls = slides.map((s, idx) => {
+            const d = document.createElement('button');
+            d.type = 'button';
+            d.className = 'feed-dot' + (s.type === 'desc' ? ' is-note' : '');
+            d.setAttribute('aria-label', s.type === 'desc' ? 'notes' : `slide ${idx + 1}`);
+            dots.appendChild(d);
+            return d;
+        });
+
+        const state = { i: 0 };
+        const go = (n) => {
+            state.i = (n + slides.length) % slides.length;          // wrap-around
+            track.style.transform = `translateX(-${state.i * 100}%)`;
+            counter.textContent = `${String(state.i + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+            dotEls.forEach((d, idx) => d.classList.toggle('is-active', idx === state.i));
+        };
+        prev.addEventListener('click', (e) => { e.stopPropagation(); go(state.i - 1); });
+        next.addEventListener('click', (e) => { e.stopPropagation(); go(state.i + 1); });
+        dotEls.forEach((d, idx) => d.addEventListener('click', (e) => { e.stopPropagation(); go(idx); }));
+        track.addEventListener('click', () => go(state.i + 1));      // click slide to advance
+
+        let touchX = null;
+        fig.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+        fig.addEventListener('touchend', (e) => {
+            if (touchX == null) return;
+            const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+            if (Math.abs(dx) < 40) return;                          // 40px swipe threshold
+            go(state.i + (dx < 0 ? 1 : -1));
+        }, { passive: true });
+
+        fig.append(prev, next, counter, dots);
+        go(0);
+    }
+    return fig;
+}
+
+// Render the whole feed column for a list of (raw) project records.
+function renderFeedView(list, opts = {}) {
+    feedEl.innerHTML = '';
+    projectList.hidden = true;
+    projectSection.hidden = true;
+    feedEl.hidden = false;
+
+    if (!list.length) {
+        feedEl.innerHTML = `<p class="shop-empty">${escapeHtml(opts.emptyText || 'Nothing here yet.')}</p>`;
+        return;
+    }
+
+    const frag = document.createDocumentFragment();
+    list.forEach((raw) => {
+        const p = normalizeProject(raw);
+        const cat = MODULE_CAT[p.module] || (p.module || '').slice(0, 3).toUpperCase() || '—';
+        const year = raw.date ? String(raw.date).slice(0, 4) : '—';
+        const price = opts.isShop && raw.forSale && raw.forSale.price
+            ? `<span class="feed-price">${escapeHtml(raw.forSale.price)}</span>` : '';
+
+        const entry = document.createElement('article');
+        entry.className = 'feed-entry';
+        entry.dataset.id = p.id;
+        entry.appendChild(buildFeedCarousel(p));
+
+        const meta = document.createElement('div');
+        meta.className = 'feed-meta';
+        meta.innerHTML = `
+            <div class="feed-tags">
+                <span class="feed-id">${escapeHtml(p.id)}</span>
+                <span class="feed-cat">${escapeHtml(cat)} · ${escapeHtml(year)}</span>
+                ${price}
+            </div>
+            <h2 class="feed-title">${escapeHtml(p.title)}</h2>`;
+        entry.appendChild(meta);
+        frag.appendChild(entry);
+    });
+    feedEl.appendChild(frag);
 }
 
 function setSectionHeader(header) {
@@ -980,7 +1112,9 @@ function renderWorkSection(slug) {
     const contact = sections?.work?.contact || null;
     setSectionHeader({ blurb: conf.blurb || '', contact });
     updateViewToggle('index', null, false);
-    renderListView({ surface: `work/${slug}`, emptyText: 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.' });
+    renderFeedView(surfaceFilteredProjects(`work/${slug}`), {
+        emptyText: 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
+    });
 
     mainEl.scrollTo({ top: 0 });
 }
