@@ -6,10 +6,11 @@
 //   node scripts/projects.mjs lock <id>
 //   node scripts/projects.mjs unlock <id>
 
-import { readFile, writeFile, access } from 'node:fs/promises';
+import { readFile, writeFile, access, copyFile, mkdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, relative, isAbsolute, extname } from 'node:path';
+import { homedir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { stdin, stdout, argv, exit } from 'node:process';
 import { encrypt, decrypt, isValidLockBlob } from './lockbox.mjs';
@@ -17,6 +18,7 @@ import { encrypt, decrypt, isValidLockBlob } from './lockbox.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const projectsPath = resolve(root, 'data', 'projects.json');
+const imagesDir = resolve(root, 'images');
 
 const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
 const STATUSES = ['draft', 'published', 'locked'];
@@ -49,6 +51,61 @@ async function fileExists(relPath) {
     return true;
   } catch {
     return false;
+  }
+}
+
+// Turn a user-typed path (absolute, ~-relative, or relative to the repo
+// root) into an absolute path.
+function resolveSource(input) {
+  let p = input;
+  if (p === '~') p = homedir();
+  else if (p.startsWith('~/')) p = resolve(homedir(), p.slice(2));
+  return isAbsolute(p) ? p : resolve(root, p);
+}
+
+// Decide what to do with a media source the user pointed at. Files that
+// already live inside images/ are kept where they are (so existing art can
+// be reused); anything else is copied into images/ under a name derived
+// from the project id (e.g. MUS-003.svg, MUS-003-1.avif). Returns a plan:
+//   { rel }                    — already in images/, reference as-is
+//   { rel, src, dest, copy }   — copy src -> dest, then reference rel
+async function planMediaImport(input, destBase) {
+  const abs = resolveSource(input);
+  try {
+    await access(abs, constants.R_OK);
+  } catch {
+    throw new Error(`media source not found or unreadable: ${input}`);
+  }
+  // Already inside images/: reuse the existing file, no copy.
+  const within = relative(imagesDir, abs);
+  if (within && !within.startsWith('..') && !isAbsolute(within)) {
+    return { rel: relative(root, abs) };
+  }
+  const ext = extname(abs).toLowerCase();
+  const dest = resolve(imagesDir, `${destBase}${ext}`);
+  return { rel: relative(root, dest), src: abs, dest, copy: true };
+}
+
+// Validate every copy plan up front (no overwrites, no two sources landing
+// on the same name), then copy. Doing the checks before any copy keeps a
+// failed import from leaving half the files in place.
+async function runMediaImports(plans) {
+  const copies = plans.filter(p => p.copy);
+  if (!copies.length) return;
+  const seen = new Set();
+  for (const p of copies) {
+    if (seen.has(p.dest)) {
+      throw new Error(`two media sources map to the same file: ${p.rel}`);
+    }
+    seen.add(p.dest);
+    if (await fileExists(p.rel)) {
+      throw new Error(`destination already exists: ${p.rel} (remove or rename it first)`);
+    }
+  }
+  await mkdir(imagesDir, { recursive: true });
+  for (const p of copies) {
+    await copyFile(p.src, p.dest);
+    console.log(`  copied ${p.src} -> ${p.rel}`);
   }
 }
 
@@ -280,19 +337,39 @@ async function cmdAdd() {
     const status = (await ask('status (draft/published):', 'published')) || 'published';
     const description = await ask('description (single line, use \\n for breaks):');
 
-    const cover = (await ask('media.cover (path or blank):')) || null;
+    // Cover + gallery accept a path to a file anywhere on disk; the file is
+    // copied into images/ and renamed after the id (existing images/ files
+    // are referenced in place). Audio stays a plain path into sounds/.
+    const coverRaw = await ask('media.cover (file to copy into images/, or blank):');
     const audio = (await ask('media.audio (path or blank):')) || null;
     let waveIndex = null;
     if (audio) {
       const wi = await ask('media.waveIndex (0–9):', '0');
       waveIndex = Number.isFinite(parseInt(wi, 10)) ? parseInt(wi, 10) : 0;
     }
-    const galleryRaw = await ask('media.gallery (comma-separated paths, blank for none):');
-    const gallery = galleryRaw
-      ? galleryRaw.split(',').map(s => s.trim()).filter(Boolean).map(src => ({ src, alt: title }))
+    const galleryRaw = await ask('media.gallery (comma-separated files to copy into images/, blank for none):');
+    const gallerySources = galleryRaw
+      ? galleryRaw.split(',').map(s => s.trim()).filter(Boolean)
       : [];
 
     close();
+
+    // Plan all media imports before touching disk, then copy. Cover lands at
+    // images/<id>.<ext>; gallery items at images/<id>-1.<ext>, -2, …
+    const plans = [];
+    let cover = null;
+    if (coverRaw) {
+      const plan = await planMediaImport(coverRaw, id);
+      cover = plan.rel;
+      plans.push(plan);
+    }
+    const gallery = [];
+    for (let i = 0; i < gallerySources.length; i++) {
+      const plan = await planMediaImport(gallerySources[i], `${id}-${i + 1}`);
+      gallery.push({ src: plan.rel, alt: title });
+      plans.push(plan);
+    }
+    await runMediaImports(plans);
 
     const entry = {
       id,
