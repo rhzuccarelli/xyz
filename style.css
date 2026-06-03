@@ -794,68 +794,63 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     font-family: var(--font-mono);
 }
 
-.home-stage {
-    width: 100%;
-    max-width: 720px;
-    text-align: center;
-}
-
-.home-name {
-    font-size: var(--size-xxl);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    margin-bottom: var(--space-2);
-}
-
-.home-tagline {
-    font-size: var(--size-sm);
-    color: var(--color-text-mute);
-    margin-bottom: var(--space-6);
-}
-
-.home-doors {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    align-items: stretch;
-}
-
-.home-door {
-    display: block;
-    text-decoration: none;
-    color: var(--color-primary);
-    border: var(--border-hairline);
-    padding: var(--space-4) var(--space-4);
-    text-align: left;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.home-door:hover {
-    border-color: var(--color-primary);
-    background: var(--color-hover);
-}
-
-.home-door-label {
-    display: block;
-    font-size: var(--size-2xl);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    margin-bottom: 2px;
-}
-
-.home-door-sub {
-    display: block;
-    font-size: var(--size-sm);
-    color: var(--color-text-mute);
-}
-
-/* Homepage: sidebar visible; mark home link as current */
-body[data-section="home"] .home-link {
-    color: var(--color-accent);
+/* The landing is a clean two-up stage: a large word-mark nav on the left,
+   the lattice grid on the right, both centred in the viewport. The sidebar
+   steps aside here — the three words are the navigation. */
+body[data-section="home"] .sidebar {
+    display: none;
 }
 
 body[data-section="home"] .main-content {
     padding: 0;
+}
+
+.home-landing {
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(36px, 9vw, 150px);
+    padding: var(--space-5) var(--space-4);
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+.home-nav {
+    flex: 0 0 auto;
+}
+
+.home-nav-links {
+    display: flex;
+    flex-direction: column;
+}
+
+.home-nav-link {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.4vw, 40px);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    color: var(--color-primary);
+    transition: color var(--transition-fast);
+}
+
+.home-nav-link:hover {
+    color: var(--color-accent);
+}
+
+.home-nav-copy {
+    margin-top: var(--space-6);
+    font-family: var(--font-mono);
+    font-size: var(--size-sm);
+    color: var(--color-text-faint);
+}
+
+.home-grid-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 760px;
 }
 
 /* Show shortcuts block only on homepage */
@@ -2137,6 +2132,21 @@ body[data-section="home"] #home-shortcuts {
     .project-row .row-price { grid-area: tags; text-align: left; font-size: var(--size-sm); }
     .landing-doors {
         grid-template-columns: 1fr;
+    }
+    /* Landing stacks: word-mark nav on top, grid below. */
+    .home-landing {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: var(--space-5);
+        min-height: 0;
+        padding: var(--space-5) var(--space-3);
+    }
+    .home-nav-copy {
+        margin-top: var(--space-4);
+    }
+    .home-grid-wrap {
+        max-width: none;
     }
 }
 

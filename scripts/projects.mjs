@@ -22,7 +22,7 @@ const imagesDir = resolve(root, 'images');
 
 const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
 const STATUSES = ['draft', 'published', 'locked'];
-const SURFACES = ['work/engineering', 'work/product', 'own/furniture', 'own/editions'];
+const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
 
 const MODULE_PREFIX = {

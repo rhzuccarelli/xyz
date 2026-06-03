@@ -14,7 +14,10 @@
       "gallery": [],
       "audio": "sounds/kava_v1.0.mp3",
       "waveIndex": 7
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   },
   {
     "id": "MUS-002",
@@ -31,7 +34,10 @@
       "gallery": [],
       "audio": "sounds/zylk_v1.0.mp3",
       "waveIndex": 11
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   },
   {
     "id": "FUR-001",
@@ -48,7 +54,10 @@
       "gallery": [],
       "audio": null,
       "waveIndex": null
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   },
   {
     "id": "FUR-002",
@@ -65,7 +74,10 @@
       "gallery": [],
       "audio": null,
       "waveIndex": null
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   },
   {
     "id": "ENG-001",
@@ -82,7 +94,10 @@
       "gallery": [],
       "audio": null,
       "waveIndex": null
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   },
   {
     "id": "VIS-001",
@@ -97,11 +112,17 @@
     "media": {
       "cover": "images/P002.svg",
       "gallery": [
-        { "src": "images/P001-1.avif", "alt": "Pixel Drift, frame 1" }
+        {
+          "src": "images/P001-1.avif",
+          "alt": "Pixel Drift, frame 1"
+        }
       ],
       "audio": null,
       "waveIndex": null
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   },
   {
     "id": "FUR-003",
@@ -116,12 +137,24 @@
     "media": {
       "cover": "images/P002.svg",
       "gallery": [
-        { "src": "images/P001-1.avif", "alt": "Test_2, view 1" },
-        { "src": "images/P001-2.avif", "alt": "Test_2, view 2" },
-        { "src": "images/P001-3.avif", "alt": "Test_2, view 3" }
+        {
+          "src": "images/P001-1.avif",
+          "alt": "Test_2, view 1"
+        },
+        {
+          "src": "images/P001-2.avif",
+          "alt": "Test_2, view 2"
+        },
+        {
+          "src": "images/P001-3.avif",
+          "alt": "Test_2, view 3"
+        }
       ],
       "audio": null,
       "waveIndex": null
-    }
+    },
+    "surface": [
+      "landing"
+    ]
   }
 ]

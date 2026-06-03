@@ -501,8 +501,13 @@ function homeBuildLayout(cols, projects, seed, airiness) {
     return { rows, cols, map, placed };
 }
 
+// Desktop column count for the currently-mounted lattice. The homepage uses a
+// tighter grid (it shares the stage with the word-mark nav); the archive grid
+// view keeps the wider default.
+let latticeColsLg = 12;
+
 function homeColsForWidth() {
-    const lg = 12; // desktop default (matches the attached design)
+    const lg = latticeColsLg; // desktop default for the mounted lattice
     const w = window.innerWidth;
     if (w < 560) return Math.max(3, Math.round(lg * 0.42)); // ~5
     if (w < 960) return Math.max(4, Math.round(lg * 0.62)); // ~7
@@ -562,9 +567,10 @@ function renderLattice() {
 // projects, then wire up keyboard traversal and responsive re-flow. Both the
 // homepage and the archive grid view go through here so they look and behave
 // identically. Always paired with cleanupHome() (run by hideAllStages).
-function mountLattice(gridEl, gridProjects) {
+function mountLattice(gridEl, gridProjects, colsLg = 12) {
     latticeGridEl = gridEl;
     homeProjects  = gridProjects;
+    latticeColsLg = colsLg;
     homeHoverId   = null;
     homeFocusId   = null;
     homeOpenId    = null;
@@ -898,8 +904,12 @@ function renderHomepage() {
     setActiveSection('home');
     setSidebarMode('landing', null);
 
-    // Build the lattice from the published catalogue
-    mountLattice(homeSection.querySelector('.grid'), publishedProjects().map(toGridProject));
+    // Build the lattice from the entries tagged for the landing surface, in a
+    // tighter 6-column grid. Fall back to the full published catalogue so the
+    // homepage is never blank if nothing is tagged yet.
+    const tagged = surfaceFilteredProjects('landing');
+    const featured = tagged.length ? tagged : publishedProjects();
+    mountLattice(homeSection.querySelector('.grid'), featured.map(toGridProject), 6);
 
     mainEl.scrollTo({ top: 0 });
 }
