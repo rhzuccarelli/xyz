@@ -1043,6 +1043,45 @@ body[data-section="home"] #home {
     color: #2f5fdb;             /* matches the lattice --grid-accent */
 }
 
+.home-nav-toggle {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+.home-nav-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.home-nav-sub {
+    display: none;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-left: var(--space-3);
+}
+
+.home-nav-sub.open {
+    display: flex;
+}
+
+.home-nav-sub-link {
+    text-decoration: none;
+    font-family: "Space Mono", var(--font-mono);
+    font-size: clamp(13px, 1.5vw, 20px);
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    color: var(--color-text-mute);
+}
+
+.home-nav-sub-link:hover,
+.home-nav-sub-link:focus-visible {
+    color: #2f5fdb;
+}
+
 .home-nav-copyright {
     margin-top: var(--space-4);
     font-family: var(--font-mono);

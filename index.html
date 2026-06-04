@@ -96,7 +96,13 @@
         <section id="home" hidden data-screen-label="home">
             <div class="home-centered">
                 <nav class="home-nav" aria-label="Sections">
-                    <a href="#/work"    class="home-nav-link">Work</a>
+                    <div class="home-nav-item">
+                        <button type="button" class="home-nav-link home-nav-toggle" id="home-work-btn" aria-expanded="false">Work</button>
+                        <div class="home-nav-sub" id="home-work-sub">
+                            <a href="#/work/engineering" class="home-nav-sub-link">Engineering</a>
+                            <a href="#/work/product"     class="home-nav-sub-link">Product</a>
+                        </div>
+                    </div>
                     <a href="#/own"     class="home-nav-link">Shop</a>
                     <a href="#/archive" class="home-nav-link">Archive</a>
                     <p class="home-nav-copyright">&copy; zuccarelli 2026</p>
@@ -172,6 +178,13 @@
 
 <!-- Sidebar interactions: clicks update the route; the router does the rest -->
 <script>
+    // Homepage Work toggle: expands Engineering / Product inline
+    document.getElementById('home-work-btn').addEventListener('click', function () {
+        const sub = document.getElementById('home-work-sub');
+        const opened = sub.classList.toggle('open');
+        this.setAttribute('aria-expanded', opened ? 'true' : 'false');
+    });
+
     // Accordion expand/collapse for XY- / -YZ / About panels (purely visual)
     document.querySelectorAll('.menu-toggle[data-target]').forEach(toggle => {
         toggle.addEventListener('click', function (e) {
