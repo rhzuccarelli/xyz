@@ -1,0 +1,16 @@
+<IfModule mod_headers.c>
+  # HTML, CSS, JS, JSON — always revalidate before using the cached copy.
+  # The browser sends a conditional GET (If-None-Match / ETag); the server
+  # returns 304 Not Modified with no body if the file is unchanged, so
+  # there is no extra bandwidth cost when nothing has changed.
+  <FilesMatch "\.(html|css|js|json)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Images and audio — cache for 1 year.
+  # Safe because media files are named after their project ID
+  # (e.g. MUS-003.jpg) and are never overwritten once deployed.
+  <FilesMatch "\.(svg|avif|jpg|jpeg|png|webp|mp3)$">
+    Header set Cache-Control "max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
