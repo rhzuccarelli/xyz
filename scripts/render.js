@@ -1105,16 +1105,38 @@ function renderWorkSection(slug) {
     hideAllStages();
     indexSection.hidden = false;
     setActiveSection('work');
-    setSidebarMode(`work/${slug}`, null);
+    setSidebarMode(slug === 'all' ? 'work' : `work/${slug}`, null);
     setArchiveNotice(null);
 
-    const conf = (sections && sections.work && sections.work[slug]) || {};
+    let projects, blurb;
+    if (slug === 'all') {
+        projects = publishedProjects().filter(p =>
+            Array.isArray(p.surface) && p.surface.some(s => s.startsWith('work/'))
+        );
+        blurb = sections?.work?.intro || '';
+    } else {
+        const conf = (sections?.work?.[slug]) || {};
+        projects = surfaceFilteredProjects(`work/${slug}`);
+        blurb = conf.blurb || '';
+    }
+
     const contact = sections?.work?.contact || null;
-    setSectionHeader({ blurb: conf.blurb || '', contact });
+    setSectionHeader({ blurb, contact });
     updateViewToggle('index', null, false);
-    renderFeedView(surfaceFilteredProjects(`work/${slug}`), {
-        emptyText: 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
+    renderFeedView(projects, {
+        emptyText: slug === 'all'
+            ? 'No work entries yet.'
+            : 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
     });
+
+    if (slug !== 'all') {
+        const workSub = document.getElementById('work-sub');
+        const workToggle = document.querySelector('[data-target="work-sub"]');
+        if (workSub && !workSub.classList.contains('open')) {
+            workSub.classList.add('open');
+            workToggle?.setAttribute('aria-expanded', 'true');
+        }
+    }
 
     mainEl.scrollTo({ top: 0 });
 }
@@ -1329,7 +1351,7 @@ function parseRoute(hash) {
     if (h === '/unlock' || h === '/unlock/') return { type: 'unlock' };
     if (h === '/shop' || h === '/shop/') return { type: 'shop' };
 
-    if (h === '/work' || h === '/work/') return { type: 'landing', section: 'work' };
+    if (h === '/work' || h === '/work/') return { type: 'work', slug: 'all' };
     if (h === '/own' || h === '/own/') return { type: 'landing', section: 'own' };
 
     let m;
