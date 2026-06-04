@@ -1129,13 +1129,11 @@ function renderWorkSection(slug) {
             : 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
     });
 
-    if (slug !== 'all') {
-        const workSub = document.getElementById('work-sub');
-        const workToggle = document.querySelector('[data-target="work-sub"]');
-        if (workSub && !workSub.classList.contains('open')) {
-            workSub.classList.add('open');
-            workToggle?.setAttribute('aria-expanded', 'true');
-        }
+    const workSub = document.getElementById('work-sub');
+    const workToggle = document.querySelector('[data-target="work-sub"]');
+    if (workSub && !workSub.classList.contains('open')) {
+        workSub.classList.add('open');
+        workToggle?.setAttribute('aria-expanded', 'true');
     }
 
     mainEl.scrollTo({ top: 0 });
