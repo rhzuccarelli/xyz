@@ -3,11 +3,13 @@
 // lock/unlock entries with a passphrase. Usage:
 //   node scripts/projects.mjs validate
 //   node scripts/projects.mjs add
+//   node scripts/projects.mjs import <zipfile>
 //   node scripts/projects.mjs lock <id>
 //   node scripts/projects.mjs unlock <id>
 
 import { readFile, writeFile, access, copyFile, mkdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, relative, isAbsolute, extname } from 'node:path';
 import { homedir } from 'node:os';
@@ -19,6 +21,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const projectsPath = resolve(root, 'data', 'projects.json');
 const imagesDir = resolve(root, 'images');
+const soundsDir = resolve(root, 'sounds');
 
 const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
 const STATUSES = ['draft', 'published', 'locked'];
@@ -455,14 +458,114 @@ async function cmdUnlock(id) {
   }
 }
 
+async function cmdImport(zipPath) {
+  if (!zipPath) {
+    console.error('usage: node scripts/projects.mjs import <zipfile>');
+    exit(2);
+  }
+
+  // adm-zip is an optional dependency — require it lazily so the rest of
+  // the CLI works without it installed.
+  let AdmZip;
+  try {
+    const req = createRequire(import.meta.url);
+    AdmZip = req('adm-zip');
+  } catch {
+    console.error('adm-zip not installed — run: npm install adm-zip');
+    exit(1);
+  }
+
+  const absZip = resolveSource(zipPath);
+  try {
+    await access(absZip, constants.R_OK);
+  } catch {
+    throw new Error(`zip not found: ${zipPath}`);
+  }
+
+  const zip = new AdmZip(absZip);
+
+  const entryZipEntry = zip.getEntry('entry.json');
+  if (!entryZipEntry) throw new Error('zip missing entry.json');
+  let entry;
+  try {
+    entry = JSON.parse(entryZipEntry.getData().toString('utf8'));
+  } catch {
+    throw new Error('entry.json is not valid JSON');
+  }
+
+  // Validate the entry in isolation first.
+  const isoErrors = validateEntry(entry, 0, new Set(), new Set());
+  if (isoErrors.length) {
+    console.error(`entry validation failed (${isoErrors.length} issue${isoErrors.length === 1 ? '' : 's'}):`);
+    for (const e of isoErrors) console.error('  - ' + e);
+    exit(1);
+  }
+
+  // Check id / slug collisions against the live data.
+  const projects = await loadProjects();
+  if (projects.some(p => p.id === entry.id)) {
+    throw new Error(`id "${entry.id}" already exists in projects.json`);
+  }
+  if (entry.slug && projects.some(p => p.slug === entry.slug)) {
+    throw new Error(`slug "${entry.slug}" already exists in projects.json`);
+  }
+
+  // Collect media entries from the zip and plan where each one lands.
+  const mediaEntries = zip.getEntries().filter(
+    ze => !ze.isDirectory && ze.entryName !== 'entry.json'
+  );
+
+  await mkdir(imagesDir, { recursive: true });
+  await mkdir(soundsDir, { recursive: true });
+
+  const writes = [];
+  for (const ze of mediaEntries) {
+    const name = ze.entryName; // e.g. 'images/MUS-003.jpg', 'sounds/MUS-003.mp3'
+    let dest;
+    if (name.startsWith('images/')) {
+      dest = resolve(imagesDir, name.slice('images/'.length));
+    } else if (name.startsWith('sounds/')) {
+      dest = resolve(soundsDir, name.slice('sounds/'.length));
+    } else {
+      continue;
+    }
+    const rel = relative(root, dest);
+    if (await fileExists(rel)) {
+      throw new Error(`destination already exists: ${rel} (remove or rename it first)`);
+    }
+    writes.push({ ze, dest, rel });
+  }
+
+  // All checks pass — write media then update projects.json.
+  for (const { ze, dest, rel } of writes) {
+    await writeFile(dest, ze.getData());
+    console.log(`  wrote ${rel}`);
+  }
+
+  projects.push(entry);
+  // Re-validate the full array to catch any collision introduced by a
+  // concurrent import or a schema change since the isolated check above.
+  const ids = new Set(); const slugs = new Set(); const fullErrors = [];
+  projects.forEach((p, i) => fullErrors.push(...validateEntry(p, i, ids, slugs)));
+  if (fullErrors.length) {
+    console.error('post-import validation failed:');
+    for (const e of fullErrors) console.error('  - ' + e);
+    exit(1);
+  }
+  await saveProjects(projects);
+  console.log(`\nimported ${entry.id} — ${entry.title}`);
+  console.log('run `node scripts/projects.mjs validate` to confirm');
+}
+
 const cmd = argv[2];
 try {
   if (cmd === 'validate') await cmdValidate();
   else if (cmd === 'add') await cmdAdd();
+  else if (cmd === 'import') await cmdImport(argv[3]);
   else if (cmd === 'lock') await cmdLock(argv[3]);
   else if (cmd === 'unlock') await cmdUnlock(argv[3]);
   else {
-    console.error('usage: node scripts/projects.mjs [validate|add|lock <id>|unlock <id>]');
+    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|lock <id>|unlock <id>]');
     exit(2);
   }
 } catch (err) {

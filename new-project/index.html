@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEW PROJECT — XYZ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" />
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3/dist/jszip.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --color-primary: #1a1a1a;
+      --color-secondary: #cbcbcb;
+      --color-muted: #f3f1ec;
+      --color-text-mute: #666;
+      --color-text-faint: #999;
+      --border-hairline: 0.5px solid #cbcbcb;
+      --border-strong: 0.5px solid #1a1a1a;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--color-muted);
+      color: var(--color-primary);
+      font-family: var(--font-mono);
+      font-size: 9pt;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      padding: 32px 20px 64px;
+    }
+
+    main { max-width: 640px; margin: 0 auto; }
+
+    header {
+      border-bottom: var(--border-strong);
+      padding-bottom: 12px;
+      margin-bottom: 32px;
+      font-size: 0.78em;
+      letter-spacing: 0.1em;
+    }
+
+    .section {
+      border-top: var(--border-strong);
+      padding-top: 20px;
+      margin-top: 20px;
+    }
+
+    .section-label {
+      font-size: 0.75em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-text-mute);
+      margin-bottom: 16px;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 0.75em;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-text-mute);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      background: transparent;
+      border: var(--border-hairline);
+      padding: 6px 10px;
+      font: inherit;
+      color: var(--color-primary);
+      outline: none;
+      border-radius: 0;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--color-primary);
+    }
+
+    textarea { resize: vertical; min-height: 72px; }
+    select { cursor: pointer; }
+
+    input[type="file"] {
+      font: inherit;
+      color: var(--color-primary);
+      font-size: 0.85em;
+    }
+
+    .hint {
+      font-size: 0.75em;
+      color: var(--color-text-faint);
+      margin-top: 4px;
+    }
+
+    /* Checkboxes */
+    .checkbox-group { display: flex; flex-direction: column; gap: 6px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.85em;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--color-primary);
+      margin-bottom: 0;
+    }
+    .check-row input[type="checkbox"] { width: auto; flex-shrink: 0; }
+
+    /* Cover preview */
+    #cover-preview {
+      display: none;
+      margin-top: 8px;
+      max-height: 120px;
+      max-width: 200px;
+      border: var(--border-hairline);
+      object-fit: contain;
+    }
+
+    /* Gallery alt inputs */
+    #gallery-alts { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .gal-row { display: flex; gap: 8px; align-items: center; }
+    .gal-row img { width: 40px; height: 40px; object-fit: cover; border: var(--border-hairline); flex-shrink: 0; }
+    .gal-row input { flex: 1; }
+
+    /* Conditional blocks */
+    #for-sale-fields { margin-top: 12px; }
+    #wave-row { margin-top: 0; }
+
+    /* Errors */
+    .error { color: #c0392b; font-size: 0.82em; margin-top: 4px; }
+    #form-errors { margin-top: 12px; }
+
+    /* Actions */
+    .form-actions {
+      border-top: var(--border-strong);
+      padding-top: 20px;
+      margin-top: 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    button[type="submit"] {
+      background: var(--color-primary);
+      color: var(--color-muted);
+      border: none;
+      padding: 8px 20px;
+      font: inherit;
+      font-size: 0.75em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button[type="submit"]:hover { opacity: 0.8; }
+    button[type="submit"]:disabled { opacity: 0.4; cursor: default; }
+
+    #status {
+      font-size: 0.82em;
+      color: var(--color-text-mute);
+      flex: 1;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>NEW PROJECT — XYZ</header>
+
+    <form id="add-form" novalidate>
+
+      <!-- IDENTITY -->
+      <div class="field">
+        <label for="f-module">Module</label>
+        <select id="f-module">
+          <option value="design">design</option>
+          <option value="furniture">furniture</option>
+          <option value="engineering">engineering</option>
+          <option value="visual">visual</option>
+          <option value="music">music</option>
+          <option value="photo">photo</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="f-id">ID <span style="font-weight:400;text-transform:none;letter-spacing:0">(auto-computed)</span></label>
+        <input type="text" id="f-id" placeholder="MUS-001" />
+        <div class="hint" id="id-hint">loading existing projects…</div>
+      </div>
+
+      <div class="field">
+        <label for="f-title">Title *</label>
+        <input type="text" id="f-title" />
+      </div>
+
+      <div class="field">
+        <label for="f-slug">Slug</label>
+        <input type="text" id="f-slug" placeholder="auto-generated from title" />
+      </div>
+
+      <!-- META -->
+      <div class="section">
+        <div class="section-label">Meta</div>
+
+        <div class="field">
+          <label for="f-date">Date</label>
+          <input type="text" id="f-date" placeholder="2025-06 or 2025" />
+          <div class="hint">YYYY or YYYY-MM — blank for none</div>
+        </div>
+
+        <div class="field">
+          <label for="f-tags">Tags</label>
+          <input type="text" id="f-tags" placeholder="experimental, ambient, generative" />
+          <div class="hint">comma-separated, free-form</div>
+        </div>
+
+        <div class="field">
+          <label for="f-status">Status</label>
+          <select id="f-status">
+            <option value="published">published</option>
+            <option value="draft">draft</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="f-order">Order</label>
+          <input type="number" id="f-order" placeholder="blank for null" />
+          <div class="hint">integer for manual pin order</div>
+        </div>
+
+        <div class="field">
+          <label for="f-description">Description</label>
+          <textarea id="f-description" rows="4"></textarea>
+        </div>
+      </div>
+
+      <!-- SURFACE -->
+      <div class="section">
+        <div class="section-label">Surface</div>
+        <div class="field">
+          <div class="checkbox-group" id="f-surface">
+            <label class="check-row"><input type="checkbox" value="landing" /><span>landing</span></label>
+            <label class="check-row"><input type="checkbox" value="work/engineering" /><span>work/engineering</span></label>
+            <label class="check-row"><input type="checkbox" value="work/product" /><span>work/product</span></label>
+            <label class="check-row"><input type="checkbox" value="own/furniture" /><span>own/furniture</span></label>
+            <label class="check-row"><input type="checkbox" value="own/editions" /><span>own/editions</span></label>
+          </div>
+          <div class="hint" style="margin-top:8px">which middle-layer pages show this entry</div>
+        </div>
+      </div>
+
+      <!-- MEDIA -->
+      <div class="section">
+        <div class="section-label">Media</div>
+
+        <div class="field">
+          <label for="f-cover">Cover</label>
+          <input type="file" id="f-cover" accept="image/*,.svg" />
+          <img id="cover-preview" alt="cover preview" />
+        </div>
+
+        <div class="field">
+          <label for="f-gallery">Gallery</label>
+          <input type="file" id="f-gallery" accept="image/*" multiple />
+          <div id="gallery-alts"></div>
+        </div>
+
+        <div class="field">
+          <label for="f-audio">Audio</label>
+          <input type="file" id="f-audio" accept=".mp3,audio/*" />
+        </div>
+
+        <div class="field" id="wave-row" style="display:none">
+          <label for="f-wave">Waveform Index</label>
+          <select id="f-wave">
+            <option>0</option><option>1</option><option>2</option>
+            <option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option>
+            <option>9</option>
+          </select>
+          <div class="hint">0–9 — selects the procedural waveform animation</div>
+        </div>
+      </div>
+
+      <!-- FOR SALE -->
+      <div class="section">
+        <div class="section-label">For Sale</div>
+        <div class="field">
+          <label class="check-row" style="margin-bottom:0">
+            <input type="checkbox" id="f-forsale-toggle" />
+            <span>This project is for sale</span>
+          </label>
+        </div>
+        <div id="for-sale-fields" style="display:none">
+          <div class="field" style="margin-top:12px">
+            <label for="f-forsale-url">Stripe URL *</label>
+            <input type="text" id="f-forsale-url" placeholder="https://buy.stripe.com/…" />
+          </div>
+          <div class="field">
+            <label for="f-forsale-price">Price</label>
+            <input type="text" id="f-forsale-price" placeholder="€12" />
+            <div class="hint">display only — actual charge comes from Stripe</div>
+          </div>
+          <div class="field">
+            <label for="f-forsale-note">Note</label>
+            <input type="text" id="f-forsale-note" placeholder="limited edition, 50 copies" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="form-actions">
+        <button type="submit" id="btn-submit">GENERATE ZIP</button>
+        <span id="status"></span>
+      </div>
+      <div id="form-errors"></div>
+
+    </form>
+  </main>
+
+  <script>
+    const MODULE_PREFIX = { design:'DSG', furniture:'FUR', engineering:'ENG', visual:'VIS', music:'MUS', photo:'PHO' };
+
+    let allProjects = [];
+
+    function slugify(s) {
+      return String(s)
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function nextId(projects, module) {
+      const prefix = MODULE_PREFIX[module];
+      const re = new RegExp(`^${prefix}-(\\d{3})$`);
+      const used = projects
+        .map(p => (p.id || '').match(re))
+        .filter(Boolean)
+        .map(m => parseInt(m[1], 10));
+      const n = used.length ? Math.max(...used) + 1 : 1;
+      return `${prefix}-${String(n).padStart(3, '0')}`;
+    }
+
+    function ext(file) {
+      const m = file.name.match(/(\.[^.]+)$/);
+      return m ? m[1].toLowerCase() : '';
+    }
+
+    function updateId() {
+      const mod = document.getElementById('f-module').value;
+      document.getElementById('f-id').value = nextId(allProjects, mod);
+    }
+
+    // Load existing projects to compute next ID
+    fetch('/data/projects.json')
+      .then(r => r.ok ? r.json() : [])
+      .catch(() => [])
+      .then(projects => {
+        allProjects = Array.isArray(projects) ? projects : [];
+        updateId();
+        document.getElementById('id-hint').textContent =
+          `${allProjects.length} existing entr${allProjects.length === 1 ? 'y' : 'ies'} loaded`;
+      });
+
+    document.getElementById('f-module').addEventListener('change', updateId);
+
+    document.getElementById('f-title').addEventListener('input', e => {
+      document.getElementById('f-slug').value = slugify(e.target.value);
+    });
+
+    document.getElementById('f-audio').addEventListener('change', e => {
+      document.getElementById('wave-row').style.display = e.target.files.length ? 'block' : 'none';
+    });
+
+    document.getElementById('f-forsale-toggle').addEventListener('change', e => {
+      document.getElementById('for-sale-fields').style.display = e.target.checked ? 'block' : 'none';
+    });
+
+    document.getElementById('f-cover').addEventListener('change', e => {
+      const preview = document.getElementById('cover-preview');
+      if (e.target.files[0]) {
+        preview.src = URL.createObjectURL(e.target.files[0]);
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    });
+
+    document.getElementById('f-gallery').addEventListener('change', e => {
+      const container = document.getElementById('gallery-alts');
+      container.innerHTML = '';
+      Array.from(e.target.files).forEach((file, i) => {
+        const row = document.createElement('div');
+        row.className = 'gal-row';
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = '';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = `alt text for image ${i + 1}`;
+        input.dataset.idx = i;
+        row.append(img, input);
+        container.append(row);
+      });
+    });
+
+    function showErrors(errs) {
+      const el = document.getElementById('form-errors');
+      el.innerHTML = errs.map(e => `<div class="error">— ${e}</div>`).join('');
+    }
+
+    document.getElementById('add-form').addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const btn = document.getElementById('btn-submit');
+      const status = document.getElementById('status');
+      showErrors([]);
+      status.textContent = '';
+
+      const id          = document.getElementById('f-id').value.trim();
+      const title       = document.getElementById('f-title').value.trim();
+      const slugVal     = document.getElementById('f-slug').value.trim() || null;
+      const module      = document.getElementById('f-module').value;
+      const date        = document.getElementById('f-date').value.trim() || null;
+      const tagsRaw     = document.getElementById('f-tags').value.trim();
+      const tags        = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+      const entryStatus = document.getElementById('f-status').value;
+      const orderRaw    = document.getElementById('f-order').value.trim();
+      const order       = orderRaw !== '' ? parseInt(orderRaw, 10) : null;
+      const description = document.getElementById('f-description').value || null;
+
+      const surfaceChecked = document.querySelectorAll('#f-surface input[type="checkbox"]:checked');
+      const surface = Array.from(surfaceChecked).map(cb => cb.value);
+
+      const coverFile    = document.getElementById('f-cover').files[0] || null;
+      const galleryFiles = Array.from(document.getElementById('f-gallery').files);
+      const audioFile    = document.getElementById('f-audio').files[0] || null;
+      const waveIndex    = audioFile ? parseInt(document.getElementById('f-wave').value, 10) : null;
+
+      const forSaleOn    = document.getElementById('f-forsale-toggle').checked;
+      const forSaleUrl   = document.getElementById('f-forsale-url').value.trim();
+      const forSalePrice = document.getElementById('f-forsale-price').value.trim();
+      const forSaleNote  = document.getElementById('f-forsale-note').value.trim();
+
+      // Validate
+      const errors = [];
+      if (!title) errors.push('title is required');
+      if (!id || !/^[A-Z]{3}-\d{3}$/.test(id)) errors.push('id must match XXX-NNN (e.g. MUS-003)');
+      if (date && !/^\d{4}(-\d{2})?$/.test(date)) errors.push('date must be YYYY or YYYY-MM');
+      if (audioFile && (waveIndex < 0 || waveIndex > 9)) errors.push('waveIndex must be 0–9');
+      if (forSaleOn && !forSaleUrl.startsWith('https://')) errors.push('forSale.url must start with https://');
+      if (errors.length) { showErrors(errors); return; }
+
+      // Build media
+      const cover   = coverFile ? `images/${id}${ext(coverFile)}` : null;
+      const altInputs = document.querySelectorAll('#gallery-alts input[type="text"]');
+      const gallery = galleryFiles.map((file, i) => ({
+        src: `images/${id}-${i + 1}${ext(file)}`,
+        alt: (altInputs[i] ? altInputs[i].value.trim() : '') || '',
+      }));
+      const audio = audioFile ? `sounds/${id}.mp3` : null;
+
+      // Build entry
+      const entry = {
+        id,
+        slug: slugVal,
+        title,
+        date,
+        module,
+        tags,
+        status: entryStatus,
+        order,
+        description,
+        media: { cover, gallery, audio, waveIndex },
+        ...(surface.length ? { surface } : {}),
+        ...(forSaleOn ? { forSale: {
+          url: forSaleUrl,
+          ...(forSalePrice ? { price: forSalePrice } : {}),
+          ...(forSaleNote  ? { note: forSaleNote }  : {}),
+        } } : {}),
+      };
+
+      btn.disabled = true;
+      status.textContent = 'building zip…';
+
+      try {
+        const zip = new JSZip();
+        zip.file('entry.json', JSON.stringify(entry, null, 2));
+
+        if (coverFile)   zip.file(`images/${id}${ext(coverFile)}`, coverFile);
+        galleryFiles.forEach((file, i) => zip.file(`images/${id}-${i + 1}${ext(file)}`, file));
+        if (audioFile)   zip.file(`sounds/${id}.mp3`, audioFile);
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${id}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+
+        status.textContent = `✓ ${id}.zip downloaded — run: node scripts/projects.mjs import ./${id}.zip`;
+      } catch (err) {
+        status.textContent = '';
+        showErrors([`zip error: ${err.message}`]);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
