@@ -10,8 +10,9 @@ projects, organised in three layers:
 - **Depth** — `#/archive` is the full unfiltered archive (list/grid,
   modules, detail). All paths eventually lead here.
 
-Vanilla HTML/CSS/JS — no build step, no framework, no runtime dependencies.
-Drop the folder on any static host and it runs.
+Vanilla HTML/CSS/JS — no build step, no framework. The site itself has no
+runtime dependencies; `adm-zip` is an optional CLI-only dependency used only
+by the `import` command.
 
 ## Run locally
 
@@ -24,9 +25,29 @@ Any static server works (`npx serve`, `npx http-server`, `caddy file-server`, �
 
 ## Adding a project
 
-Projects live in `data/projects.json`. Two ways to add one:
+Projects live in `data/projects.json`. Three ways to add one:
 
-**Interactive (recommended):**
+**Browser form — from any device:**
+
+Open `/new-project` on the live site in any browser (phone, tablet, anywhere).
+Fill in the form, attach media files, and click **GENERATE ZIP** — a
+`<ID>.zip` downloads to your device containing `entry.json` and all renamed
+media files.
+
+Then, on any machine with the repo cloned:
+
+```sh
+# one-time setup (only needed for the import command)
+npm install
+
+node scripts/projects.mjs import ./MUS-003.zip
+```
+
+The import command extracts the zip, copies media into `images/` and
+`sounds/`, appends the entry to `data/projects.json`, and validates the
+result. Then commit and push as normal.
+
+**Interactive CLI — local machine:**
 
 ```sh
 node scripts/projects.mjs add
@@ -233,14 +254,32 @@ existence of a gated item. The validator enforces this.
 
 The site is a folder of static files. Pick any host:
 
+- **Hostinger (current)** — connect the repo in the Hostinger dashboard;
+  it auto-deploys on every push to `main`. The `.htaccess` file is picked
+  up automatically by Hostinger's LiteSpeed server and sets the correct
+  cache headers (see below).
 - **Netlify / Vercel / Cloudflare Pages** — drag the folder into the
   dashboard, or connect the repo for auto-deploy on push.
 - **GitHub Pages** — repo settings → Pages → deploy from branch.
-- **Generic SFTP / S3 / nginx** — upload the files; no server-side
+- **Generic Apache / nginx / S3** — upload the files; no server-side
   runtime required.
 
-Before uploading, run `node scripts/projects.mjs validate` and load the
+Before pushing, run `node scripts/projects.mjs validate` and load the
 site locally once to confirm nothing is broken.
+
+### Cache headers
+
+`.htaccess` (Apache / LiteSpeed hosts) sets:
+
+| File type | `Cache-Control` | Why |
+|---|---|---|
+| `.html`, `.css`, `.js`, `.json` | `no-cache, must-revalidate` | Browser revalidates on every visit — changes on `main` appear immediately without clearing browser history |
+| `.svg`, `.avif`, `.jpg`, `.png`, `.webp`, `.mp3` | `max-age=31536000, immutable` | Media files are named after their project ID and never overwritten, so a 1-year cache is safe |
+
+`no-cache` does not mean "never cache" — it means the browser sends a
+conditional GET (ETag). If the file is unchanged the server returns
+`304 Not Modified` (no re-download); if it changed you get the fresh
+version. Net effect: always up-to-date, near-zero extra bandwidth.
 
 ## File map
 
@@ -249,6 +288,8 @@ site locally once to confirm nothing is broken.
 ├── index.html                  page shell (sidebar, sections, scripts)
 ├── style.css                   all styling
 ├── favicon.svg
+├── .htaccess                   cache-control headers (Apache / LiteSpeed)
+├── package.json                adm-zip dependency (import command only)
 ├── data/
 │   ├── projects.json           the archive — single source of truth
 │   ├── sections.json           homepage / Work / Own copy + contact email
@@ -257,7 +298,9 @@ site locally once to confirm nothing is broken.
 │   ├── render.js               router, all page renderers, view logic
 │   ├── waveform.js             10 procedural waveforms for audio entries
 │   ├── lockbox.mjs             WebCrypto helper (Node side) for lock/unlock
-│   └── projects.mjs            `add` / `validate` / `lock` / `unlock` helper
+│   └── projects.mjs            `add` / `import` / `validate` / `lock` / `unlock`
+├── new-project/
+│   └── index.html              browser form → generates a <ID>.zip for import
 ├── images/                     SVG icons + raster gallery photos
 └── sounds/                     MP3s
 ```
