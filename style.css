@@ -214,7 +214,10 @@ input:focus-visible {
     margin-top: var(--space-1);
 }
 
-body[data-section="work"]   .sb-section[data-section="work"]   .submenu,
+.sb-section .menu-desc .submenu {
+    display: block;
+}
+
 body[data-section="own"]    .sb-section[data-section="own"]    .submenu,
 body[data-section="shop"]   .sb-section[data-section="own"]    .submenu,
 body[data-section="archive"] .sb-section[data-section="archive"] .archive-subnav,
