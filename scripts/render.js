@@ -881,10 +881,10 @@ function renderGridView(filter) {
 // photos. The visitor scrolls vertically through entries and pages each one's
 // media sideways in place. See design-reference / the Work-feed handoff.
 
-// Ordered slide list: cover → description → remaining photos.
-function buildFeedSlides(p) {
+// Ordered slide list: description → photos (cover omitted when hideCover is true).
+function buildFeedSlides(p, { hideCover = false } = {}) {
     const imgs = [];
-    if (p.cover) imgs.push({ src: p.cover, alt: p.title });
+    if (!hideCover && p.cover) imgs.push({ src: p.cover, alt: p.title });
     p.gallery.forEach(g => imgs.push({ src: g.src, alt: g.alt }));
 
     const slides = [];
@@ -895,8 +895,8 @@ function buildFeedSlides(p) {
     return slides;
 }
 
-function buildFeedCarousel(p) {
-    const slides = buildFeedSlides(p);
+function buildFeedCarousel(p, { hideCover = false } = {}) {
+    const slides = buildFeedSlides(p, { hideCover });
     const fig = document.createElement('figure');
     fig.className = 'feed-figure';
 
@@ -987,7 +987,7 @@ function renderFeedView(list, opts = {}) {
         const entry = document.createElement('article');
         entry.className = 'feed-entry';
         entry.dataset.id = p.id;
-        entry.appendChild(buildFeedCarousel(p));
+        entry.appendChild(buildFeedCarousel(p, { hideCover: !!opts.hideCover }));
 
         const meta = document.createElement('div');
         meta.className = 'feed-meta';
@@ -1123,6 +1123,7 @@ function renderWorkSection(slug) {
     }
     updateViewToggle('index', null, false);
     renderFeedView(projects, {
+        hideCover: true,
         emptyText: slug === 'all'
             ? 'No work entries yet.'
             : 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
