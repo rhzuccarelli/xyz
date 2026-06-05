@@ -145,21 +145,6 @@
     }
   },
   {
-    "id": "PHO-002",
-    "forSale": {
-      "url": "https://buy.stripe.com/abc123xyz",
-      "price": "€12",
-      "note": "limited vinyl, 50 copies"
-    },
-    "module": "photo",
-    "status": "locked",
-    "lock": {
-      "salt": "IPdoT6qgX28K2VaBC7ez7Q==",
-      "iv": "uqDfnX2DF3N3bl2F",
-      "ciphertext": "t47SMmDya3gjRe0F6JvSp+xCpvjbCQccJhM2GPJ5L7L8tRVOh8AKZMJZfuuEYyQRbRtC0tUG/5S5X/WamTZzM9/569v1jKDmzUPMZ9HZYySULjNbnOfEqZZWtDd0WwvarZ3jMhoxwAqL/rz9fkKA/aI+YxWL9b0JlBIjQSb3EIrn04H3fJyr0KXMchOEMow0QMs8ivfHrKo4"
-    }
-  },
-  {
     "id": "FUR-004",
     "slug": "sable",
     "title": "Sable",
