@@ -145,15 +145,6 @@
     }
   },
   {
-    "id": "PHO-002",
-    "forSale": {
-      "url": "https://buy.stripe.com/abc123xyz",
-      "price": "€12",
-      "note": "limited vinyl, 50 copies"
-    },
-    "module": "photo",
-  },
-  {
     "id": "FUR-004",
     "slug": "sable",
     "title": "Sable",
