@@ -2,12 +2,11 @@
 // Three-tier IA:
 //   Surface — #/                              homepage: the lattice grid of recent work
 //   Middle  — #/work, #/work/<slug>            curated portfolio (Engineering, Product)
-//             #/own,  #/own/<slug>             curated shop (Furniture, Editions)
+//             #/own (alias #/shop)             the shop — one picture grid of every object
 //             #/archive                        entry to the full archive
 //   Depth   — #/archive, #/archive/m/<mod>,    the existing list / grid / detail flow
 //             #/archive/grid, #/archive/grid/m/<mod>, #/p/<id>
-//   Aux     — #/shop                           every for-sale item in one list (no sidebar link)
-//             #/unlock                         passphrase prompt (unlisted)
+//   Aux     — #/unlock                         passphrase prompt (unlisted)
 
 const audio = document.getElementById('audio');
 const homeSection    = document.getElementById('home');
@@ -19,6 +18,7 @@ const projectSection = indexSection.querySelector('.project-plane');
 const projectList = indexSection.querySelector('.project-list');
 const projectRows = indexSection.querySelector('.project-rows');
 const feedEl = indexSection.querySelector('.feed');
+const shopGridEl = indexSection.querySelector('.shop-grid');
 const previewInner = indexSection.querySelector('.preview-pane-inner');
 const sectionHeader = indexSection.querySelector('.section-header');
 const viewToggle = indexSection.querySelector('.view-toggle');
@@ -245,6 +245,18 @@ function filteredProjects(filter) {
 
 function surfaceFilteredProjects(surfaceKey) {
     return publishedProjects().filter(p => Array.isArray(p.surface) && p.surface.includes(surfaceKey));
+}
+
+// The shop is one feed: every object you might buy, gathered in a single grid.
+// An entry belongs in the shop if it's explicitly for sale, tagged for an
+// own/* surface, or simply an object module (furniture / editions).
+const SHOP_MODULES = new Set(['furniture', 'editions']);
+function shopProjects() {
+    return publishedProjects().filter(p =>
+        (p.forSale && p.forSale.url) ||
+        SHOP_MODULES.has(p.module) ||
+        (Array.isArray(p.surface) && p.surface.some(s => s.startsWith('own/')))
+    );
 }
 
 function setOperationalNote(key) {
@@ -851,6 +863,7 @@ function renderListView(opts = {}) {
     projectList.hidden = false;
     projectSection.hidden = true;
     feedEl.hidden = true;
+    shopGridEl.hidden = true;
 }
 
 function renderGridView(filter) {
@@ -873,6 +886,7 @@ function renderGridView(filter) {
     projectList.hidden = true;
     projectSection.hidden = false;
     feedEl.hidden = true;
+    shopGridEl.hidden = true;
 }
 
 // --- Vertical scroll feed (Work) ---
@@ -970,6 +984,7 @@ function renderFeedView(list, opts = {}) {
     projectList.hidden = true;
     projectSection.hidden = true;
     feedEl.hidden = false;
+    shopGridEl.hidden = true;
 
     if (!list.length) {
         feedEl.innerHTML = `<p class="shop-empty">${escapeHtml(opts.emptyText || 'Nothing here yet.')}</p>`;
@@ -1057,49 +1072,6 @@ function renderHomepage() {
     mainEl.scrollTo({ top: 0 });
 }
 
-function renderLanding(section) {
-    stopAllAudio();
-    hideAllStages();
-    landingSection.hidden = false;
-    setActiveSection(section);
-    setSidebarMode(section, null);
-
-    const conf = (sections && sections[section]) || {};
-    const stage = landingSection.querySelector('.landing-stage');
-    const introEl = landingSection.querySelector('.landing-intro');
-    const doorsEl = landingSection.querySelector('.landing-doors');
-    const contactEl = landingSection.querySelector('.landing-contact');
-
-    stage.dataset.section = section;
-    introEl.textContent = conf.intro || '';
-
-    const subs = section === 'work'
-        ? [
-            { slug: 'engineering', label: 'ENGINEERING', sub: 'client work' },
-            { slug: 'product',     label: 'PRODUCT',     sub: 'design work' },
-          ]
-        : [
-            { slug: 'furniture', label: 'FURNITURE', sub: 'objects for sale' },
-            { slug: 'editions',  label: 'EDITIONS',  sub: 'art / small runs' },
-          ];
-
-    doorsEl.innerHTML = subs.map(s => `
-        <a href="#/${section}/${s.slug}" class="landing-door">
-            <span class="landing-door-label">${escapeHtml(s.label)}</span>
-            <span class="landing-door-sub">${escapeHtml(s.sub)}</span>
-        </a>
-    `).join('');
-
-    if (section === 'work' && conf.contact) {
-        contactEl.innerHTML = `contact: <a href="mailto:${escapeHtml(conf.contact)}">${escapeHtml(conf.contact)}</a>`;
-        contactEl.hidden = false;
-    } else {
-        contactEl.hidden = true;
-    }
-
-    mainEl.scrollTo({ top: 0 });
-}
-
 function renderWorkSection(slug) {
     stopAllAudio();
     hideAllStages();
@@ -1139,22 +1111,6 @@ function renderWorkSection(slug) {
     mainEl.scrollTo({ top: 0 });
 }
 
-function renderOwnSection(slug) {
-    stopAllAudio();
-    hideAllStages();
-    indexSection.hidden = false;
-    setActiveSection('own');
-    setSidebarMode(`own/${slug}`, null);
-    setArchiveNotice(null);
-
-    const conf = (sections && sections.own && sections.own[slug]) || {};
-    setSectionHeader({ blurb: conf.blurb || '' });
-    updateViewToggle('index', null, false);
-    renderListView({ surface: `own/${slug}`, isShopRow: true, emptyText: 'Nothing in this category yet.' });
-
-    mainEl.scrollTo({ top: 0 });
-}
-
 function setArchiveNotice(filter) {
     if (!archiveNotice) return;
     const parts = [];
@@ -1190,16 +1146,84 @@ function renderArchive(filter, view) {
     mainEl.scrollTo({ top: 0 });
 }
 
+// The shop's product picture: the cover, else the first gallery photo. Unlike
+// the archive grid, the shop never falls back to a procedural glyph — a store
+// shows the thing itself, so a coverless entry gets a quiet ID placeholder.
+function shopCardFigure(p) {
+    const src = p.cover || (p.gallery[0] && p.gallery[0].src);
+    return src
+        ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />`
+        : `<div class="shop-card-placeholder">${escapeHtml(p.id)}</div>`;
+}
+
+// One feed: every shop object rendered as a product card in a single grid.
 function renderShop() {
     stopAllAudio();
     hideAllStages();
     indexSection.hidden = false;
     setActiveSection('own'); // shop is conceptually under "own"
     setSidebarMode('shop', null);
-    setSectionHeader(null);
     setArchiveNotice(null);
     updateViewToggle('index', null, false);
-    renderListView({ shop: true, emptyText: 'Nothing for sale right now.' });
+
+    const blurb = sections?.own?.intro || '';
+    setSectionHeader(blurb ? { blurb } : null);
+
+    projectList.hidden = true;
+    projectSection.hidden = true;
+    feedEl.hidden = true;
+    shopGridEl.hidden = false;
+    shopGridEl.innerHTML = '';
+
+    const items = shopProjects();
+    if (!items.length) {
+        shopGridEl.innerHTML = `<p class="shop-empty">Nothing for sale right now.</p>`;
+        mainEl.scrollTo({ top: 0 });
+        return;
+    }
+
+    const frag = document.createDocumentFragment();
+    items.forEach((raw) => {
+        const p = normalizeProject(raw);
+        const cat = MODULE_CAT[p.module] || (p.module || '').slice(0, 3).toUpperCase() || '—';
+        const year = raw.date ? String(raw.date).slice(0, 4) : '—';
+        const fs = p.forSale;
+
+        const card = document.createElement('a');
+        card.className = 'shop-card';
+        card.href = `#/p/${encodeURIComponent(p.id)}`;
+        card.dataset.id = p.id;
+
+        let foot = '';
+        if (fs && fs.url) {
+            foot = `<span class="shop-buy" data-buy="${escapeHtml(fs.url)}">BUY${fs.price ? ` &middot; ${escapeHtml(fs.price)}` : ''}</span>`;
+        } else if (fs && fs.price) {
+            foot = `<span class="shop-price">${escapeHtml(fs.price)}</span>`;
+        }
+
+        card.innerHTML = `
+            <div class="shop-card-figure">${shopCardFigure(p)}</div>
+            <div class="shop-card-body">
+                <div class="shop-card-tags">
+                    <span class="shop-card-id">${escapeHtml(p.id)}</span>
+                    <span class="shop-card-cat">${escapeHtml(cat)} &middot; ${escapeHtml(year)}</span>
+                </div>
+                <h2 class="shop-card-title">${escapeHtml(p.title)}</h2>
+                <div class="shop-card-foot">${foot}</div>
+            </div>`;
+
+        // BUY opens the hosted checkout without following the card's detail link.
+        const buyEl = card.querySelector('[data-buy]');
+        if (buyEl) {
+            buyEl.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.open(buyEl.dataset.buy, '_blank', 'noopener');
+            });
+        }
+        frag.appendChild(card);
+    });
+    shopGridEl.appendChild(frag);
 
     mainEl.scrollTo({ top: 0 });
 }
@@ -1350,13 +1374,14 @@ function parseRoute(hash) {
     if (h === '/shop' || h === '/shop/') return { type: 'shop' };
 
     if (h === '/work' || h === '/work/') return { type: 'work', slug: 'all' };
-    if (h === '/own' || h === '/own/') return { type: 'landing', section: 'own' };
+    if (h === '/own' || h === '/own/') return { type: 'shop' };
 
     let m;
     m = h.match(/^\/work\/(engineering|product)\/?$/);
     if (m) return { type: 'work', slug: m[1] };
+    // The shop is now one feed — old category links fold back into it.
     m = h.match(/^\/own\/(furniture|editions)\/?$/);
-    if (m) return { type: 'own', slug: m[1] };
+    if (m) return { type: 'redirect', to: '#/own' };
 
     // Archive routes
     if (h === '/archive' || h === '/archive/') return { type: 'archive', view: 'index', filter: 'all' };
@@ -1400,12 +1425,8 @@ function applyRoute() {
     }
     if (route.type === 'home') {
         renderHomepage();
-    } else if (route.type === 'landing') {
-        renderLanding(route.section);
     } else if (route.type === 'work') {
         renderWorkSection(route.slug);
-    } else if (route.type === 'own') {
-        renderOwnSection(route.slug);
     } else if (route.type === 'archive') {
         currentFilter = route.filter;
         persistView(route.view);
