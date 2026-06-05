@@ -1181,7 +1181,7 @@ body[data-section="home"] #home {
 
 .home-nav-sub-link {
     text-decoration: none;
-    font-family: "Space Mono", var(--font-mono);
+    font-family: "Hanken Grotesk", var(--font-mono);
     font-size: clamp(10px, 1.5vw, 12px);
     line-height: 1.15;
     letter-spacing: 0.01em;

@@ -14,30 +14,23 @@
       "gallery": [],
       "audio": "sounds/kava_v1.0.mp3",
       "waveIndex": 7
-    },
-    "surface": [
-      "landing"
-    ]
+    }
   },
   {
     "id": "MUS-002",
-    "slug": "zylk",
-    "title": "Zylk",
-    "date": null,
     "module": "music",
-    "tags": [],
     "status": "published",
-    "order": null,
+    "title": "Zylk",
+    "slug": "zylk",
+    "date": null,
+    "tags": [],
     "description": "",
     "media": {
       "cover": null,
       "gallery": [],
       "audio": "sounds/zylk_v1.0.mp3",
       "waveIndex": 11
-    },
-    "surface": [
-      "landing"
-    ]
+    }
   },
   {
     "id": "FUR-001",
@@ -54,10 +47,7 @@
       "gallery": [],
       "audio": null,
       "waveIndex": null
-    },
-    "surface": [
-      "landing"
-    ]
+    }
   },
   {
     "id": "FUR-002",
@@ -68,17 +58,13 @@
     "tags": [],
     "status": "published",
     "order": null,
-    "description": "Repeatable seat units that tile into a bench of any length.\nPowder-coated steel frame, oiled-oak top.",
+    "description": "",
     "media": {
       "cover": "images/P002.svg",
       "gallery": [],
       "audio": null,
       "waveIndex": null
-    },
-    "surface": [
-      "landing",
-      "work/product"
-    ]
+    }
   },
   {
     "id": "ENG-001",
@@ -89,17 +75,13 @@
     "tags": [],
     "status": "published",
     "order": null,
-    "description": "Low-power environmental sensing.\nMesh-radio nodes streaming open telemetry across a site.",
+    "description": "",
     "media": {
       "cover": "images/P001.svg",
       "gallery": [],
       "audio": null,
       "waveIndex": null
-    },
-    "surface": [
-      "landing",
-      "work/engineering"
-    ]
+    }
   },
   {
     "id": "VIS-001",
@@ -121,13 +103,19 @@
       ],
       "audio": null,
       "waveIndex": null
-    },
-    "surface": [
-      "landing"
-    ]
+    }
   },
   {
     "id": "FUR-003",
+    "forSale": {
+      "url": "https://buy.stripe.com/abc123xyz",
+      "price": "€12",
+      "note": "limited vinyl, 50 copies"
+    },
+    "surface": [
+      "own/editions",
+      "work/product"
+    ],
     "slug": "test-2",
     "title": "Test_2",
     "date": null,
@@ -154,10 +142,71 @@
       ],
       "audio": null,
       "waveIndex": null
+    }
+  },
+  {
+    "id": "PHO-002",
+    "forSale": {
+      "url": "https://buy.stripe.com/abc123xyz",
+      "price": "€12",
+      "note": "limited vinyl, 50 copies"
     },
-    "surface": [
-      "landing",
-      "work/product"
-    ]
+    "module": "photo",
+    "status": "locked",
+    "lock": {
+      "salt": "IPdoT6qgX28K2VaBC7ez7Q==",
+      "iv": "uqDfnX2DF3N3bl2F",
+      "ciphertext": "t47SMmDya3gjRe0F6JvSp+xCpvjbCQccJhM2GPJ5L7L8tRVOh8AKZMJZfuuEYyQRbRtC0tUG/5S5X/WamTZzM9/569v1jKDmzUPMZ9HZYySULjNbnOfEqZZWtDd0WwvarZ3jMhoxwAqL/rz9fkKA/aI+YxWL9b0JlBIjQSb3EIrn04H3fJyr0KXMchOEMow0QMs8ivfHrKo4"
+    }
+  },
+  {
+    "id": "FUR-004",
+    "slug": "sable",
+    "title": "Sable",
+    "date": "2025",
+    "module": "furniture",
+    "tags": [
+      "desk"
+    ],
+    "status": "published",
+    "order": null,
+    "description": "Minimal clock inspirated by japanese culture",
+    "media": {
+      "cover": "images/FUR-004.svg",
+      "gallery": [
+        {
+          "src": "images/FUR-004-1.png",
+          "alt": "Sable, view 1"
+        },
+        {
+          "src": "images/FUR-004-2.jpg",
+          "alt": "Sable, view 2"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    }
+  },
+  {
+    "id": "FUR-005",
+    "slug": "sable-2",
+    "title": "Sable 2",
+    "date": "2025",
+    "module": "furniture",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "Hey hello this a media book for a clock",
+    "media": {
+      "cover": "images\\FUR-005.svg",
+      "gallery": [
+        {
+          "src": "images\\FUR-005-1.png",
+          "alt": "Sable 2"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    }
   }
 ]
