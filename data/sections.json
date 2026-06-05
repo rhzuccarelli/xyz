@@ -13,12 +13,8 @@
   "work": {
     "intro": "Selected client work and collaborations.",
     "contact": "work@zuccarelli.xyz",
-    "engineering": {
-      "blurb": "Hardware, embedded systems, and engineering for product teams.\nTypical engagement: prototype to small-batch production."
-    },
-    "product": {
-      "blurb": "Industrial and product design from sketch to shipping.\nWorking with founders, studios, and manufacturers."
-    }
+    "engineering": {},
+    "product": {}
   },
   "own": {
     "intro": "Objects and editions available now.",

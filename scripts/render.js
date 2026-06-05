@@ -1108,20 +1108,19 @@ function renderWorkSection(slug) {
     setSidebarMode(slug === 'all' ? 'work' : `work/${slug}`, null);
     setArchiveNotice(null);
 
-    let projects, blurb;
+    let projects;
     if (slug === 'all') {
         projects = publishedProjects().filter(p =>
             Array.isArray(p.surface) && p.surface.some(s => s.startsWith('work/'))
         );
-        blurb = sections?.work?.intro || '';
+        const blurb = sections?.work?.intro || '';
+        const contact = sections?.work?.contact || null;
+        setSectionHeader({ blurb, contact });
     } else {
         const conf = (sections?.work?.[slug]) || {};
         projects = surfaceFilteredProjects(`work/${slug}`);
-        blurb = conf.blurb || '';
+        setSectionHeader(null);
     }
-
-    const contact = sections?.work?.contact || null;
-    setSectionHeader({ blurb, contact });
     updateViewToggle('index', null, false);
     renderFeedView(projects, {
         emptyText: slug === 'all'
