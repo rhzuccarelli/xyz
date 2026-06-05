@@ -6,7 +6,7 @@ projects, organised in three layers:
 - **Surface** — a homepage with three doors (Work · Own · Archive). Anyone
   lands here and self-selects.
 - **Middle** — `#/work` for collaborations (Engineering, Product), `#/own`
-  for objects you can buy (Furniture, Editions). Curated views.
+  for the shop: one picture grid of every object you can buy. Curated views.
 - **Depth** — `#/archive` is the full unfiltered archive (list/grid,
   modules, detail). All paths eventually lead here.
 
@@ -137,19 +137,18 @@ The site is a single page with hash routes; refresh and link sharing both work.
 | Middle  | `#/work` | Work landing (Engineering / Product) |
 |         | `#/work/engineering` | Curated list filtered by `surface ⊇ ["work/engineering"]` |
 |         | `#/work/product` | Curated list filtered by `"work/product"` |
-|         | `#/own` | Own landing (Furniture / Editions) |
-|         | `#/own/furniture` | Curated list filtered by `"own/furniture"`, with price column |
-|         | `#/own/editions` | Curated list filtered by `"own/editions"`, with price column |
+|         | `#/own` (alias `#/shop`) | The shop — one picture grid of every object |
 | Depth   | `#/archive` | Full archive list view |
 |         | `#/archive/m/<module>` | Archive filtered by module |
 |         | `#/archive/grid` | Grid view of the archive |
 |         | `#/archive/grid/m/<module>` | Filtered grid view |
 |         | `#/p/<id>` | Detail view (shared across all sections) |
-| Aux     | `#/shop` | Every for-sale entry in one list (unlisted) |
-|         | `#/unlock` | Passphrase prompt for locked entries (unlisted) |
+| Aux     | `#/unlock` | Passphrase prompt for locked entries (unlisted) |
 
 Legacy URLs from before the IA change (`#/m/<module>`, `#/grid`,
 `#/grid/m/<module>`) silently redirect to their `#/archive/...` equivalents.
+The old shop sub-pages (`#/own/furniture`, `#/own/editions`) redirect to the
+single `#/own` shop.
 
 In the detail view: `←` / `→` step through the carousel (or prev/next entry
 when there's no carousel); `Esc` returns to the archive.
@@ -225,13 +224,12 @@ Any entry can declare itself for-sale by adding a `forSale` block:
 
 For-sale entries surface in two places:
 
-- **Middle layer** — set `surface: ["own/furniture"]` or `surface: ["own/editions"]`
-  so the entry appears on the relevant Own sub-page with its price in the
-  rightmost column.
+- **The shop (`#/own`, alias `#/shop`)** — one picture grid of every shop
+  object. An entry lands here if it has `forSale`, an `own/*` surface tag,
+  or an object module (`furniture` / `editions`). Cards with a `forSale.url`
+  get a **BUY** button; the rest link through to their detail view.
 - **Detail view** — any entry with `forSale` shows a **BUY** button below
   the description that opens the Stripe URL in a new tab.
-- **`#/shop`** — unlisted route that lists every for-sale entry regardless
-  of category. Useful for press / collectors; not linked from the sidebar.
 
 Locked entries cannot have `forSale` or `surface` — that would leak the
 existence of a gated item. The validator enforces this.
