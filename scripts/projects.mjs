@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Manage data/projects.json — validate the file, add new entries, or
-// lock/unlock entries with a passphrase. Usage:
+// lock/unlock/delete entries. Usage:
 //   node scripts/projects.mjs validate
 //   node scripts/projects.mjs add
 //   node scripts/projects.mjs import <zipfile>
 //   node scripts/projects.mjs lock <id>
 //   node scripts/projects.mjs unlock <id>
+//   node scripts/projects.mjs delete <id>
 
-import { readFile, writeFile, access, copyFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, access, copyFile, mkdir, unlink } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -571,6 +572,65 @@ async function cmdImport(zipPath) {
   console.log('run `node scripts/projects.mjs validate` to confirm');
 }
 
+async function cmdDelete(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs delete <id>');
+
+  const projects = await loadProjects();
+  const i = projects.findIndex(p => p.id === id);
+  if (i === -1) throw new Error(`no entry with id "${id}"`);
+
+  const p = projects[i];
+  const label = p.title ? `"${p.title}" (${id})` : id;
+
+  // Collect every media path declared in the entry. Locked entries have no
+  // plaintext media field, so guard for that.
+  const mediaPaths = [];
+  if (p.media) {
+    if (p.media.cover) mediaPaths.push(p.media.cover);
+    if (p.media.audio) mediaPaths.push(p.media.audio);
+    if (Array.isArray(p.media.gallery)) {
+      for (const g of p.media.gallery) if (g && g.src) mediaPaths.push(g.src);
+    }
+  }
+
+  // Require the user to type the id back to prevent accidents.
+  const { ask, close } = makePrompter();
+  let answer;
+  try {
+    answer = await ask(`Delete ${label} and ${mediaPaths.length} media file(s)? Type the id to confirm:`);
+    close();
+  } catch (err) {
+    close();
+    throw err;
+  }
+  if (answer.trim() !== id) { console.log('Aborted.'); exit(0); }
+
+  // Remove from JSON, re-validate the remaining array, then save.
+  projects.splice(i, 1);
+  const ids = new Set(), slugs = new Set();
+  const errs = [];
+  projects.forEach((proj, idx) => errs.push(...validateEntry(proj, idx, ids, slugs)));
+  if (errs.length) {
+    console.error('validation errors after removal (entry NOT deleted):');
+    for (const e of errs) console.error('  - ' + e);
+    exit(1);
+  }
+  await saveProjects(projects);
+  console.log(`  removed ${id} from projects.json`);
+
+  // Delete media files; a missing file warns but does not abort.
+  for (const rel of mediaPaths) {
+    try {
+      await unlink(resolve(root, rel));
+      console.log(`  deleted ${rel}`);
+    } catch (err) {
+      if (err.code === 'ENOENT') console.warn(`  (already gone) ${rel}`);
+      else console.warn(`  could not delete ${rel}: ${err.message}`);
+    }
+  }
+  console.log(`\nDone. Commit the changes to deploy.`);
+}
+
 const cmd = argv[2];
 try {
   if (cmd === 'validate') await cmdValidate();
@@ -578,8 +638,9 @@ try {
   else if (cmd === 'import') await cmdImport(argv[3]);
   else if (cmd === 'lock') await cmdLock(argv[3]);
   else if (cmd === 'unlock') await cmdUnlock(argv[3]);
+  else if (cmd === 'delete' || cmd === 'remove') await cmdDelete(argv[3]);
   else {
-    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|lock <id>|unlock <id>]');
+    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|lock <id>|unlock <id>|delete <id>]');
     exit(2);
   }
 } catch (err) {
