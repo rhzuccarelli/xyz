@@ -61,9 +61,23 @@ async function fileExists(relPath) {
 // root) into an absolute path. Strips wrapping quotes, which Windows
 // "Copy as path" adds (e.g. "C:\Users\me\hello.svg").
 function resolveSource(input) {
-  let p = input.trim().replace(/^["']|["']$/g, '');
+  let p = String(input).trim();
+
+  // Remove one layer of wrapping quotes
+  if (
+      (p.startsWith('"') && p.endsWith('"')) ||
+      (p.startsWith("'") && p.endsWith("'"))
+  ) {
+    p = p.slice(1, -1);
+  }
+
+  // Undo common shell escaping from pasted paths
+  // Handles things like: \ , \~, \", \'
+  p = p.replace(/\\([ "\\'`$&(){}[\];<>|!?*~])/g, '$1');
+
   if (p === '~') p = homedir();
   else if (p.startsWith('~/')) p = resolve(homedir(), p.slice(2));
+
   return isAbsolute(p) ? p : resolve(root, p);
 }
 
