@@ -1,193 +1,21 @@
 [
   {
-    "id": "MUS-001",
-    "slug": "kava-post-tropical",
-    "title": "Kava (post tropical)",
-    "date": null,
-    "module": "music",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "",
-    "media": {
-      "cover": null,
-      "gallery": [],
-      "audio": "sounds/kava_v1.0.mp3",
-      "waveIndex": 7
-    }
-  },
-  {
-    "id": "MUS-002",
-    "module": "music",
-    "status": "published",
-    "title": "Zylk",
-    "slug": "zylk",
-    "date": null,
-    "tags": [],
-    "description": "",
-    "media": {
-      "cover": null,
-      "gallery": [],
-      "audio": "sounds/zylk_v1.0.mp3",
-      "waveIndex": 11
-    }
-  },
-  {
-    "id": "FUR-001",
-    "slug": "aigues-de-barcelona",
-    "title": "Aigües de Barcelona",
-    "date": null,
-    "module": "furniture",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "",
-    "media": {
-      "cover": "images/P001.svg",
-      "gallery": [],
-      "audio": null,
-      "waveIndex": null
-    }
-  },
-  {
-    "id": "FUR-002",
-    "slug": "modular-bench",
-    "title": "Modular Bench",
-    "date": null,
-    "module": "furniture",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "",
-    "media": {
-      "cover": "images/P002.svg",
-      "gallery": [],
-      "audio": null,
-      "waveIndex": null
-    }
-  },
-  {
     "id": "ENG-001",
-    "slug": "sensor-array",
-    "title": "Sensor Array",
-    "date": null,
+    "slug": "inspection-camera",
+    "title": "Inspection Camera",
+    "date": "2022",
     "module": "engineering",
     "tags": [],
     "status": "published",
     "order": null,
-    "description": "",
+    "surface": ["work/engineering"],
+    "description": "Inspection camera for water pipes",
     "media": {
-      "cover": "images/P001.svg",
-      "gallery": [],
-      "audio": null,
-      "waveIndex": null
-    }
-  },
-  {
-    "id": "VIS-001",
-    "slug": "pixel-drift",
-    "title": "Pixel Drift",
-    "date": null,
-    "module": "visual",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "",
-    "media": {
-      "cover": "images/P002.svg",
+      "cover": "images/ENG-001.svg",
       "gallery": [
         {
-          "src": "images/P001-1.avif",
-          "alt": "Pixel Drift, frame 1"
-        }
-      ],
-      "audio": null,
-      "waveIndex": null
-    }
-  },
-  {
-    "id": "FUR-003",
-    "forSale": {
-      "url": "https://buy.stripe.com/abc123xyz",
-      "price": "€12",
-      "note": "limited vinyl, 50 copies"
-    },
-    "surface": [
-      "own/editions",
-      "work/product"
-    ],
-    "slug": "test-2",
-    "title": "Test_2",
-    "date": null,
-    "module": "furniture",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "A modular water infrastructure system\ninspired by urban flows.",
-    "media": {
-      "cover": "images/P002.svg",
-      "gallery": [
-        {
-          "src": "images/P001-1.avif",
-          "alt": "Test_2, view 1"
-        },
-        {
-          "src": "images/P001-2.avif",
-          "alt": "Test_2, view 2"
-        },
-        {
-          "src": "images/P001-3.avif",
-          "alt": "Test_2, view 3"
-        }
-      ],
-      "audio": null,
-      "waveIndex": null
-    }
-  },
-  {
-    "id": "FUR-004",
-    "slug": "sable",
-    "title": "Sable",
-    "date": "2025",
-    "module": "furniture",
-    "tags": [
-      "desk"
-    ],
-    "status": "published",
-    "order": null,
-    "description": "Minimal clock inspirated by japanese culture",
-    "media": {
-      "cover": "images/FUR-004.svg",
-      "gallery": [
-        {
-          "src": "images/FUR-004-1.png",
-          "alt": "Sable, view 1"
-        },
-        {
-          "src": "images/FUR-004-2.jpg",
-          "alt": "Sable, view 2"
-        }
-      ],
-      "audio": null,
-      "waveIndex": null
-    }
-  },
-  {
-    "id": "FUR-005",
-    "slug": "sable-2",
-    "title": "Sable 2",
-    "date": "2025",
-    "module": "furniture",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "Hey hello this a media book for a clock",
-    "media": {
-      "cover": "images\\FUR-005.svg",
-      "gallery": [
-        {
-          "src": "images\\FUR-005-1.png",
-          "alt": "Sable 2"
+          "src": "images/ENG-001-1.jpg",
+          "alt": "Inspection Camera"
         }
       ],
       "audio": null,
