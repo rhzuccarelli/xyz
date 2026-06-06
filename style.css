@@ -790,9 +790,10 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 /* ============================================================
    Work feed (#/work/<slug>)
    A single vertical column of full project entries. Each entry is a
-   self-contained slideshow (cover → NOTES → photos) above a constrained
-   caption block. The bands bleed past the main-content side padding so the
-   cover art runs edge to edge while the captions stay aligned to the text.
+   horizontally-scrolling ribbon (cover → NOTES → photos) above a constrained
+   caption block. Each photo fills the band height at its natural width, so the
+   panels sit edge to edge and scroll sideways. The bands bleed past the
+   main-content side padding while the captions stay aligned to the text.
    ============================================================ */
 .feed {
     display: flex;
@@ -820,34 +821,44 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 .feed-track {
     display: flex;
     height: 100%;
-    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-    cursor: pointer;                     /* click the slide to advance */
+    overflow-x: auto;                    /* the ribbon scrolls sideways */
+    overflow-y: hidden;
+    scroll-behavior: smooth;             /* arrow nudges glide (reduced-motion overrides) */
+    scrollbar-width: none;               /* arrows are the control, hide the bar */
+}
+
+.feed-track::-webkit-scrollbar {
+    display: none;
 }
 
 .feed-slide {
-    flex: 0 0 100%;
-    width: 100%;
+    flex: 0 0 auto;                      /* sized by its content, not the viewport */
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(20px, 4vw, 56px);
 }
 
 .feed-slide img {
-    max-width: min(1040px, 90%);
-    max-height: 100%;
-    object-fit: contain;
+    height: 100%;                        /* full band height, natural width, no crop */
+    width: auto;
+    max-width: none;
+    display: block;
 }
 
-.feed-slide svg {                        /* glyph fallback when no image */
-    width: min(560px, 70%);
-    height: auto;
+.feed-slide.is-glyph {                   /* line-art fallback when no image */
+    flex: 0 0 min(560px, 80vw);
+}
+
+.feed-slide svg {
+    height: 70%;
+    width: auto;
     color: var(--color-primary);
 }
 
-/* ---- Description slide (slide index 1, the "NOTES" slide) ---- */
+/* ---- Description panel (panel index 1, the "NOTES" panel) ---- */
 .feed-slide.is-desc {
+    flex: 0 0 min(560px, 80vw);            /* a full-height text panel in the ribbon */
     padding: clamp(28px, 6vw, 80px);
     padding-left: clamp(76px, 9vw, 132px); /* clear of the left arrow */
     justify-content: flex-start;
@@ -900,49 +911,12 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 .feed-prev { left: clamp(8px, 1.5vw, 20px); }
 .feed-next { right: clamp(8px, 1.5vw, 20px); }
 
-.feed-counter {
-    position: absolute;
-    bottom: var(--space-3);
-    left: clamp(20px, 4vw, 56px);
-    white-space: nowrap;
-    font-size: var(--size-xs);
-    letter-spacing: 0.08em;
-    color: var(--color-text-mute);
-    font-variant-numeric: tabular-nums;
+.feed-arrow.is-disabled {               /* the ribbon can't scroll further this way */
+    opacity: 0.35;
+    pointer-events: none;
 }
 
-.feed-dots {
-    position: absolute;
-    bottom: var(--space-3);
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.feed-dot {
-    width: 6px;
-    height: 6px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--color-secondary);
-    cursor: pointer;
-    transition: background-color var(--transition-fast);
-}
-
-.feed-dot.is-note {                      /* the description slide's dot: a bar */
-    width: 9px;
-    height: 4px;
-    border-radius: 1px;
-}
-
-.feed-dot.is-active {
-    background: var(--color-primary);
-}
-
-/* ---- Caption block beneath the carousel ---- */
+/* ---- Caption block beneath the ribbon ---- */
 .feed-meta {
     padding: var(--space-3) var(--space-4) 0;
     display: flex;

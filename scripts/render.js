@@ -890,10 +890,11 @@ function renderGridView(filter) {
 }
 
 // --- Vertical scroll feed (Work) ---
-// Each entry is shown in full: a self-contained slideshow whose first slide is
-// the cover, second is the description ("NOTES"), and the rest are gallery
-// photos. The visitor scrolls vertically through entries and pages each one's
-// media sideways in place. See design-reference / the Work-feed handoff.
+// Each entry is shown in full: a continuous horizontal ribbon whose first panel
+// is the cover, second is the description ("NOTES"), and the rest are gallery
+// photos. Each photo fills the band height at its natural width. The visitor
+// scrolls vertically through entries and scrolls each one's ribbon sideways in
+// place (arrows, trackpad/wheel, touch). See design-reference / the Work-feed handoff.
 
 // Ordered slide list: description → photos (cover omitted when hideCover is true).
 function buildFeedSlides(p, { hideCover = false } = {}) {
@@ -918,7 +919,7 @@ function buildFeedCarousel(p, { hideCover = false } = {}) {
     track.className = 'feed-track';
     slides.forEach(s => {
         const slide = document.createElement('div');
-        slide.className = 'feed-slide' + (s.type === 'desc' ? ' is-desc' : '');
+        slide.className = 'feed-slide' + (s.type === 'desc' ? ' is-desc' : s.type === 'glyph' ? ' is-glyph' : '');
         if (s.type === 'img') {
             slide.innerHTML = `<img src="${escapeHtml(s.src)}" alt="${escapeHtml(s.alt || '')}" loading="lazy" decoding="async" />`;
         } else if (s.type === 'glyph') {
@@ -930,50 +931,32 @@ function buildFeedCarousel(p, { hideCover = false } = {}) {
     });
     fig.appendChild(track);
 
-    // Controls only render when there's more than one slide to page through.
+    // Arrows only render when there's more than one panel to scroll through. They
+    // nudge the ribbon sideways; trackpad/wheel and touch scroll it natively.
     if (slides.length > 1) {
         const prev = document.createElement('button');
         prev.type = 'button'; prev.className = 'feed-arrow feed-prev';
-        prev.setAttribute('aria-label', 'previous slide'); prev.textContent = '←';
+        prev.setAttribute('aria-label', 'scroll left'); prev.textContent = '←';
         const next = document.createElement('button');
         next.type = 'button'; next.className = 'feed-arrow feed-next';
-        next.setAttribute('aria-label', 'next slide'); next.textContent = '→';
-        const counter = document.createElement('span');
-        counter.className = 'feed-counter';
-        const dots = document.createElement('div');
-        dots.className = 'feed-dots';
-        const dotEls = slides.map((s, idx) => {
-            const d = document.createElement('button');
-            d.type = 'button';
-            d.className = 'feed-dot' + (s.type === 'desc' ? ' is-note' : '');
-            d.setAttribute('aria-label', s.type === 'desc' ? 'notes' : `slide ${idx + 1}`);
-            dots.appendChild(d);
-            return d;
-        });
+        next.setAttribute('aria-label', 'scroll right'); next.textContent = '→';
 
-        const state = { i: 0 };
-        const go = (n) => {
-            state.i = (n + slides.length) % slides.length;          // wrap-around
-            track.style.transform = `translateX(-${state.i * 100}%)`;
-            counter.textContent = `${String(state.i + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
-            dotEls.forEach((d, idx) => d.classList.toggle('is-active', idx === state.i));
+        // CSS scroll-behavior governs the animation (and the global reduced-motion
+        // rule disables it), so scrollBy is called without an explicit behavior.
+        const step = () => Math.max(track.clientWidth * 0.8, 240);
+        prev.addEventListener('click', (e) => { e.stopPropagation(); track.scrollBy({ left: -step() }); });
+        next.addEventListener('click', (e) => { e.stopPropagation(); track.scrollBy({ left: step() }); });
+
+        // Dim an arrow once the ribbon can't scroll any further that way.
+        const syncArrows = () => {
+            const max = track.scrollWidth - track.clientWidth - 1;
+            prev.classList.toggle('is-disabled', track.scrollLeft <= 0);
+            next.classList.toggle('is-disabled', track.scrollLeft >= max);
         };
-        prev.addEventListener('click', (e) => { e.stopPropagation(); go(state.i - 1); });
-        next.addEventListener('click', (e) => { e.stopPropagation(); go(state.i + 1); });
-        dotEls.forEach((d, idx) => d.addEventListener('click', (e) => { e.stopPropagation(); go(idx); }));
-        track.addEventListener('click', () => go(state.i + 1));      // click slide to advance
+        track.addEventListener('scroll', syncArrows, { passive: true });
 
-        let touchX = null;
-        fig.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
-        fig.addEventListener('touchend', (e) => {
-            if (touchX == null) return;
-            const dx = e.changedTouches[0].clientX - touchX; touchX = null;
-            if (Math.abs(dx) < 40) return;                          // 40px swipe threshold
-            go(state.i + (dx < 0 ? 1 : -1));
-        }, { passive: true });
-
-        fig.append(prev, next, counter, dots);
-        go(0);
+        fig.append(prev, next);
+        requestAnimationFrame(syncArrows);                          // measure once mounted
     }
     return fig;
 }
