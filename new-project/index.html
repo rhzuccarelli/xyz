@@ -135,6 +135,7 @@
     #gallery-alts { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .gal-row { display: flex; gap: 8px; align-items: center; }
     .gal-row img { width: 40px; height: 40px; object-fit: cover; border: var(--border-hairline); flex-shrink: 0; }
+    .gal-row .gal-file { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: var(--border-hairline); font-size: 0.6em; text-align: center; overflow: hidden; word-break: break-all; padding: 2px; }
     .gal-row input { flex: 1; }
 
     /* Conditional blocks */
@@ -276,7 +277,7 @@
 
         <div class="field">
           <label for="f-gallery">Gallery</label>
-          <input type="file" id="f-gallery" accept="image/*" multiple />
+          <input type="file" id="f-gallery" accept="image/*,video/mp4,video/webm,application/pdf" multiple />
           <div id="gallery-alts"></div>
         </div>
 
@@ -409,14 +410,22 @@
       Array.from(e.target.files).forEach((file, i) => {
         const row = document.createElement('div');
         row.className = 'gal-row';
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(file);
-        img.alt = '';
+        let thumb;
+        if (file.type.startsWith('image/')) {
+          thumb = document.createElement('img');
+          thumb.src = URL.createObjectURL(file);
+          thumb.alt = '';
+        } else {
+          // Videos and PDFs can't show an <img> preview — name the file instead.
+          thumb = document.createElement('span');
+          thumb.className = 'gal-file';
+          thumb.textContent = file.name;
+        }
         const input = document.createElement('input');
         input.type = 'text';
-        input.placeholder = `alt text for image ${i + 1}`;
+        input.placeholder = `alt text for item ${i + 1}`;
         input.dataset.idx = i;
-        row.append(img, input);
+        row.append(thumb, input);
         container.append(row);
       });
     });

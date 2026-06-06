@@ -187,10 +187,34 @@ function bindUnlockForm() {
 
 // --- End locked entries ---
 
+// Classify a media file by its extension. Galleries may hold photos, silent
+// looping clips, or PDFs; the cover is always an image.
+function mediaType(src) {
+    const ext = (src || '').split('.').pop().toLowerCase();
+    if (['mp4', 'webm', 'ogv', 'm4v'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'image';
+}
+
+// The single place a gallery item becomes markup: <img>, a muted autoplay
+// <video>, or an inline PDF <iframe>. Reused by the Work ribbon and the detail
+// carousel so the three media kinds render identically everywhere.
+function mediaItemHTML(item, { eager = false } = {}) {
+    const src = escapeHtml(item.src);
+    const alt = escapeHtml(item.alt || '');
+    if (item.type === 'video') {
+        return `<video src="${src}" autoplay muted loop playsinline preload="metadata" aria-label="${alt}"></video>`;
+    }
+    if (item.type === 'pdf') {
+        return `<iframe class="media-pdf" src="${src}" title="${alt || 'PDF document'}" loading="lazy"></iframe>`;
+    }
+    return `<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
+}
+
 function normalizeProject(p) {
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
-        ? m.gallery.filter(g => g && g.src).map(g => ({ src: g.src, alt: g.alt || p.title || '' }))
+        ? m.gallery.filter(g => g && g.src).map(g => ({ src: g.src, alt: g.alt || p.title || '', type: mediaType(g.src) }))
         : [];
     return {
         id: p.id,
@@ -793,7 +817,8 @@ function buildRow(rawProject, num, opts = {}) {
     row.href = `#/p/${project.id}`;
     row.dataset.id = project.id;
     if (project.cover) row.dataset.cover = project.cover;
-    if (project.gallery[0]) row.dataset.preview = project.gallery[0].src;
+    const previewImg = project.gallery.find(g => g.type === 'image');  // thumbnails stay image-only
+    if (previewImg) row.dataset.preview = previewImg.src;
     row.dataset.isAudio = project.isAudio ? '1' : '0';
 
     const dateText = rawProject.date || '—';
@@ -896,17 +921,19 @@ function renderGridView(filter) {
 // scrolls vertically through entries and scrolls each one's ribbon sideways in
 // place (arrows, trackpad/wheel, touch). See design-reference / the Work-feed handoff.
 
-// Ordered slide list: description → photos (cover omitted when hideCover is true).
+// Ordered slide list: description → media (cover omitted when hideCover is true).
+// Each media slide carries its item ({ src, alt, type }) so the ribbon can render
+// photos, videos, and PDFs the same way.
 function buildFeedSlides(p, { hideCover = false } = {}) {
-    const imgs = [];
-    if (!hideCover && p.cover) imgs.push({ src: p.cover, alt: p.title });
-    p.gallery.forEach(g => imgs.push({ src: g.src, alt: g.alt }));
+    const media = [];
+    if (!hideCover && p.cover) media.push({ src: p.cover, alt: p.title, type: 'image' });
+    p.gallery.forEach(g => media.push({ src: g.src, alt: g.alt, type: g.type }));
 
     const slides = [];
-    if (imgs.length) slides.push({ type: 'img', src: imgs[0].src, alt: imgs[0].alt });
+    if (media.length) slides.push({ type: 'media', item: media[0] });
     else slides.push({ type: 'glyph' });                        // line-art fallback
     if (p.description) slides.push({ type: 'desc', text: p.description, id: p.id });
-    for (let i = 1; i < imgs.length; i++) slides.push({ type: 'img', src: imgs[i].src, alt: imgs[i].alt });
+    for (let i = 1; i < media.length; i++) slides.push({ type: 'media', item: media[i] });
     return slides;
 }
 
@@ -919,9 +946,14 @@ function buildFeedCarousel(p, { hideCover = false } = {}) {
     track.className = 'feed-track';
     slides.forEach(s => {
         const slide = document.createElement('div');
-        slide.className = 'feed-slide' + (s.type === 'desc' ? ' is-desc' : s.type === 'glyph' ? ' is-glyph' : '');
-        if (s.type === 'img') {
-            slide.innerHTML = `<img src="${escapeHtml(s.src)}" alt="${escapeHtml(s.alt || '')}" loading="lazy" decoding="async" />`;
+        let cls = 'feed-slide';
+        if (s.type === 'desc') cls += ' is-desc';
+        else if (s.type === 'glyph') cls += ' is-glyph';
+        else if (s.item.type === 'video') cls += ' is-video';
+        else if (s.item.type === 'pdf') cls += ' is-pdf';
+        slide.className = cls;
+        if (s.type === 'media') {
+            slide.innerHTML = mediaItemHTML(s.item);
         } else if (s.type === 'glyph') {
             slide.innerHTML = homeGlyphSvg(MODULE_GLYPH[p.module] || 'wave', p.id, 1.4);
         } else {
@@ -1133,7 +1165,7 @@ function renderArchive(filter, view) {
 // the archive grid, the shop never falls back to a procedural glyph — a store
 // shows the thing itself, so a coverless entry gets a quiet ID placeholder.
 function shopCardFigure(p) {
-    const src = p.cover || (p.gallery[0] && p.gallery[0].src);
+    const src = p.cover || (p.gallery.find(g => g.type === 'image') || {}).src;
     return src
         ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />`
         : `<div class="shop-card-placeholder">${escapeHtml(p.id)}</div>`;
@@ -1260,13 +1292,13 @@ function renderDetail(id) {
         hint.textContent = 'Click the waveform to play / pause.';
         mediaWrap.appendChild(hint);
     } else if (project.gallery.length) {
-        const img = document.createElement('img');
-        img.className = 'detail-image';
-        img.src = project.gallery[0].src;
-        img.alt = project.gallery[0].alt;
-        img.loading = 'eager';
-        img.decoding = 'async';
-        mediaWrap.appendChild(img);
+        // Holder is re-rendered per slide so the carousel can swap between an
+        // image, a video, and a PDF (not just change an <img> src).
+        const holder = document.createElement('div');
+        holder.className = 'detail-media-holder';
+        const renderItem = (item) => { holder.innerHTML = mediaItemHTML(item, { eager: true }); };
+        renderItem(project.gallery[0]);
+        mediaWrap.appendChild(holder);
 
         if (project.gallery.length > 1) {
             const nav = document.createElement('div');
@@ -1286,8 +1318,7 @@ function renderDetail(id) {
 
             const state = { i: 0 };
             const update = () => {
-                img.src = project.gallery[state.i].src;
-                img.alt = project.gallery[state.i].alt;
+                renderItem(project.gallery[state.i]);
                 counter.textContent = `${state.i + 1} / ${project.gallery.length}`;
             };
             const move = (delta) => {
