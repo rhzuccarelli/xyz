@@ -8,7 +8,9 @@
     "tags": [],
     "status": "published",
     "order": null,
-    "surface": ["work/engineering"],
+    "surface": [
+      "work/engineering"
+    ],
     "description": "Inspection camera for water pipes",
     "media": {
       "cover": "images/ENG-001.svg",
@@ -21,5 +23,35 @@
       "audio": null,
       "waveIndex": null
     }
+  },
+  {
+    "id": "ENG-002",
+    "slug": "pump-inspection-camera",
+    "title": "Pump Inspection Camera",
+    "date": "2022",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": 0,
+    "description": "3D printed device to perform water pipe inspections.\n\nAGBAR/LEITAT",
+    "media": {
+      "cover": "images/ENG-002.svg",
+      "gallery": [
+        {
+          "src": "images/ENG-002-1.jpg",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-002-2.pdf",
+          "alt": ""
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "landing",
+      "work/engineering"
+    ]
   }
 ]
