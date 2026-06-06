@@ -911,7 +911,7 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 }
 
 .feed-desc p {
-    font-size: clamp(15px, 1.6vw, 21px);
+    font-size: clamp(12px, 1.1vw, 15px);
     line-height: 1.5;
     color: var(--color-primary);
     white-space: pre-line;               /* honor \n line breaks in copy */
