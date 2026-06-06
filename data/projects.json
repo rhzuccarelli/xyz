@@ -74,5 +74,47 @@
       "landing",
       "work/engineering"
     ]
+  },
+  {
+    "id": "ENG-002",
+    "slug": "mercedes-eqc-interior",
+    "title": "Mercedes EQC Interior",
+    "date": "2021",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A parametric concept for the EQC's door and dashboard panels, developed in Grasshopper. Algorithmically generated wave patterns flow across perforated surfaces, creating an interior language where structure and texture share the same generative origin.\n\nSIGNUM/ARES/MERCEDES",
+    "media": {
+      "cover": "images/ENG-002.svg",
+      "gallery": [
+        {
+          "src": "images/ENG-002-1.jpg",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-002-2.jpg",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-002-3.jpg",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-002-4.jpg",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-002-5.jpg",
+          "alt": ""
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "landing",
+      "work/engineering"
+    ]
   }
 ]
