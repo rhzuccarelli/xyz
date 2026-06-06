@@ -10,7 +10,7 @@
   # Images and audio — cache for 1 year.
   # Safe because media files are named after their project ID
   # (e.g. MUS-003.jpg) and are never overwritten once deployed.
-  <FilesMatch "\.(svg|avif|jpg|jpeg|png|webp|mp3)$">
+  <FilesMatch "\.(svg|avif|jpg|jpeg|png|webp|mp3|mp4|webm|pdf)$">
     Header set Cache-Control "max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
