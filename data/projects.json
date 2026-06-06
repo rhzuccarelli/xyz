@@ -40,5 +40,39 @@
       "landing",
       "work/product"
     ]
+  },
+  {
+    "id": "ENG-001",
+    "slug": "pipe-inspection-camera",
+    "title": "Pipe Inspection Camera",
+    "date": "2022",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A handheld device designed to navigate and record the interior of pipes. Ski-shaped longitudinal fins along the body guide the unit through the pipe walls, allowing it to travel smoothly with or without water flow. A front-mounted camera with an LED ring light captures footage, while a rear propulsion nozzle drives the unit forward. Sealed with O-rings throughout, the body closes with a single twist-lock cap.",
+    "media": {
+      "cover": "images/ENG-001.svg",
+      "gallery": [
+        {
+          "src": "images/ENG-001-1.jpg",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-001-2.pdf",
+          "alt": ""
+        },
+        {
+          "src": "images/ENG-001-3.mp4",
+          "alt": ""
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "landing",
+      "work/engineering"
+    ]
   }
 ]
