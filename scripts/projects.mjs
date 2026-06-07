@@ -25,6 +25,7 @@ const imagesDir = resolve(root, 'images');
 const soundsDir = resolve(root, 'sounds');
 
 const MODULES = ['design', 'furniture', 'engineering', 'music', 'art'];
+const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.tif', '.gif']);
 const STATUSES = ['draft', 'published', 'locked'];
 const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
@@ -36,6 +37,21 @@ const MODULE_SUFFIX = {
   music: 'MUS',
   art: 'ART',
 };
+
+async function loadSharp() {
+  try {
+    const req = createRequire(import.meta.url);
+    return req('sharp');
+  } catch {
+    console.error('sharp not installed — run: npm install sharp');
+    exit(1);
+  }
+}
+
+function toAvifPath(p) {
+  const ext = extname(p).toLowerCase();
+  return CONVERTIBLE_EXTS.has(ext) ? p.slice(0, -ext.length) + '.avif' : p;
+}
 
 async function loadProjects() {
   const text = await readFile(projectsPath, 'utf8');
@@ -100,7 +116,8 @@ async function planMediaImport(input, destBase) {
     return { rel: relative(root, abs) };
   }
   const ext = extname(abs).toLowerCase();
-  const dest = resolve(imagesDir, `${destBase}${ext}`);
+  const destExt = CONVERTIBLE_EXTS.has(ext) ? '.avif' : ext;
+  const dest = resolve(imagesDir, `${destBase}${destExt}`);
   return { rel: relative(root, dest), src: abs, dest, copy: true };
 }
 
@@ -122,8 +139,15 @@ async function runMediaImports(plans) {
   }
   await mkdir(imagesDir, { recursive: true });
   for (const p of copies) {
-    await copyFile(p.src, p.dest);
-    console.log(`  copied ${p.src} -> ${p.rel}`);
+    const srcExt = extname(p.src).toLowerCase();
+    if (CONVERTIBLE_EXTS.has(srcExt)) {
+      const sharp = await loadSharp();
+      await sharp(p.src).avif({ quality: 75 }).toFile(p.dest);
+      console.log(`  converted ${p.src} -> ${p.rel}`);
+    } else {
+      await copyFile(p.src, p.dest);
+      console.log(`  copied ${p.src} -> ${p.rel}`);
+    }
   }
 }
 
@@ -551,8 +575,26 @@ async function cmdImport(zipPath) {
 
   // All checks pass — write media then update projects.json.
   for (const { ze, dest, rel } of writes) {
-    await writeFile(dest, ze.getData());
-    console.log(`  wrote ${rel}`);
+    const ext = extname(dest).toLowerCase();
+    if (CONVERTIBLE_EXTS.has(ext)) {
+      const avifDest = dest.slice(0, -ext.length) + '.avif';
+      const sharp = await loadSharp();
+      await sharp(ze.getData()).avif({ quality: 75 }).toFile(avifDest);
+      console.log(`  converted ${rel} -> ${relative(root, avifDest)}`);
+    } else {
+      await writeFile(dest, ze.getData());
+      console.log(`  wrote ${rel}`);
+    }
+  }
+
+  // Rewrite media paths in the entry to reflect .avif conversions.
+  if (entry.media) {
+    if (entry.media.cover) entry.media.cover = toAvifPath(entry.media.cover);
+    if (Array.isArray(entry.media.gallery)) {
+      entry.media.gallery = entry.media.gallery.map(g =>
+        g && g.src ? { ...g, src: toAvifPath(g.src) } : g
+      );
+    }
   }
 
   projects.push(entry);
