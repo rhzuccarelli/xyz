@@ -134,7 +134,7 @@
       "audio": null,
       "waveIndex": null
     },
-    "surface": [
+    "surface": ["landing",
       "own/editions"
     ],
     "forSale": {
