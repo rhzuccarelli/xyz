@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "id": "001-DSG",
+    "slug": "plant-pot-companion",
+    "title": "Plant Pot Companion",
+    "date": "2023",
+    "module": "design",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A self-watering desk planter with a rotating mirror panel. The wick system keeps soil hydrated through capillary action, while the hand-turned reflective panel lets you shade or illuminate your plant — a small, intentional gesture that turns caring for a plant into a daily ritual.\n\nCITYSENS/LEITAT",
+    "media": {
+      "cover": "images/001-DSG.svg",
+      "gallery": [
+        {
+          "src": "images/001-DSG-1.avif",
+          "alt": ""
+        },
+        {
+          "src": "images/001-DSG-2.avif",
+          "alt": ""
+        },
+        {
+          "src": "images/001-DSG-3.avif",
+          "alt": ""
+        },
+        {
+          "src": "images/001-DSG-4.mp4",
+          "alt": ""
+        },
+        {
+          "src": "images/001-DSG-5.avif",
+          "alt": ""
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "landing",
+      "work/product"
+    ]
+  }
+]
