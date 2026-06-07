@@ -24,7 +24,7 @@ const projectsPath = resolve(root, 'data', 'projects.json');
 const imagesDir = resolve(root, 'images');
 const soundsDir = resolve(root, 'sounds');
 
-const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
+const MODULES = ['design', 'furniture', 'engineering', 'music', 'art'];
 const STATUSES = ['draft', 'published', 'locked'];
 const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
@@ -33,9 +33,8 @@ const MODULE_PREFIX = {
   design: 'DSG',
   furniture: 'FUR',
   engineering: 'ENG',
-  visual: 'VIS',
   music: 'MUS',
-  photo: 'PHO',
+  art: 'ART',
 };
 
 async function loadProjects() {

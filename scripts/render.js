@@ -59,9 +59,8 @@ const OP_NOTES = {
     design:         { title: 'OP · DESIGN',        body: 'Concepts and outcomes in product and spatial design.' },
     furniture:      { title: 'OP · FURNITURE',     body: 'Physical objects for domestic and public interaction.' },
     engineering:    { title: 'OP · ENGINEERING',   body: 'Technical development serving function and aesthetics.' },
-    visual:         { title: 'OP · VISUAL',        body: 'Image-based, motion and mixed-media experiments.' },
     music:          { title: 'OP · MUSIC',         body: 'Early-stage sonic studies, recorded live, mostly raw.' },
-    photo:          { title: 'OP · PHOTOGRAPHY',   body: 'Analog/digital explorations in light, texture and story.' },
+    art:            { title: 'OP · ART',           body: 'Image-based, motion, mixed-media and photographic work.' },
     detail:         { title: 'OP · ENTRY',         body: 'Use ←/→ to step through the carousel or adjacent entries; press Esc to return.' },
     shop:           { title: 'OP · SHOP',          body: 'Items currently for sale. Checkout is hosted by Stripe; this site never sees card data.' },
     work:           { title: 'OP · WORK',          body: 'Selected client work. Pick a discipline.' },
@@ -353,11 +352,11 @@ function markActiveSidebarLink(hash, moduleFilter) {
 // module → grid category code + placeholder glyph type
 const MODULE_CAT = {
     music: 'MUS', furniture: 'FUR', engineering: 'ENG',
-    visual: 'VIS', design: 'DES', photo: 'PHO',
+    design: 'DES', art: 'ART',
 };
 const MODULE_GLYPH = {
     music: 'wave', furniture: 'shell', engineering: 'blob',
-    visual: 'pixels', design: 'bars', photo: 'rings',
+    design: 'bars', art: 'pixels',
 };
 
 function toGridProject(raw) {
