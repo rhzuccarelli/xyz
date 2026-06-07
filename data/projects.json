@@ -108,5 +108,39 @@
       "landing",
       "work/product"
     ]
+  },
+  {
+    "id": "004-ART",
+    "slug": "heartbeat",
+    "title": "Heartbeat",
+    "date": "2020",
+    "module": "art",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "Data Art Print, 50×70\n\nA Fourier transform of a real heartbeat, rendered as a poster. The vertical bands map cardiac harmonics across frequency and time — what medicine reads as data, here becomes image. Pink whispers into violet where the heart speaks loudest.",
+    "media": {
+      "cover": "images/004-ART.svg",
+      "gallery": [
+        {
+          "src": "images/004-ART-1.avif",
+          "alt": ""
+        },
+        {
+          "src": "images/004-ART-2.avif",
+          "alt": ""
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "own/editions"
+    ],
+    "forSale": {
+      "url": "https://buy.stripe.com",
+      "price": "32",
+      "note": "limited edition, 50 copies"
+    }
   }
 ]
