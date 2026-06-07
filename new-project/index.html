@@ -192,15 +192,14 @@
           <option value="design">design</option>
           <option value="furniture">furniture</option>
           <option value="engineering">engineering</option>
-          <option value="visual">visual</option>
           <option value="music">music</option>
-          <option value="photo">photo</option>
+          <option value="art">art</option>
         </select>
       </div>
 
       <div class="field">
         <label for="f-id">ID <span style="font-weight:400;text-transform:none;letter-spacing:0">(auto-computed)</span></label>
-        <input type="text" id="f-id" placeholder="MUS-001" />
+        <input type="text" id="f-id" placeholder="001-MUS" />
         <div class="hint" id="id-hint">loading existing projects…</div>
       </div>
 
@@ -335,7 +334,7 @@
   </main>
 
   <script>
-    const MODULE_PREFIX = { design:'DSG', furniture:'FUR', engineering:'ENG', visual:'VIS', music:'MUS', photo:'PHO' };
+    const MODULE_SUFFIX = { design:'DSG', furniture:'FUR', engineering:'ENG', music:'MUS', art:'ART' };
 
     let allProjects = [];
 
@@ -349,14 +348,13 @@
     }
 
     function nextId(projects, module) {
-      const prefix = MODULE_PREFIX[module];
-      const re = new RegExp(`^${prefix}-(\\d{3})$`);
+      const re = /^(\d{3})-[A-Z]{3}$/;
       const used = projects
         .map(p => (p.id || '').match(re))
         .filter(Boolean)
         .map(m => parseInt(m[1], 10));
       const n = used.length ? Math.max(...used) + 1 : 1;
-      return `${prefix}-${String(n).padStart(3, '0')}`;
+      return `${String(n).padStart(3, '0')}-${MODULE_SUFFIX[module]}`;
     }
 
     function ext(file) {
@@ -471,7 +469,7 @@
       // Validate
       const errors = [];
       if (!title) errors.push('title is required');
-      if (!id || !/^[A-Z]{3}-\d{3}$/.test(id)) errors.push('id must match XXX-NNN (e.g. MUS-003)');
+      if (!id || !/^\d{3}-[A-Z]{3}$/.test(id)) errors.push('id must match NNN-XXX (e.g. 004-MUS)');
       if (date && !/^\d{4}(-\d{2})?$/.test(date)) errors.push('date must be YYYY or YYYY-MM');
       if (audioFile && (waveIndex < 0 || waveIndex > 9)) errors.push('waveIndex must be 0–9');
       if (forSaleOn && !forSaleUrl.startsWith('https://')) errors.push('forSale.url must start with https://');

@@ -24,18 +24,17 @@ const projectsPath = resolve(root, 'data', 'projects.json');
 const imagesDir = resolve(root, 'images');
 const soundsDir = resolve(root, 'sounds');
 
-const MODULES = ['design', 'furniture', 'engineering', 'visual', 'music', 'photo'];
+const MODULES = ['design', 'furniture', 'engineering', 'music', 'art'];
 const STATUSES = ['draft', 'published', 'locked'];
 const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
 
-const MODULE_PREFIX = {
+const MODULE_SUFFIX = {
   design: 'DSG',
   furniture: 'FUR',
   engineering: 'ENG',
-  visual: 'VIS',
   music: 'MUS',
-  photo: 'PHO',
+  art: 'ART',
 };
 
 async function loadProjects() {
@@ -281,14 +280,13 @@ function slugify(s) {
 }
 
 function nextId(projects, module) {
-  const prefix = MODULE_PREFIX[module];
-  const re = new RegExp(`^${prefix}-(\\d{3})$`);
+  const re = /^(\d{3})-[A-Z]{3}$/;
   const used = projects
     .map(p => (p.id || '').match(re))
     .filter(Boolean)
     .map(m => parseInt(m[1], 10));
   const n = used.length ? Math.max(...used) + 1 : 1;
-  return `${prefix}-${String(n).padStart(3, '0')}`;
+  return `${String(n).padStart(3, '0')}-${MODULE_SUFFIX[module]}`;
 }
 
 // Line-queue prompter that handles EOF cleanly (so the script doesn't

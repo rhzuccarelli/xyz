@@ -103,11 +103,11 @@ Each entry in `data/projects.json` looks like:
 
 | field | required | notes |
 | --- | --- | --- |
-| `id` | yes | `<PREFIX>-NNN`. Prefixes: `DSG`, `FUR`, `ENG`, `VIS`, `MUS`, `PHO`. |
+| `id` | yes | `NNN-<MOD>`. Module codes: `DSG`, `FUR`, `ENG`, `MUS`, `ART`. NNN is a zero-padded global sequence shared across all modules. |
 | `slug` | no | URL fragment for the detail view; falls back to `id`. |
 | `title` | yes | Display title. |
 | `date` | no | ISO string (`YYYY` or `YYYY-MM`) or `null`. |
-| `module` | yes | One of: `design`, `furniture`, `engineering`, `visual`, `music`, `photo`. |
+| `module` | yes | One of: `design`, `furniture`, `engineering`, `music`, `art`. |
 | `tags` | no | Free-form array of strings. Shown in the list view. |
 | `status` | yes | `"published"` or `"draft"`. Drafts are hidden from the site. |
 | `order` | no | Optional integer for manual pinning (lower = earlier). |

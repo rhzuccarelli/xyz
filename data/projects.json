@@ -1,6 +1,6 @@
 [
   {
-    "id": "DSG-001",
+    "id": "001-DSG",
     "slug": "plant-pot-companion",
     "title": "Plant Pot Companion",
     "date": "2023",
@@ -10,26 +10,26 @@
     "order": null,
     "description": "A self-watering desk planter with a rotating mirror panel. The wick system keeps soil hydrated through capillary action, while the hand-turned reflective panel lets you shade or illuminate your plant — a small, intentional gesture that turns caring for a plant into a daily ritual.\n\nCITYSENS/LEITAT",
     "media": {
-      "cover": "images/DSG-001.svg",
+      "cover": "images/001-DSG.svg",
       "gallery": [
         {
-          "src": "images/DSG-001-1.jpg",
+          "src": "images/001-DSG-1.jpg",
           "alt": ""
         },
         {
-          "src": "images/DSG-001-2.jpg",
+          "src": "images/001-DSG-2.jpg",
           "alt": ""
         },
         {
-          "src": "images/DSG-001-3.mp4",
+          "src": "images/001-DSG-3.mp4",
           "alt": ""
         },
         {
-          "src": "images/DSG-001-4.jpg",
+          "src": "images/001-DSG-4.jpg",
           "alt": ""
         },
         {
-          "src": "images/DSG-001-5.jpg",
+          "src": "images/001-DSG-5.jpg",
           "alt": ""
         }
       ],
@@ -42,7 +42,7 @@
     ]
   },
   {
-    "id": "ENG-001",
+    "id": "002-ENG",
     "slug": "pipe-inspection-camera",
     "title": "Pipe Inspection Camera",
     "date": "2022",
@@ -52,18 +52,18 @@
     "order": null,
     "description": "A handheld device designed to navigate and record the interior of pipes. Ski-shaped longitudinal fins along the body guide the unit through the pipe walls, allowing it to travel smoothly with or without water flow. A front-mounted camera captures footage, while a rear propulsion nozzle drives the unit forward.\n\nAGBAR/LEITAT",
     "media": {
-      "cover": "images/ENG-001.svg",
+      "cover": "images/002-ENG.svg",
       "gallery": [
         {
-          "src": "images/ENG-001-1.jpg",
+          "src": "images/002-ENG-1.jpg",
           "alt": ""
         },
         {
-          "src": "images/ENG-001-2.pdf",
+          "src": "images/002-ENG-2.pdf",
           "alt": ""
         },
         {
-          "src": "images/ENG-001-3.mp4",
+          "src": "images/002-ENG-3.mp4",
           "alt": ""
         }
       ],
@@ -76,7 +76,7 @@
     ]
   },
   {
-    "id": "ENG-002",
+    "id": "003-ENG",
     "slug": "mercedes-eqc-interior",
     "title": "Mercedes EQC Interior",
     "date": "2021",
@@ -86,26 +86,26 @@
     "order": null,
     "description": "A parametric concept for the EQC's door and dashboard panels, developed in Grasshopper. Algorithmically generated wave patterns flow across perforated surfaces, creating an interior language where structure and texture share the same generative origin.\n\nSIGNUM/ARES/MERCEDES",
     "media": {
-      "cover": "images/ENG-002.svg",
+      "cover": "images/003-ENG.svg",
       "gallery": [
         {
-          "src": "images/ENG-002-1.jpg",
+          "src": "images/003-ENG-1.jpg",
           "alt": ""
         },
         {
-          "src": "images/ENG-002-2.jpg",
+          "src": "images/003-ENG-2.jpg",
           "alt": ""
         },
         {
-          "src": "images/ENG-002-3.jpg",
+          "src": "images/003-ENG-3.jpg",
           "alt": ""
         },
         {
-          "src": "images/ENG-002-4.jpg",
+          "src": "images/003-ENG-4.jpg",
           "alt": ""
         },
         {
-          "src": "images/ENG-002-5.jpg",
+          "src": "images/003-ENG-5.jpg",
           "alt": ""
         }
       ],
