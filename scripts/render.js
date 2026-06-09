@@ -20,7 +20,6 @@ const projectRows = indexSection.querySelector('.project-rows');
 const feedEl = indexSection.querySelector('.feed');
 const shopGridEl = indexSection.querySelector('.shop-grid');
 const previewInner = indexSection.querySelector('.preview-pane-inner');
-const sectionHeader = indexSection.querySelector('.section-header');
 const viewToggle = indexSection.querySelector('.view-toggle');
 const archiveNotice = indexSection.querySelector('.archive-notice');
 const mainEl = document.querySelector('.main-content');
@@ -1223,22 +1222,7 @@ function pixelReveal(imgEl, canvasEl) {
     requestAnimationFrame(() => canvasEl.classList.add('is-done'));
 }
 
-function setSectionHeader(header) {
-    if (!header) {
-        sectionHeader.hidden = true;
-        return;
-    }
-    const blurb = sectionHeader.querySelector('.section-blurb');
-    const contact = sectionHeader.querySelector('.section-contact');
-    blurb.innerHTML = escapeHtml(header.blurb || '').replace(/\n/g, '<br>');
-    if (header.contact) {
-        contact.innerHTML = `contact: <a href="mailto:${escapeHtml(header.contact)}">${escapeHtml(header.contact)}</a>`;
-        contact.hidden = false;
-    } else {
-        contact.hidden = true;
-    }
-    sectionHeader.hidden = false;
-}
+function setSectionHeader(_header) {}
 
 function updateViewToggle(view, filter, visible) {
     if (!visible) {

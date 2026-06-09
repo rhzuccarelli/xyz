@@ -1872,27 +1872,6 @@ body[data-section="home"] #home-shortcuts {
    Section header (work / own sub-page intro)
    ============================================================ */
 
-.section-header {
-    margin-bottom: var(--space-4);
-    padding-bottom: var(--space-3);
-    border-bottom: var(--border-hairline);
-}
-
-.section-blurb {
-    font-size: var(--size-md);
-    color: var(--color-primary);
-    margin-bottom: var(--space-2);
-    max-width: 60ch;
-}
-
-.section-contact {
-    font-size: var(--size-sm);
-    color: var(--color-text-mute);
-}
-
-.section-contact a {
-    color: var(--color-primary);
-}
 
 /* ============================================================
    Homepage — editorial index (direction A)
