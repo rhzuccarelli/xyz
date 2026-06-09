@@ -137,10 +137,10 @@ input:focus-visible {
     list-style: none;
 }
 
-/* The nav menu sits at the top; auto bottom-margin absorbs the free
-   space so the description blocks below it fall to the bottom. */
-.sidebar > ul {
-    margin-bottom: auto;
+/* Flex spacer between the top group (nav + OP + copyright) and the
+   bottom group (work-caption + project-details). */
+.sb-spacer {
+    flex: 1 0 0;
 }
 
 .sidebar ul li {
@@ -2689,7 +2689,10 @@ body[data-section="home"] #home-shortcuts {
         padding: var(--space-3) var(--space-3) var(--space-2);
         border-bottom: var(--border-hairline);
         text-align: left;
-        margin-bottom: 0;        /* reset desktop auto-margin in the top-bar layout */
+    }
+    /* Spacer is meaningless in the top-bar / stacked mobile layout */
+    .sb-spacer {
+        display: none;
     }
     .sidebar ul li,
     .sidebar ul li a {
