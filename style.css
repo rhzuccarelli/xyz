@@ -1094,9 +1094,10 @@ body[data-section="archive"] .project-plane.lattice-wrap {
     min-height: calc(100svh - var(--space-5));
 }
 
-/* Don't reveal the id code inside the icon square on hover — the project
-   details already surface in the label tile beside it. */
-body[data-section="archive"] .lattice-wrap .idx {
+/* Don't reveal the id code inside the icon square on hover — on the archive
+   grid and the landing lattice alike — since the details already surface in
+   the label tile beside it. */
+.lattice-wrap .idx {
     display: none;
 }
 
