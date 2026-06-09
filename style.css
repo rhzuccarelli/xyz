@@ -496,8 +496,13 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 
 .project-list {
     display: grid;
-    grid-template-columns: 1fr 280px;
+    grid-template-columns: 1fr;
     gap: var(--space-6);
+}
+
+/* The hover preview pane is removed — the list is just the rows. */
+.preview-pane {
+    display: none;
 }
 
 .project-rows {
@@ -1061,6 +1066,76 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-secondary));
 }
 
+/* ---- Archive feed (the Work-style feed living below the archive grid/list) ----
+   Matches the Work feed exactly: per-entry meta stays hidden and the active
+   project's info rides in the sidebar caption, driven on scroll.
+
+   The feed fills the full content width like Work — drop #index's max-width
+   so the ribbon can bleed out, then keep the controls + grid/list centred in
+   the normal column, and pull the feed out over the .main-content padding. */
+body[data-section="archive"] #index {
+    max-width: none;
+}
+
+body[data-section="archive"] .section-header,
+body[data-section="archive"] .view-toggle,
+body[data-section="archive"] .archive-notice,
+body[data-section="archive"] .project-list,
+body[data-section="archive"] .project-plane {
+    max-width: var(--width-content);
+    margin-left: auto;
+    margin-right: auto;
+}
+
+body[data-section="archive"] .feed--work {
+    margin-left: calc(-1 * var(--space-4));
+    margin-right: calc(-1 * var(--space-4));
+}
+
+/* Grid view fills at least a screenful so the feed below always starts off
+   the first screen — short grids pad out with blank space rather than
+   letting the first feed entry peek in under the grid. */
+body[data-section="archive"] .project-plane.lattice-wrap {
+    min-height: calc(100svh - var(--space-5));
+}
+
+/* Don't reveal the id code inside the icon square on hover — on the archive
+   grid and the landing lattice alike — since the details already surface in
+   the label tile beside it. */
+.lattice-wrap .idx {
+    display: none;
+}
+
+/* Floating "back to grid" control — top right, clear of the scrollbar.
+   Fades in once scrolled into the feed. */
+.archive-top {
+    position: fixed;
+    right: var(--space-5);
+    top: var(--space-5);
+    z-index: 60;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-primary);
+    background: var(--color-muted);
+    border: var(--border-hairline);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.archive-top.is-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.archive-top:hover {
+    background: var(--color-paper-tint);
+}
+
 /* ---- Work feed live caption (sidebar) ----
    A block in the sidebar that shows the active project's info.
    Sits below the nav links. Updates on scroll with a cross-fade. */
@@ -1312,13 +1387,11 @@ body[data-section="home"] .main-content {
     padding: 0;
 }
 
-body[data-section="work"] .main-content,
-body[data-feed="full"] .main-content {
+body[data-section="work"] .main-content {
     padding: 0;
 }
 
-body[data-section="work"] #index,
-body[data-feed="full"] #index {
+body[data-section="work"] #index {
     max-width: none;
 }
 
@@ -1786,6 +1859,13 @@ body[data-section="home"] #home-shortcuts {
     letter-spacing: 0.06em;
     color: var(--grid-accent);
     text-decoration: none;
+    /* now a <button> — strip the native chrome so it reads as the old link */
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .ovl-open:hover {
