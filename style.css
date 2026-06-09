@@ -1063,7 +1063,29 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 
 /* ---- Archive feed (the Work-style feed living below the archive grid/list) ----
    Matches the Work feed exactly: per-entry meta stays hidden and the active
-   project's info rides in the sidebar caption, driven on scroll. */
+   project's info rides in the sidebar caption, driven on scroll.
+
+   The feed fills the full content width like Work — drop #index's max-width
+   so the ribbon can bleed out, then keep the controls + grid/list centred in
+   the normal column, and pull the feed out over the .main-content padding. */
+body[data-section="archive"] #index {
+    max-width: none;
+}
+
+body[data-section="archive"] .section-header,
+body[data-section="archive"] .view-toggle,
+body[data-section="archive"] .archive-notice,
+body[data-section="archive"] .project-list,
+body[data-section="archive"] .project-plane {
+    max-width: var(--width-content);
+    margin-left: auto;
+    margin-right: auto;
+}
+
+body[data-section="archive"] .feed--work {
+    margin-left: calc(-1 * var(--space-4));
+    margin-right: calc(-1 * var(--space-4));
+}
 
 /* Floating "back to grid" control — top right, clear of the scrollbar.
    Fades in once scrolled into the feed. */
