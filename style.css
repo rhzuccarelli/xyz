@@ -1053,6 +1053,7 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     display: flex;
     align-items: center;
     min-height: 100svh;
+    position: relative;
 }
 
 .feed--work .feed-entry.is-active .feed-figure {
@@ -1126,12 +1127,12 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 
 /* ---- Work scroll hint ---- */
 .work-scroll-hint {
-    display: block;
-    text-align: right;
+    position: absolute;
+    bottom: var(--space-4);
+    right: var(--space-4);
     font-size: 10px;
     letter-spacing: 0.16em;
     color: var(--color-text-faint);
-    padding: 0 var(--space-4);
     opacity: 1;
     transition: opacity 0.4s ease;
     pointer-events: none;

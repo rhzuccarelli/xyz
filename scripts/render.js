@@ -1233,7 +1233,7 @@ function renderWorkSection(slug) {
             hint.setAttribute('aria-hidden', 'true');
             hint.textContent = '↓ scroll';
             const firstEntry = feedEl.querySelector('.feed-entry');
-            if (firstEntry) feedEl.insertBefore(hint, firstEntry.nextSibling);
+            if (firstEntry) firstEntry.appendChild(hint);
         }
 
         bindWorkScroll();
