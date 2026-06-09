@@ -924,21 +924,25 @@ function renderGridView(filter) {
 // Ordered slide list: description → media (cover omitted when hideCover is true).
 // Each media slide carries its item ({ src, alt, type }) so the ribbon can render
 // photos, videos, and PDFs the same way.
-function buildFeedSlides(p, { hideCover = false, hideDesc = false } = {}) {
+function buildFeedSlides(p, { hideCover = false, hideDesc = false, imagesOnly = false } = {}) {
     const media = [];
     if (!hideCover && p.cover) media.push({ src: p.cover, alt: p.title, type: 'image' });
     p.gallery.forEach(g => media.push({ src: g.src, alt: g.alt, type: g.type }));
 
+    // The work feed is a clean, uniform image ribbon — drop PDF document
+    // panels so every entry reads the same (videos autoplay like images).
+    const visible = imagesOnly ? media.filter(m => m.type !== 'pdf') : media;
+
     const slides = [];
-    if (media.length) slides.push({ type: 'media', item: media[0], lead: true });
+    if (visible.length) slides.push({ type: 'media', item: visible[0], lead: true });
     else slides.push({ type: 'glyph' });                        // line-art fallback
     if (!hideDesc && p.description) slides.push({ type: 'desc', text: p.description, id: p.id });
-    for (let i = 1; i < media.length; i++) slides.push({ type: 'media', item: media[i] });
+    for (let i = 1; i < visible.length; i++) slides.push({ type: 'media', item: visible[i] });
     return slides;
 }
 
-function buildFeedCarousel(p, { hideCover = false, hideDesc = false } = {}) {
-    const slides = buildFeedSlides(p, { hideCover, hideDesc });
+function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly = false } = {}) {
+    const slides = buildFeedSlides(p, { hideCover, hideDesc, imagesOnly });
     const fig = document.createElement('figure');
     fig.className = 'feed-figure';
 
@@ -1019,7 +1023,7 @@ function renderFeedView(list, opts = {}) {
         const entry = document.createElement('article');
         entry.className = 'feed-entry';
         entry.dataset.id = p.id;
-        entry.appendChild(buildFeedCarousel(p, { hideCover: !!opts.hideCover, hideDesc: !!opts.hideDesc }));
+        entry.appendChild(buildFeedCarousel(p, { hideCover: !!opts.hideCover, hideDesc: !!opts.hideDesc, imagesOnly: !!opts.workFeed }));
 
         const meta = document.createElement('div');
         meta.className = 'feed-meta';
