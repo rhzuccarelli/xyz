@@ -1124,9 +1124,28 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     text-wrap: pretty;
 }
 
+/* ---- Work scroll hint ---- */
+.work-scroll-hint {
+    display: block;
+    text-align: right;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--color-text-faint);
+    padding: 0 var(--space-4);
+    opacity: 1;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+    user-select: none;
+}
+
+.work-scroll-hint.is-hidden {
+    opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .wc-body,
-    .feed--work .feed-figure {
+    .feed--work .feed-figure,
+    .work-scroll-hint {
         transition: none;
     }
 }

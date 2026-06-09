@@ -1060,6 +1060,23 @@ function updateWorkActive() {
         workActiveId = id;
         paintWorkCaption(allProjects.find(p => p.id === id));
     }
+
+    // Update sidebar counter
+    const wcIndex = document.querySelector('.wc-index');
+    if (wcIndex) {
+        const entries = feedEl.querySelectorAll('.feed-entry');
+        const idx = Array.from(entries).indexOf(best);
+        if (idx >= 0 && entries.length > 1) {
+            wcIndex.textContent = `${idx + 1} / ${entries.length}`;
+        }
+    }
+
+    // Show/hide scroll hint based on whether the first entry is still active
+    const hint = feedEl.querySelector('.work-scroll-hint');
+    if (hint) {
+        const entries = feedEl.querySelectorAll('.feed-entry');
+        hint.classList.toggle('is-hidden', Array.from(entries).indexOf(best) > 0);
+    }
 }
 
 function paintWorkCaption(rawProject) {
@@ -1200,6 +1217,25 @@ function renderWorkSection(slug) {
     const cap = document.querySelector('.work-caption');
     if (projects.length) {
         if (cap) cap.classList.add('is-visible');
+
+        // Set sidebar counter immediately (before first scroll event)
+        const wcIndex = document.querySelector('.wc-index');
+        if (wcIndex) {
+            wcIndex.textContent = projects.length > 1
+                ? `1 / ${projects.length}`
+                : 'NOW VIEWING';
+        }
+
+        // Inject in-feed scroll hint after the first entry
+        if (projects.length > 1) {
+            const hint = document.createElement('p');
+            hint.className = 'work-scroll-hint';
+            hint.setAttribute('aria-hidden', 'true');
+            hint.textContent = '↓ scroll';
+            const firstEntry = feedEl.querySelector('.feed-entry');
+            if (firstEntry) feedEl.insertBefore(hint, firstEntry.nextSibling);
+        }
+
         bindWorkScroll();
         requestAnimationFrame(() => requestAnimationFrame(updateWorkActive));
         setTimeout(updateWorkActive, 150);
