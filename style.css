@@ -1027,9 +1027,12 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     opacity: 0.6;
 }
 
-/* Taller bands and tighter stacking — no meta to separate entries. */
+/* Taller bands and tighter stacking — no meta to separate entries.
+   Reset the base .feed negative side margins since .main-content has
+   no padding in work context (full-bleed is achieved by padding: 0). */
 .feed--work {
     gap: var(--space-4);
+    margin: 0;
 }
 
 .feed--work .feed-figure {
@@ -1248,6 +1251,14 @@ body[data-section="home"] .sidebar {
 
 body[data-section="home"] .main-content {
     padding: 0;
+}
+
+body[data-section="work"] .main-content {
+    padding: 0;
+}
+
+body[data-section="work"] #index {
+    max-width: none;
 }
 
 body[data-section="home"] #home {
