@@ -25,6 +25,8 @@ const viewToggle = indexSection.querySelector('.view-toggle');
 const archiveNotice = indexSection.querySelector('.archive-notice');
 const mainEl = document.querySelector('.main-content');
 
+const HOME_SEED = (Math.random() * 1e9) | 0;
+
 const waveObjects = [];
 let currentlyPlayingSrc = null;
 let allProjects = [];
@@ -349,6 +351,12 @@ function markActiveSidebarLink(hash, moduleFilter) {
 // project = an icon cell + a label cell directly below it, scattered across the
 // grid with deliberate empty squares. Clicking an icon opens a modal preview.
 
+const NAV_LINKS = [
+    { kind: 'link', word: 'Work',    tag: 'WK', href: '#/work' },
+    { kind: 'link', word: 'Shop',    tag: 'SH', href: '#/own' },
+    { kind: 'link', word: 'Archive', tag: 'AR', href: '#/archive' },
+];
+
 // module → grid category code + placeholder glyph type
 const MODULE_CAT = {
     music: 'MUS', furniture: 'FUR', engineering: 'ENG',
@@ -506,33 +514,46 @@ function homeGlyphSvg(type, seed, stroke = 2) {
         + `vector-effect="non-scaling-stroke">${build(rng)}</svg>`;
 }
 
-// Build an asymmetric lattice: each project = icon cell + label cell below it.
-function homeBuildLayout(cols, projects, seed, airiness) {
+// Build an asymmetric lattice: projects = 2-cell (icon+label), links = 1-cell.
+function homeBuildLayout(cols, items, seed, airiness) {
+    const rng = mul32(seed);
     const occ = new Set();
     const key = (r, c) => r + ',' + c;
     const free = (r, c) => c >= 0 && c < cols && !occ.has(key(r, c));
-    const rng = mul32(seed);
+
+    const order = items.slice();
+    for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+    }
+
     const placed = [];
     let cursor = Math.floor(rng() * Math.min(2, cols));
     let maxRow = 0;
-    for (const p of projects) {
+    for (const it of order) {
         cursor += Math.floor(rng() * (airiness + 1));
         let r = 0, c = 0, guard = 0;
-        while (guard++ < 4000) {
+        const needTwo = it.kind !== 'link';
+        while (guard++ < 5000) {
             r = Math.floor(cursor / cols); c = cursor % cols;
-            if (free(r, c) && free(r + 1, c)) break;
+            if (free(r, c) && (!needTwo || free(r + 1, c))) break;
             cursor++;
         }
-        occ.add(key(r, c)); occ.add(key(r + 1, c));
-        placed.push({ p, r, c });
-        maxRow = Math.max(maxRow, r + 1);
+        occ.add(key(r, c));
+        if (needTwo) occ.add(key(r + 1, c));
+        placed.push({ it, r, c });
+        maxRow = Math.max(maxRow, needTwo ? r + 1 : r);
         cursor = r * cols + c + 1;
     }
     const rows = maxRow + 1;
     const map = {};
-    for (const { p, r, c } of placed) {
-        map[key(r, c)] = { kind: 'icon', p };
-        map[key(r + 1, c)] = { kind: 'label', p };
+    for (const { it, r, c } of placed) {
+        if (it.kind === 'link') {
+            map[key(r, c)] = { kind: 'link', link: it };
+        } else {
+            map[key(r, c)] = { kind: 'icon', p: it };
+            map[key(r + 1, c)] = { kind: 'label', p: it };
+        }
     }
     return { rows, cols, map, placed };
 }
@@ -557,8 +578,25 @@ function homeColsForWidth() {
 }
 
 function buildHomeCell(data) {
+    if (!data) {
+        const cell = document.createElement('div');
+        cell.className = 'cell empty';
+        return cell;
+    }
+
+    if (data.kind === 'link') {
+        const cell = document.createElement('a');
+        cell.className = 'cell link';
+        cell.href = data.link.href;
+        cell.innerHTML =
+            `<div class="link-inner">` +
+            `<span class="link-tag">${escapeHtml(data.link.tag)}</span>` +
+            `<span class="link-word">${escapeHtml(data.link.word)}</span>` +
+            `</div><span class="link-arrow">↗</span>`;
+        return cell;
+    }
+
     const cell = document.createElement('div');
-    if (!data) { cell.className = 'cell empty'; return cell; }
     const p = data.p;
     cell.dataset.id = p.id;
     if (data.kind === 'icon') {
@@ -588,19 +626,26 @@ function renderLattice() {
     if (!grid) return;
     const cols = homeColsForWidth();
     homeCols = cols;
-    const seed = 1337 + cols + homeProjects.length;
+    const seed = HOME_SEED + cols;
     const airiness = latticeAiriness != null
         ? latticeAiriness
         : 1 + Math.round((12 - cols) / 4);
     homeLayout = homeBuildLayout(cols, homeProjects, seed, airiness);
-    homeOrder = [...homeLayout.placed].sort((a, b) => a.r - b.r || a.c - b.c).map(x => x.p);
+    homeOrder = [...homeLayout.placed]
+        .filter(x => x.it.kind !== 'link')
+        .sort((a, b) => a.r - b.r || a.c - b.c)
+        .map(x => x.it);
 
     grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
     grid.innerHTML = '';
     const frag = document.createDocumentFragment();
     for (let r = 0; r < homeLayout.rows; r++) {
         for (let c = 0; c < cols; c++) {
-            frag.appendChild(buildHomeCell(homeLayout.map[r + ',' + c] || null));
+            const data = homeLayout.map[r + ',' + c] || null;
+            const el = buildHomeCell(data);
+            el.style.gridColumn = String(c + 1);
+            el.style.gridRow    = String(r + 1);
+            frag.appendChild(el);
         }
     }
     grid.appendChild(frag);
@@ -674,13 +719,13 @@ function homeFocusBy(dir) {
         homeFocusId = homeOrder[(i - 1 + homeOrder.length) % homeOrder.length].id;
     } else {
         // up / down: move within the same column to the nearest project
-        const cellOf = (id) => homeLayout.placed.find(x => x.p.id === id);
+        const cellOf = (id) => homeLayout.placed.find(x => x.it && x.it.id === id);
         const cc = cellOf(cur);
         const cand = homeLayout.placed
-            .filter(x => x.c === cc.c && (dir === 'down' ? x.r > cc.r : x.r < cc.r))
+            .filter(x => x.it.kind !== 'link' && x.c === cc.c && (dir === 'down' ? x.r > cc.r : x.r < cc.r))
             .sort((a, b) => dir === 'down' ? a.r - b.r : b.r - a.r)[0];
         if (cand) {
-            homeFocusId = cand.p.id;
+            homeFocusId = cand.it.id;
         } else {
             homeFocusId = dir === 'down'
                 ? homeOrder[(i + 1) % homeOrder.length].id
@@ -740,9 +785,10 @@ function openHomeOverlay(project) {
 }
 
 function navHomeOverlay(delta) {
-    if (!homeProjects.length) return;
-    const i = homeProjects.findIndex(p => p.id === homeOpenId);
-    const n = homeProjects[(i + delta + homeProjects.length) % homeProjects.length];
+    const projects = homeProjects.filter(p => p.kind !== 'link');
+    if (!projects.length) return;
+    const i = projects.findIndex(p => p.id === homeOpenId);
+    const n = projects[(i + delta + projects.length) % projects.length];
     openHomeOverlay(n);
 }
 
@@ -1225,7 +1271,9 @@ function renderHomepage() {
     latticeAiriness = 1;
     const tagged = surfaceFilteredProjects('landing');
     const featured = tagged.length ? tagged : publishedProjects();
-    mountLattice(homeSection.querySelector('.grid'), featured.map(toGridProject));
+    const gridItems = featured.map(toGridProject);
+    NAV_LINKS.forEach(l => gridItems.push(l));
+    mountLattice(homeSection.querySelector('.grid'), gridItems);
 
     mainEl.scrollTo({ top: 0 });
 }
