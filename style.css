@@ -1087,6 +1087,13 @@ body[data-section="archive"] .feed--work {
     margin-right: calc(-1 * var(--space-4));
 }
 
+/* Grid view fills at least a screenful so the feed below always starts off
+   the first screen — short grids pad out with blank space rather than
+   letting the first feed entry peek in under the grid. */
+body[data-section="archive"] .project-plane.lattice-wrap {
+    min-height: calc(100svh - var(--space-5));
+}
+
 /* Floating "back to grid" control — top right, clear of the scrollbar.
    Fades in once scrolled into the feed. */
 .archive-top {

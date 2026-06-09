@@ -46,8 +46,8 @@ let homeKbHandler   = null;
 let homeResizeHandler = null;
 let currentFilter = 'all';
 let currentView = (() => {
-    try { return sessionStorage.getItem('xyz.view') || 'index'; }
-    catch { return 'index'; }
+    try { return sessionStorage.getItem('xyz.view') || 'grid'; }
+    catch { return 'grid'; }
 })();
 
 function persistView(v) {
@@ -1294,7 +1294,7 @@ function updateViewToggle(view, filter, visible) {
         const v = a.dataset.view;
         a.classList.toggle('is-active', v === view);
         const sub = filter && filter !== 'all' ? `/m/${filter}` : '';
-        a.href = v === 'grid' ? `#/archive/grid${sub}` : `#/archive${sub}`;
+        a.href = v === 'grid' ? `#/archive/grid${sub}` : `#/archive/list${sub}`;
     });
 }
 
@@ -1606,6 +1606,11 @@ function parseRoute(hash) {
     m = h.match(/^\/archive\/grid\/m\/([\w-]+)\/?$/);
     if (m) return { type: 'archive', view: 'grid', filter: m[1] };
     if (h === '/archive/grid' || h === '/archive/grid/') return { type: 'archive', view: 'grid', filter: 'all' };
+    // Explicit list (index) view — its own URL so the INDEX toggle isn't bounced
+    // back to grid by the "default to grid" redirect in applyRoute.
+    m = h.match(/^\/archive\/list\/m\/([\w-]+)\/?$/);
+    if (m) return { type: 'archive', view: 'index', filter: m[1] };
+    if (h === '/archive/list' || h === '/archive/list/') return { type: 'archive', view: 'index', filter: 'all' };
     m = h.match(/^\/archive\/m\/([\w-]+)\/?$/);
     if (m) return { type: 'archive', view: 'index', filter: m[1] };
 
