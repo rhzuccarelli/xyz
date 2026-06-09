@@ -1070,16 +1070,18 @@ function updateWorkActive() {
     if (wcIndex) {
         const entries = feedEl.querySelectorAll('.feed-entry');
         const idx = Array.from(entries).indexOf(best);
-        if (idx >= 0 && entries.length > 1) {
+        if (idx >= 0) {
             wcIndex.textContent = `${idx + 1} / ${entries.length}`;
         }
     }
 
-    // Show/hide scroll hint based on whether the first entry is still active
+    // Hide scroll hint once user has scrolled past the first entry;
+    // on single-entry feeds it stays visible permanently.
     const hint = feedEl.querySelector('.work-scroll-hint');
     if (hint) {
         const entries = feedEl.querySelectorAll('.feed-entry');
-        hint.classList.toggle('is-hidden', Array.from(entries).indexOf(best) > 0);
+        const entryIdx = Array.from(entries).indexOf(best);
+        hint.classList.toggle('is-hidden', entries.length > 1 && entryIdx > 0);
     }
 }
 
@@ -1232,21 +1234,15 @@ function renderWorkSection(slug) {
 
         // Set sidebar counter immediately (before first scroll event)
         const wcIndex = document.querySelector('.wc-index');
-        if (wcIndex) {
-            wcIndex.textContent = projects.length > 1
-                ? `1 / ${projects.length}`
-                : 'NOW VIEWING';
-        }
+        if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
 
-        // Inject in-feed scroll hint after the first entry
-        if (projects.length > 1) {
-            const hint = document.createElement('p');
-            hint.className = 'work-scroll-hint';
-            hint.setAttribute('aria-hidden', 'true');
-            hint.textContent = '↓ scroll';
-            const firstEntry = feedEl.querySelector('.feed-entry');
-            if (firstEntry) firstEntry.appendChild(hint);
-        }
+        // Inject in-feed scroll hint inside the first entry
+        const hint = document.createElement('p');
+        hint.className = 'work-scroll-hint';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = '↓ scroll';
+        const firstEntry = feedEl.querySelector('.feed-entry');
+        if (firstEntry) firstEntry.appendChild(hint);
 
         bindWorkScroll();
         requestAnimationFrame(() => requestAnimationFrame(updateWorkActive));
