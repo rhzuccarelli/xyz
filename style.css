@@ -1094,6 +1094,12 @@ body[data-section="archive"] .project-plane.lattice-wrap {
     min-height: calc(100svh - var(--space-5));
 }
 
+/* Don't reveal the id code inside the icon square on hover — the project
+   details already surface in the label tile beside it. */
+body[data-section="archive"] .lattice-wrap .idx {
+    display: none;
+}
+
 /* Floating "back to grid" control — top right, clear of the scrollbar.
    Fades in once scrolled into the feed. */
 .archive-top {
