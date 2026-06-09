@@ -866,6 +866,7 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;                  /* anchor for .pix-canvas overlay */
 }
 
 .feed-slide img,
@@ -1143,10 +1144,37 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     opacity: 0;
 }
 
+/* ---- Pixelated image reveal ---- */
+.pix-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+    z-index: 1;
+}
+
+.pix-canvas.is-done {
+    opacity: 0;
+}
+
+/* Videos: fade in from blank once the stream is ready */
+.feed-slide.is-video video {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.feed-slide.is-video.is-loaded video {
+    opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .wc-body,
     .feed--work .feed-figure,
-    .work-scroll-hint {
+    .work-scroll-hint,
+    .pix-canvas,
+    .feed-slide.is-video video {
         transition: none;
     }
 }

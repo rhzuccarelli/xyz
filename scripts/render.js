@@ -959,6 +959,24 @@ function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly 
         slide.className = cls;
         if (s.type === 'media') {
             slide.innerHTML = mediaItemHTML(s.item);
+            if (s.item.type === 'image') {
+                const canvas = document.createElement('canvas');
+                canvas.className = 'pix-canvas';
+                const img = slide.querySelector('img');
+                if (img) {
+                    slide.appendChild(canvas);
+                    if (img.complete && img.naturalWidth) {
+                        pixelReveal(img, canvas);
+                    } else {
+                        img.addEventListener('load', () => pixelReveal(img, canvas), { once: true });
+                    }
+                }
+            } else if (s.item.type === 'video') {
+                const video = slide.querySelector('video');
+                if (video) {
+                    video.addEventListener('canplay', () => slide.classList.add('is-loaded'), { once: true });
+                }
+            }
         } else if (s.type === 'glyph') {
             slide.innerHTML = homeGlyphSvg(MODULE_GLYPH[p.module] || 'wave', p.id, 1.4);
         } else {
@@ -1132,6 +1150,31 @@ function unbindWorkScroll() {
     workActiveId = null;
     const cap = document.querySelector('.work-caption');
     if (cap) cap.classList.remove('is-visible');
+}
+
+/* ---- Pixelated image reveal ----
+   Draws a coarse (24-column) version of the image onto the canvas overlay
+   so the image appears instantly as a pixel mosaic, then fades away to
+   reveal the full-quality image beneath. */
+function pixelReveal(imgEl, canvasEl) {
+    const W = canvasEl.offsetWidth  || imgEl.offsetWidth;
+    const H = canvasEl.offsetHeight || imgEl.offsetHeight;
+    if (!W || !H) { canvasEl.classList.add('is-done'); return; }
+
+    const COLS = 24;
+    const ROWS = Math.max(1, Math.round(COLS * H / W));
+
+    const tmp = document.createElement('canvas');
+    tmp.width = COLS; tmp.height = ROWS;
+    tmp.getContext('2d').drawImage(imgEl, 0, 0, COLS, ROWS);
+
+    canvasEl.width  = W;
+    canvasEl.height = H;
+    const ctx = canvasEl.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, W, H);
+
+    requestAnimationFrame(() => canvasEl.classList.add('is-done'));
 }
 
 function setSectionHeader(header) {
