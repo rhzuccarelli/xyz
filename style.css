@@ -496,8 +496,13 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 
 .project-list {
     display: grid;
-    grid-template-columns: 1fr 280px;
+    grid-template-columns: 1fr;
     gap: var(--space-6);
+}
+
+/* The hover preview pane is removed — the list is just the rows. */
+.preview-pane {
+    display: none;
 }
 
 .project-rows {
