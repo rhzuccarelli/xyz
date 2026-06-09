@@ -800,6 +800,7 @@ function cleanupHome() {
 
 function hideAllStages() {
     cleanupHome();
+    unbindWorkScroll();
     homeSection.hidden = true;
     landingSection.hidden = true;
     indexSection.hidden = true;
@@ -923,21 +924,21 @@ function renderGridView(filter) {
 // Ordered slide list: description → media (cover omitted when hideCover is true).
 // Each media slide carries its item ({ src, alt, type }) so the ribbon can render
 // photos, videos, and PDFs the same way.
-function buildFeedSlides(p, { hideCover = false } = {}) {
+function buildFeedSlides(p, { hideCover = false, hideDesc = false } = {}) {
     const media = [];
     if (!hideCover && p.cover) media.push({ src: p.cover, alt: p.title, type: 'image' });
     p.gallery.forEach(g => media.push({ src: g.src, alt: g.alt, type: g.type }));
 
     const slides = [];
-    if (media.length) slides.push({ type: 'media', item: media[0] });
+    if (media.length) slides.push({ type: 'media', item: media[0], lead: true });
     else slides.push({ type: 'glyph' });                        // line-art fallback
-    if (p.description) slides.push({ type: 'desc', text: p.description, id: p.id });
+    if (!hideDesc && p.description) slides.push({ type: 'desc', text: p.description, id: p.id });
     for (let i = 1; i < media.length; i++) slides.push({ type: 'media', item: media[i] });
     return slides;
 }
 
-function buildFeedCarousel(p, { hideCover = false } = {}) {
-    const slides = buildFeedSlides(p, { hideCover });
+function buildFeedCarousel(p, { hideCover = false, hideDesc = false } = {}) {
+    const slides = buildFeedSlides(p, { hideCover, hideDesc });
     const fig = document.createElement('figure');
     fig.className = 'feed-figure';
 
@@ -950,6 +951,7 @@ function buildFeedCarousel(p, { hideCover = false } = {}) {
         else if (s.type === 'glyph') cls += ' is-glyph';
         else if (s.item.type === 'video') cls += ' is-video';
         else if (s.item.type === 'pdf') cls += ' is-pdf';
+        if (s.lead) cls += ' is-lead';
         slide.className = cls;
         if (s.type === 'media') {
             slide.innerHTML = mediaItemHTML(s.item);
@@ -995,6 +997,7 @@ function buildFeedCarousel(p, { hideCover = false } = {}) {
 // Render the whole feed column for a list of (raw) project records.
 function renderFeedView(list, opts = {}) {
     feedEl.innerHTML = '';
+    feedEl.classList.toggle('feed--work', !!opts.workFeed);
     projectList.hidden = true;
     projectSection.hidden = true;
     feedEl.hidden = false;
@@ -1016,7 +1019,7 @@ function renderFeedView(list, opts = {}) {
         const entry = document.createElement('article');
         entry.className = 'feed-entry';
         entry.dataset.id = p.id;
-        entry.appendChild(buildFeedCarousel(p, { hideCover: !!opts.hideCover }));
+        entry.appendChild(buildFeedCarousel(p, { hideCover: !!opts.hideCover, hideDesc: !!opts.hideDesc }));
 
         const meta = document.createElement('div');
         meta.className = 'feed-meta';
@@ -1031,6 +1034,73 @@ function renderFeedView(list, opts = {}) {
         frag.appendChild(entry);
     });
     feedEl.appendChild(frag);
+}
+
+/* ---- Work feed: active-entry tracking ----
+   On scroll, the entry whose centre is nearest the viewport centre
+   drives the sidebar caption with a quiet cross-fade. */
+let workActiveId = null;
+let workRafPending = false;
+let workScrollBound = false;
+
+function updateWorkActive() {
+    workRafPending = false;
+    const mid = mainEl.scrollTop + mainEl.clientHeight / 2;
+    let best = null, bestDist = Infinity;
+    feedEl.querySelectorAll('.feed-entry').forEach(el => {
+        const c = el.offsetTop + el.offsetHeight / 2;
+        const d = Math.abs(c - mid);
+        if (d < bestDist) { bestDist = d; best = el; }
+    });
+    if (!best) return;
+    feedEl.querySelectorAll('.feed-entry.is-active').forEach(e => e.classList.remove('is-active'));
+    best.classList.add('is-active');
+    const id = best.dataset.id;
+    if (id !== workActiveId) {
+        workActiveId = id;
+        paintWorkCaption(allProjects.find(p => p.id === id));
+    }
+}
+
+function paintWorkCaption(rawProject) {
+    if (!rawProject) return;
+    const p = normalizeProject(rawProject);
+    const body = document.querySelector('.wc-body');
+    if (!body) return;
+    const cat = MODULE_CAT[p.module] || (p.module || '').slice(0, 3).toUpperCase() || '—';
+    const year = rawProject.date ? String(rawProject.date).slice(0, 4) : '—';
+    const html = `
+        <span class="wc-id">${escapeHtml(p.id)}</span>
+        <span class="wc-title">${escapeHtml(p.title)}</span>
+        <p class="wc-meta">${escapeHtml(cat)} · ${escapeHtml(year)}</p>
+        <p class="wc-desc">${escapeHtml(rawProject.description || '')}</p>`;
+    body.classList.add('is-swapping');
+    setTimeout(() => {
+        body.innerHTML = html;
+        requestAnimationFrame(() => body.classList.remove('is-swapping'));
+    }, 160);
+}
+
+function onWorkScroll() {
+    if (!workRafPending) {
+        workRafPending = true;
+        requestAnimationFrame(updateWorkActive);
+    }
+}
+
+function bindWorkScroll() {
+    if (workScrollBound) return;
+    mainEl.addEventListener('scroll', onWorkScroll, { passive: true });
+    workScrollBound = true;
+}
+
+function unbindWorkScroll() {
+    if (!workScrollBound) return;
+    mainEl.removeEventListener('scroll', onWorkScroll);
+    workScrollBound = false;
+    workActiveId = null;
+    const cap = document.querySelector('.work-caption');
+    if (cap) cap.classList.remove('is-visible');
 }
 
 function setSectionHeader(header) {
@@ -1109,7 +1179,9 @@ function renderWorkSection(slug) {
     }
     updateViewToggle('index', null, false);
     renderFeedView(projects, {
+        workFeed: true,
         hideCover: true,
+        hideDesc: true,
         emptyText: slug === 'all'
             ? 'No work entries yet.'
             : 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
@@ -1123,6 +1195,17 @@ function renderWorkSection(slug) {
     }
 
     mainEl.scrollTo({ top: 0 });
+
+    // Show the sidebar live-caption and track the active entry on scroll.
+    const cap = document.querySelector('.work-caption');
+    if (projects.length) {
+        if (cap) cap.classList.add('is-visible');
+        bindWorkScroll();
+        requestAnimationFrame(() => requestAnimationFrame(updateWorkActive));
+        setTimeout(updateWorkActive, 150);
+    } else if (cap) {
+        cap.classList.remove('is-visible');
+    }
 }
 
 function setArchiveNotice(filter) {

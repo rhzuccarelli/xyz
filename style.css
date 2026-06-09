@@ -12,6 +12,8 @@
     --color-hover: rgba(0, 0, 0, 0.04);
     --color-paper-tint: #ecebe5;
 
+    --lead-ratio: 4 / 3;
+
     --font-display: "Hanken Grotesk", system-ui, sans-serif;
 
     --border-hairline: 0.5px solid var(--color-secondary);
@@ -989,6 +991,130 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     line-height: 1.15;
     letter-spacing: 0.01em;
     text-wrap: balance;
+}
+
+/* ============================================================
+   Work feed — Clean Immersive (Option ③)
+   Images-only ribbon with a uniform 4:3 leading frame and taller bands.
+   The naming lives only in the sidebar live-caption, so .feed-meta is
+   hidden and the entries sit closer together. The active entry (nearest
+   the viewport centre) gets a quiet border highlight; JS keeps the
+   sidebar caption in sync as the visitor scrolls.
+   ============================================================ */
+
+/* Uniform leading frame: the first slide of each entry. */
+.feed-slide.is-lead {
+    flex: 0 0 auto;
+    height: 100%;
+    aspect-ratio: var(--lead-ratio);
+    position: relative;
+    background: var(--color-paper-tint);
+}
+
+.feed-slide.is-lead img,
+.feed-slide.is-lead video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.feed-slide.is-lead::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 1px;
+    background: var(--color-muted);
+    opacity: 0.6;
+}
+
+/* Taller bands and tighter stacking — no meta to separate entries. */
+.feed--work {
+    gap: var(--space-4);
+}
+
+.feed--work .feed-figure {
+    height: clamp(440px, 74vh, 860px);
+    transition: border-color 0.28s ease;
+}
+
+.feed--work .feed-meta {
+    display: none;
+}
+
+.feed--work .feed-entry.is-active .feed-figure {
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-secondary));
+}
+
+/* ---- Work feed live caption (sidebar) ----
+   A block in the sidebar that shows the active project's info.
+   Sits below the nav links. Updates on scroll with a cross-fade. */
+.work-caption {
+    display: none;              /* hidden by default; shown by JS */
+    text-align: right;
+    border-top: var(--border-hairline);
+    padding-top: var(--space-4);
+    margin-top: var(--space-4);
+}
+
+.work-caption.is-visible {
+    display: block;
+}
+
+.wc-index {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--color-text-faint);
+    margin-bottom: var(--space-2);
+}
+
+.wc-body {
+    transition: opacity 0.28s ease;
+}
+
+.wc-body.is-swapping {
+    opacity: 0;
+}
+
+.wc-id {
+    display: block;
+    font-size: var(--size-sm);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-accent);
+}
+
+.wc-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.35em;
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin: var(--space-2) 0 var(--space-3);
+    color: var(--color-primary);
+    text-wrap: balance;
+}
+
+.wc-meta {
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-text-mute);
+    margin-bottom: var(--space-3);
+}
+
+.wc-desc {
+    font-size: var(--size-xs);
+    line-height: 1.6;
+    color: var(--color-text-mute);
+    white-space: pre-line;
+    text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wc-body,
+    .feed--work .feed-figure {
+        transition: none;
+    }
 }
 
 /* ============================================================
