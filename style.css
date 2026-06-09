@@ -1061,6 +1061,49 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-secondary));
 }
 
+/* ---- Archive feed (the Work-style feed living below the archive grid/list) ----
+   The Work page hides per-entry meta in favour of the sidebar caption; the
+   archive has no such caption, so stack the figure with a visible title. */
+body[data-section="archive"] .feed--work .feed-entry {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-3);
+}
+
+body[data-section="archive"] .feed--work .feed-meta {
+    display: block;
+    text-align: center;
+}
+
+/* Floating "back to grid" control — fades in once scrolled into the feed. */
+.archive-top {
+    position: fixed;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    z-index: 60;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-primary);
+    background: var(--color-muted);
+    border: var(--border-hairline);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.archive-top.is-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.archive-top:hover {
+    background: var(--color-paper-tint);
+}
+
 /* ---- Work feed live caption (sidebar) ----
    A block in the sidebar that shows the active project's info.
    Sits below the nav links. Updates on scroll with a cross-fade. */
@@ -1312,13 +1355,11 @@ body[data-section="home"] .main-content {
     padding: 0;
 }
 
-body[data-section="work"] .main-content,
-body[data-feed="full"] .main-content {
+body[data-section="work"] .main-content {
     padding: 0;
 }
 
-body[data-section="work"] #index,
-body[data-feed="full"] #index {
+body[data-section="work"] #index {
     max-width: none;
 }
 
@@ -1786,6 +1827,13 @@ body[data-section="home"] #home-shortcuts {
     letter-spacing: 0.06em;
     color: var(--grid-accent);
     text-decoration: none;
+    /* now a <button> — strip the native chrome so it reads as the old link */
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .ovl-open:hover {

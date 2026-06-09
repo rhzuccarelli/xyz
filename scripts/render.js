@@ -608,10 +608,7 @@ function buildHomeCell(data) {
             + `<span class="idx">${escapeHtml(p.id)}</span></div>`;
         cell.addEventListener('mouseenter', () => setHomeHot(p.id));
         cell.addEventListener('mouseleave', () => setHomeHot(null));
-        cell.addEventListener('click', () => {
-            if (latticeMode === 'archive') location.hash = `#/archive/feed/p/${encodeURIComponent(p.id)}`;
-            else openHomeOverlay(p);
-        });
+        cell.addEventListener('click', () => openHomeOverlay(p));
     } else {
         cell.className = 'cell label';
         cell.innerHTML = `<div class="label-inner">`
@@ -759,7 +756,7 @@ function buildOverlayHTML(p) {
                         <button type="button" data-nav="close">esc</button>
                         <button type="button" data-nav="1">next →</button>
                     </div>
-                    <a class="ovl-open" href="#/p/${encodeURIComponent(p.id)}">open full entry →</a>
+                    <button type="button" class="ovl-open" data-open-full>open full entry →</button>
                 </div>
             </div>
         </div>`;
@@ -784,6 +781,8 @@ function openHomeOverlay(project) {
             else navHomeOverlay(parseInt(v, 10));
         });
     });
+    const openBtn = shell.querySelector('[data-open-full]');
+    if (openBtn) openBtn.addEventListener('click', () => openFullEntry(project.id));
     applyHomeHot();
 }
 
@@ -800,6 +799,32 @@ function closeHomeOverlay() {
     homeOpenId = null;
     if (shell) { shell.hidden = true; shell.innerHTML = ''; }
     document.body.style.overflow = '';
+}
+
+// Set when "open full entry" is hit from a page that has no feed mounted (the
+// homepage); renderArchive consumes it once the archive feed has rendered.
+let pendingFeedScroll = null;
+
+// Smooth-scroll the on-page archive feed to a project's entry. Returns false
+// when the feed isn't mounted (e.g. opened from the homepage).
+function scrollToFeedEntry(id, smooth = true) {
+    if (!id || feedEl.hidden) return false;
+    const sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    const el = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
+    if (!el) return false;
+    mainEl.scrollTo({ top: el.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+    return true;
+}
+
+// The popup's "open full entry" action: close the popup and move down to the
+// project in the feed below. If the feed isn't on the page (homepage), hop to
+// the archive and let renderArchive land on it.
+function openFullEntry(id) {
+    closeHomeOverlay();
+    if (!scrollToFeedEntry(id)) {
+        pendingFeedScroll = id;
+        location.hash = '#/archive';
+    }
 }
 
 function makeHomeKeyHandler() {
@@ -823,10 +848,7 @@ function makeHomeKeyHandler() {
             );
         } else if (e.key === 'Enter' && homeFocusId) {
             const p = homeProjects.find(x => x.id === homeFocusId);
-            if (p) {
-                if (latticeMode === 'archive') location.hash = `#/archive/feed/p/${encodeURIComponent(p.id)}`;
-                else openHomeOverlay(p);
-            }
+            if (p) openHomeOverlay(p);
         } else if (e.key === 'Escape') {
             homeFocusId = null;
             homeHoverId = null;
@@ -853,7 +875,9 @@ function cleanupHome() {
 function hideAllStages() {
     cleanupHome();
     unbindWorkScroll();
-    delete document.body.dataset.feed;          // clear archive-feed full-bleed flag
+    unbindArchiveScroll();
+    const topBtn = document.querySelector('.archive-top');
+    if (topBtn) { topBtn.hidden = true; topBtn.classList.remove('is-visible'); }
     homeSection.hidden = true;
     landingSection.hidden = true;
     indexSection.hidden = true;
@@ -867,9 +891,15 @@ function buildRow(rawProject, num, opts = {}) {
     const project = normalizeProject(rawProject);
     const row = document.createElement('a');
     row.className = 'project-row';
-    row.href = opts.isShop
-        ? `#/p/${project.id}`
-        : `#/archive/feed/p/${encodeURIComponent(project.id)}`;
+    if (opts.isShop) {
+        row.href = `#/p/${project.id}`;
+    } else {
+        // Archive rows open the preview popup (whose "open full entry" scrolls
+        // down to the feed); the href is a progressive-enhancement fallback.
+        const gridProject = toGridProject(rawProject);
+        row.href = `#/archive/p/${encodeURIComponent(project.id)}`;
+        row.addEventListener('click', (e) => { e.preventDefault(); openHomeOverlay(gridProject); });
+    }
     row.dataset.id = project.id;
     if (project.cover) row.dataset.cover = project.cover;
     const previewImg = project.gallery.find(g => g.type === 'image');  // thumbnails stay image-only
@@ -1075,8 +1105,12 @@ function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly 
 function renderFeedView(list, opts = {}) {
     feedEl.innerHTML = '';
     feedEl.classList.toggle('feed--work', !!opts.workFeed);
-    projectList.hidden = true;
-    projectSection.hidden = true;
+    // When appending (archive: feed sits below the grid/list), leave the
+    // index/grid visible; otherwise the feed owns the stage on its own.
+    if (!opts.append) {
+        projectList.hidden = true;
+        projectSection.hidden = true;
+    }
     feedEl.hidden = false;
     shopGridEl.hidden = true;
 
@@ -1352,65 +1386,6 @@ function renderWorkSection(slug) {
     }
 }
 
-// Archive feed: the whole archive shown as a single Work-styled vertical feed.
-// Reached by clicking a project in the archive grid or list; the optional
-// targetId scrolls the feed straight to that entry.
-function renderArchiveFeed(targetId) {
-    stopAllAudio();
-    hideAllStages();
-    indexSection.hidden = false;
-    setActiveSection('archive');
-    setSidebarMode('archive', null);
-    setSectionHeader(null);
-    setArchiveNotice('all');
-    document.body.dataset.feed = 'full';        // opt into full-bleed layout
-
-    const projects = filteredProjects('all');
-    updateViewToggle('index', null, false);
-    renderFeedView(projects, {
-        workFeed: true,
-        hideCover: true,
-        hideDesc: true,
-        emptyText: 'No archive entries yet.',
-    });
-
-    const cap = document.querySelector('.work-caption');
-    if (projects.length) {
-        if (cap) cap.classList.add('is-visible');
-
-        const wcIndex = document.querySelector('.wc-index');
-        if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
-
-        const hint = document.createElement('p');
-        hint.className = 'work-scroll-hint';
-        hint.setAttribute('aria-hidden', 'true');
-        hint.textContent = '↓ scroll';
-        const firstEntry = feedEl.querySelector('.feed-entry');
-        if (firstEntry) firstEntry.appendChild(hint);
-
-        bindWorkScroll();
-
-        // Jump to the clicked entry once layout has settled. updateWorkActive
-        // reads el.offsetTop against mainEl.scrollTop, so scrolling mainEl to
-        // the entry's offsetTop lands it at the top of the viewport.
-        const scrollToTarget = () => {
-            let top = 0;
-            if (targetId) {
-                const sel = (window.CSS && CSS.escape) ? CSS.escape(targetId) : targetId;
-                const el = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
-                if (el) top = el.offsetTop;
-            }
-            mainEl.scrollTo({ top, behavior: 'auto' });
-            updateWorkActive();
-        };
-        requestAnimationFrame(() => requestAnimationFrame(scrollToTarget));
-        setTimeout(scrollToTarget, 150);        // re-run after carousel/images settle
-    } else {
-        mainEl.scrollTo({ top: 0 });
-        if (cap) cap.classList.remove('is-visible');
-    }
-}
-
 function setArchiveNotice(filter) {
     if (!archiveNotice) return;
     const parts = [];
@@ -1430,7 +1405,33 @@ function setArchiveNotice(filter) {
     }
 }
 
-function renderArchive(filter, view) {
+// --- Archive "back to grid" button: a floating control that returns the page
+// to the top (the grid/list) once the visitor has scrolled into the feed. ---
+let archiveScrollBound = false;
+
+function onArchiveScroll() {
+    const btn = document.querySelector('.archive-top');
+    if (btn) btn.classList.toggle('is-visible', mainEl.scrollTop > window.innerHeight * 0.5);
+}
+function bindArchiveScroll() {
+    if (archiveScrollBound) return;
+    mainEl.addEventListener('scroll', onArchiveScroll, { passive: true });
+    archiveScrollBound = true;
+}
+function unbindArchiveScroll() {
+    if (!archiveScrollBound) return;
+    mainEl.removeEventListener('scroll', onArchiveScroll);
+    archiveScrollBound = false;
+}
+function setupArchiveTopButton() {
+    const btn = document.querySelector('.archive-top');
+    if (!btn) return;
+    btn.hidden = false;
+    btn.classList.remove('is-visible');
+    btn.onclick = () => mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderArchive(filter, view, scrollTo) {
     stopAllAudio();
     hideAllStages();
     indexSection.hidden = false;
@@ -1442,8 +1443,33 @@ function renderArchive(filter, view) {
     if (view === 'grid') renderGridView(filter);
     else renderListView({ filter });
 
+    // The full feed of every project lives on the same page, below the
+    // index/grid — same ribbon style as Work. Clicking a project opens the
+    // preview popup, whose "open full entry" scrolls down to its entry here.
+    renderFeedView(filteredProjects(filter), {
+        workFeed: true, hideCover: true, hideDesc: true, append: true,
+        emptyText: 'No entries yet.',
+    });
+
+    // Grid view mounts the lattice (which seeds homeProjects for the popup's
+    // prev/next); the list view doesn't, so seed it here so they work too.
+    if (view !== 'grid') homeProjects = filteredProjects(filter).map(toGridProject);
+
     updateViewToggle(view, filter, true);
-    mainEl.scrollTo({ top: 0 });
+    setupArchiveTopButton();
+    bindArchiveScroll();
+
+    // Land on a specific project (deep-link / "open full entry" from the
+    // homepage) once layout has settled, else start at the top (grid/list).
+    const target = scrollTo || pendingFeedScroll;
+    pendingFeedScroll = null;
+    if (target) {
+        const jump = () => scrollToFeedEntry(target, false);
+        requestAnimationFrame(() => requestAnimationFrame(jump));
+        setTimeout(jump, 160);
+    } else {
+        mainEl.scrollTo({ top: 0 });
+    }
 }
 
 // The shop's product picture: the cover, else the first gallery photo. Unlike
@@ -1528,128 +1554,6 @@ function renderShop() {
     mainEl.scrollTo({ top: 0 });
 }
 
-let activeCarousel = null;
-
-function renderDetail(id) {
-    const rawProject = allProjects.find(p => p.id === id);
-    if (!rawProject) { location.hash = '#/'; return; }
-    const status = rawProject.status || 'published';
-    if (status === 'draft' || status === 'locked') { location.hash = '#/'; return; }
-
-    stopAllAudio();
-    waveObjects.length = 0;
-    activeCarousel = null;
-    detailSection.innerHTML = '';
-
-    const project = normalizeProject(rawProject);
-    let peers = filteredProjects(currentFilter);
-    let idx = peers.findIndex(p => p.id === id);
-    if (idx === -1) {
-        peers = filteredProjects('all');
-        idx = peers.findIndex(p => p.id === id);
-    }
-    const prev = idx > 0 ? peers[idx - 1] : null;
-    const next = idx >= 0 && idx < peers.length - 1 ? peers[idx + 1] : null;
-
-    const crumbs = document.createElement('nav');
-    crumbs.className = 'detail-crumbs';
-    crumbs.setAttribute('aria-label', 'breadcrumb');
-    const archiveHref = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
-    const moduleCrumb = project.module
-        ? `<a href="#/archive/m/${escapeHtml(project.module)}">${escapeHtml(project.module)}</a> / `
-        : '';
-    crumbs.innerHTML = `<a href="${archiveHref}">archive</a> / ${moduleCrumb}<span class="detail-crumbs-id">${escapeHtml(project.id)}</span>`;
-    detailSection.appendChild(crumbs);
-
-    const mediaWrap = document.createElement('div');
-    mediaWrap.className = 'detail-media';
-
-    if (project.isAudio) {
-        const wi = project.waveIndex ?? 0;
-        const waveFn = waveForms[wi % waveForms.length];
-        const waveObj = createCanvasWave(waveFn);
-        waveObjects.push(waveObj);
-        waveObj.canvas.classList.add('detail-wave');
-        mediaWrap.appendChild(waveObj.canvas);
-        waveObj.canvas.addEventListener('click', () => toggleAudio(project, waveObj));
-        const hint = document.createElement('p');
-        hint.className = 'detail-hint';
-        hint.textContent = 'Click the waveform to play / pause.';
-        mediaWrap.appendChild(hint);
-    } else if (project.gallery.length) {
-        // Holder is re-rendered per slide so the carousel can swap between an
-        // image, a video, and a PDF (not just change an <img> src).
-        const holder = document.createElement('div');
-        holder.className = 'detail-media-holder';
-        const renderItem = (item) => { holder.innerHTML = mediaItemHTML(item, { eager: true }); };
-        renderItem(project.gallery[0]);
-        mediaWrap.appendChild(holder);
-
-        if (project.gallery.length > 1) {
-            const nav = document.createElement('div');
-            nav.className = 'detail-carousel-nav';
-            const left = document.createElement('button');
-            left.className = 'carousel-arrow';
-            left.setAttribute('aria-label', 'previous image');
-            left.textContent = '←';
-            const counter = document.createElement('span');
-            counter.className = 'detail-carousel-counter';
-            const right = document.createElement('button');
-            right.className = 'carousel-arrow';
-            right.setAttribute('aria-label', 'next image');
-            right.textContent = '→';
-            nav.append(left, counter, right);
-            mediaWrap.appendChild(nav);
-
-            const state = { i: 0 };
-            const update = () => {
-                renderItem(project.gallery[state.i]);
-                counter.textContent = `${state.i + 1} / ${project.gallery.length}`;
-            };
-            const move = (delta) => {
-                state.i = (state.i + delta + project.gallery.length) % project.gallery.length;
-                update();
-            };
-            left.addEventListener('click', () => move(-1));
-            right.addEventListener('click', () => move(1));
-            update();
-            activeCarousel = { move };
-
-            let touchStartX = null;
-            mediaWrap.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
-            mediaWrap.addEventListener('touchend', (e) => {
-                if (touchStartX == null) return;
-                const dx = e.changedTouches[0].clientX - touchStartX;
-                touchStartX = null;
-                if (Math.abs(dx) < 40) return;
-                move(dx < 0 ? 1 : -1);
-            }, { passive: true });
-        }
-    } else if (project.cover) {
-        const img = document.createElement('img');
-        img.src = project.cover;
-        img.alt = project.title;
-        img.className = 'detail-image';
-        mediaWrap.appendChild(img);
-    }
-
-    detailSection.appendChild(mediaWrap);
-
-    const navEl = document.createElement('nav');
-    navEl.className = 'detail-nav';
-    navEl.innerHTML = `
-        <span class="detail-nav-prev">${prev ? `<a href="#/p/${prev.id}">← ${escapeHtml(prev.id)} ${escapeHtml(prev.title)}</a>` : ''}</span>
-        <span class="detail-nav-next">${next ? `<a href="#/p/${next.id}">${escapeHtml(next.id)} ${escapeHtml(next.title)} →</a>` : ''}</span>
-    `;
-    detailSection.appendChild(navEl);
-
-    hideAllStages();
-    detailSection.hidden = false;
-    setActiveSection('detail');
-    mainEl.scrollTo({ top: 0 });
-    setSidebarMode('detail', project);
-}
-
 function renderUnlock() {
     stopAllAudio();
     hideAllStages();
@@ -1690,11 +1594,12 @@ function parseRoute(hash) {
     m = h.match(/^\/archive\/m\/([\w-]+)\/?$/);
     if (m) return { type: 'archive', view: 'index', filter: m[1] };
 
-    // Archive feed: a Work-styled vertical feed of all projects, optionally
-    // scrolled to a specific entry (specific /p/ pattern first).
-    m = h.match(/^\/archive\/feed\/p\/(.+?)\/?$/);
-    if (m) return { type: 'archive-feed', id: decodeURIComponent(m[1]) };
-    if (h === '/archive/feed' || h === '/archive/feed/') return { type: 'archive-feed', id: null };
+    // Deep-scroll to a project within the archive feed. Both #/archive/p/{id}
+    // and last iteration's #/archive/feed/p/{id} land here; the feed now lives
+    // on the archive page itself, so this just renders archive and scrolls.
+    m = h.match(/^\/archive\/(?:feed\/)?p\/(.+?)\/?$/);
+    if (m) return { type: 'archive', view: (currentView === 'grid' ? 'grid' : 'index'), filter: 'all', scrollTo: decodeURIComponent(m[1]) };
+    if (h === '/archive/feed' || h === '/archive/feed/') return { type: 'redirect', to: '#/archive' };
 
     // Legacy redirects: old archive URLs without the /archive prefix
     m = h.match(/^\/grid\/m\/([\w-]+)$/);
@@ -1703,8 +1608,10 @@ function parseRoute(hash) {
     m = h.match(/^\/m\/([\w-]+)$/);
     if (m) return { type: 'redirect', to: `#/archive/m/${m[1]}` };
 
+    // The dedicated detail page was dropped — old #/p/{id} links now land on
+    // the project within the archive feed.
     m = h.match(/^\/p\/(.+)$/);
-    if (m) return { type: 'detail', id: decodeURIComponent(m[1]) };
+    if (m) return { type: 'redirect', to: `#/archive/p/${m[1]}` };
 
     // Unknown route → homepage
     return { type: 'home' };
@@ -1724,8 +1631,8 @@ function applyRoute() {
         location.replace(location.pathname + location.search + `#/archive/grid${mod}`);
         return;
     }
-    // Clear the archive filter whenever we leave archive/detail context
-    if (route.type !== 'archive' && route.type !== 'detail' && route.type !== 'archive-feed') {
+    // Clear the archive filter whenever we leave the archive context
+    if (route.type !== 'archive') {
         currentFilter = 'all';
     }
     if (route.type === 'home') {
@@ -1735,42 +1642,16 @@ function applyRoute() {
     } else if (route.type === 'archive') {
         currentFilter = route.filter;
         persistView(route.view);
-        renderArchive(route.filter, route.view);
-    } else if (route.type === 'archive-feed') {
-        renderArchiveFeed(route.id);
+        renderArchive(route.filter, route.view, route.scrollTo);
     } else if (route.type === 'unlock') {
         renderUnlock();
     } else if (route.type === 'shop') {
         renderShop();
-    } else if (route.type === 'detail') {
-        renderDetail(route.id);
     }
     markActiveSidebarLink(location.hash || '#/', currentFilter);
 }
 
 window.addEventListener('hashchange', applyRoute);
-
-window.addEventListener('keydown', (e) => {
-    const route = parseRoute(location.hash);
-    if (route.type !== 'detail') return;
-    if (e.key === 'Escape') {
-        location.hash = `#/archive${currentFilter === 'all' ? '' : `/m/${currentFilter}`}`;
-        return;
-    }
-    if (e.key === 'ArrowLeft') {
-        if (activeCarousel) activeCarousel.move(-1);
-        else {
-            const link = detailSection.querySelector('.detail-nav-prev a');
-            if (link) location.hash = link.getAttribute('href');
-        }
-    } else if (e.key === 'ArrowRight') {
-        if (activeCarousel) activeCarousel.move(1);
-        else {
-            const link = detailSection.querySelector('.detail-nav-next a');
-            if (link) location.hash = link.getAttribute('href');
-        }
-    }
-});
 
 Promise.all([
     fetch('data/projects.json').then(r => r.json()),
