@@ -1412,6 +1412,15 @@ let archiveScrollBound = false;
 function onArchiveScroll() {
     const btn = document.querySelector('.archive-top');
     if (btn) btn.classList.toggle('is-visible', mainEl.scrollTop > window.innerHeight * 0.5);
+    updateArchiveCaption();
+}
+// The sidebar "NOW VIEWING" caption belongs to the feed, not the grid — only
+// show it once the viewport centre has entered the feed region below the grid.
+function updateArchiveCaption() {
+    const cap = document.querySelector('.work-caption');
+    if (!cap || feedEl.hidden) return;
+    const inFeed = (mainEl.scrollTop + mainEl.clientHeight / 2) >= feedEl.offsetTop;
+    cap.classList.toggle('is-visible', inFeed);
 }
 function bindArchiveScroll() {
     if (archiveScrollBound) return;
@@ -1460,16 +1469,18 @@ function renderArchive(filter, view, scrollTo) {
     setupArchiveTopButton();
     bindArchiveScroll();
 
-    // Drive the Work-style sidebar caption ("NOW VIEWING") from the active
-    // feed entry as the visitor scrolls — exactly like the Work page.
+    // Drive the Work-style sidebar caption ("NOW VIEWING") from the active feed
+    // entry as the visitor scrolls — but only once they've scrolled into the
+    // feed. While the grid fills the screen the caption stays hidden.
     const cap = document.querySelector('.work-caption');
     if (cap && projects.length) {
-        cap.classList.add('is-visible');
+        cap.classList.remove('is-visible');
         const wcIndex = document.querySelector('.wc-index');
         if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
         bindWorkScroll();
-        requestAnimationFrame(() => requestAnimationFrame(updateWorkActive));
-        setTimeout(updateWorkActive, 150);
+        const sync = () => { updateWorkActive(); updateArchiveCaption(); };
+        requestAnimationFrame(() => requestAnimationFrame(sync));
+        setTimeout(sync, 150);
     } else if (cap) {
         cap.classList.remove('is-visible');
     }
