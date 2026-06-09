@@ -607,7 +607,10 @@ function buildHomeCell(data) {
             + `<span class="idx">${escapeHtml(p.id)}</span></div>`;
         cell.addEventListener('mouseenter', () => setHomeHot(p.id));
         cell.addEventListener('mouseleave', () => setHomeHot(null));
-        cell.addEventListener('click', () => openHomeOverlay(p));
+        cell.addEventListener('click', () => {
+            if (latticeMode === 'archive') location.hash = `#/archive/feed/p/${encodeURIComponent(p.id)}`;
+            else openHomeOverlay(p);
+        });
     } else {
         cell.className = 'cell label';
         cell.innerHTML = `<div class="label-inner">`
@@ -819,7 +822,10 @@ function makeHomeKeyHandler() {
             );
         } else if (e.key === 'Enter' && homeFocusId) {
             const p = homeProjects.find(x => x.id === homeFocusId);
-            if (p) openHomeOverlay(p);
+            if (p) {
+                if (latticeMode === 'archive') location.hash = `#/archive/feed/p/${encodeURIComponent(p.id)}`;
+                else openHomeOverlay(p);
+            }
         } else if (e.key === 'Escape') {
             homeFocusId = null;
             homeHoverId = null;
@@ -846,6 +852,7 @@ function cleanupHome() {
 function hideAllStages() {
     cleanupHome();
     unbindWorkScroll();
+    delete document.body.dataset.feed;          // clear archive-feed full-bleed flag
     homeSection.hidden = true;
     landingSection.hidden = true;
     indexSection.hidden = true;
@@ -859,7 +866,9 @@ function buildRow(rawProject, num, opts = {}) {
     const project = normalizeProject(rawProject);
     const row = document.createElement('a');
     row.className = 'project-row';
-    row.href = `#/p/${project.id}`;
+    row.href = opts.isShop
+        ? `#/p/${project.id}`
+        : `#/archive/feed/p/${encodeURIComponent(project.id)}`;
     row.dataset.id = project.id;
     if (project.cover) row.dataset.cover = project.cover;
     const previewImg = project.gallery.find(g => g.type === 'image');  // thumbnails stay image-only
@@ -1327,6 +1336,65 @@ function renderWorkSection(slug) {
     }
 }
 
+// Archive feed: the whole archive shown as a single Work-styled vertical feed.
+// Reached by clicking a project in the archive grid or list; the optional
+// targetId scrolls the feed straight to that entry.
+function renderArchiveFeed(targetId) {
+    stopAllAudio();
+    hideAllStages();
+    indexSection.hidden = false;
+    setActiveSection('archive');
+    setSidebarMode('archive', null);
+    setSectionHeader(null);
+    setArchiveNotice('all');
+    document.body.dataset.feed = 'full';        // opt into full-bleed layout
+
+    const projects = filteredProjects('all');
+    updateViewToggle('index', null, false);
+    renderFeedView(projects, {
+        workFeed: true,
+        hideCover: true,
+        hideDesc: true,
+        emptyText: 'No archive entries yet.',
+    });
+
+    const cap = document.querySelector('.work-caption');
+    if (projects.length) {
+        if (cap) cap.classList.add('is-visible');
+
+        const wcIndex = document.querySelector('.wc-index');
+        if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
+
+        const hint = document.createElement('p');
+        hint.className = 'work-scroll-hint';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = '↓ scroll';
+        const firstEntry = feedEl.querySelector('.feed-entry');
+        if (firstEntry) firstEntry.appendChild(hint);
+
+        bindWorkScroll();
+
+        // Jump to the clicked entry once layout has settled. updateWorkActive
+        // reads el.offsetTop against mainEl.scrollTop, so scrolling mainEl to
+        // the entry's offsetTop lands it at the top of the viewport.
+        const scrollToTarget = () => {
+            let top = 0;
+            if (targetId) {
+                const sel = (window.CSS && CSS.escape) ? CSS.escape(targetId) : targetId;
+                const el = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
+                if (el) top = el.offsetTop;
+            }
+            mainEl.scrollTo({ top, behavior: 'auto' });
+            updateWorkActive();
+        };
+        requestAnimationFrame(() => requestAnimationFrame(scrollToTarget));
+        setTimeout(scrollToTarget, 150);        // re-run after carousel/images settle
+    } else {
+        mainEl.scrollTo({ top: 0 });
+        if (cap) cap.classList.remove('is-visible');
+    }
+}
+
 function setArchiveNotice(filter) {
     if (!archiveNotice) return;
     const parts = [];
@@ -1606,6 +1674,12 @@ function parseRoute(hash) {
     m = h.match(/^\/archive\/m\/([\w-]+)\/?$/);
     if (m) return { type: 'archive', view: 'index', filter: m[1] };
 
+    // Archive feed: a Work-styled vertical feed of all projects, optionally
+    // scrolled to a specific entry (specific /p/ pattern first).
+    m = h.match(/^\/archive\/feed\/p\/(.+?)\/?$/);
+    if (m) return { type: 'archive-feed', id: decodeURIComponent(m[1]) };
+    if (h === '/archive/feed' || h === '/archive/feed/') return { type: 'archive-feed', id: null };
+
     // Legacy redirects: old archive URLs without the /archive prefix
     m = h.match(/^\/grid\/m\/([\w-]+)$/);
     if (m) return { type: 'redirect', to: `#/archive/grid/m/${m[1]}` };
@@ -1635,7 +1709,7 @@ function applyRoute() {
         return;
     }
     // Clear the archive filter whenever we leave archive/detail context
-    if (route.type !== 'archive' && route.type !== 'detail') {
+    if (route.type !== 'archive' && route.type !== 'detail' && route.type !== 'archive-feed') {
         currentFilter = 'all';
     }
     if (route.type === 'home') {
@@ -1646,6 +1720,8 @@ function applyRoute() {
         currentFilter = route.filter;
         persistView(route.view);
         renderArchive(route.filter, route.view);
+    } else if (route.type === 'archive-feed') {
+        renderArchiveFeed(route.id);
     } else if (route.type === 'unlock') {
         renderUnlock();
     } else if (route.type === 'shop') {
