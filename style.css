@@ -115,6 +115,10 @@ input:focus-visible {
     text-align: right;
     border-right: var(--border-hairline);
     overflow-y: auto;
+    /* Nav rides at the top; description blocks (work-caption, OP note,
+       copyright, project-details) are pushed to the bottom. */
+    display: flex;
+    flex-direction: column;
 }
 
 .main-content {
@@ -131,6 +135,12 @@ input:focus-visible {
 
 .sidebar ul {
     list-style: none;
+}
+
+/* The nav menu sits at the top; auto bottom-margin absorbs the free
+   space so the description blocks below it fall to the bottom. */
+.sidebar > ul {
+    margin-bottom: auto;
 }
 
 .sidebar ul li {
@@ -2679,6 +2689,7 @@ body[data-section="home"] #home-shortcuts {
         padding: var(--space-3) var(--space-3) var(--space-2);
         border-bottom: var(--border-hairline);
         text-align: left;
+        margin-bottom: 0;        /* reset desktop auto-margin in the top-bar layout */
     }
     .sidebar ul li,
     .sidebar ul li a {
