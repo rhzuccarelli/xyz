@@ -1088,7 +1088,15 @@ function paintWorkCaption(rawProject) {
     const p = normalizeProject(rawProject);
     const body = document.querySelector('.wc-body');
     if (!body) return;
-    const cat = MODULE_CAT[p.module] || (p.module || '').slice(0, 3).toUpperCase() || '—';
+    // Derive label from the work/* surface tag so every entry on the
+    // Engineering page shows ENG and every entry on Product shows PRD,
+    // regardless of the project's underlying module field.
+    const WORK_CAT = { 'work/engineering': 'ENG', 'work/product': 'PRD' };
+    const workSurface = (rawProject.surface || []).find(s => s.startsWith('work/'));
+    const cat = (workSurface && WORK_CAT[workSurface])
+        || MODULE_CAT[p.module]
+        || (p.module || '').slice(0, 3).toUpperCase()
+        || '—';
     const year = rawProject.date ? String(rawProject.date).slice(0, 4) : '—';
     const html = `
         <span class="wc-id">${escapeHtml(p.id)}</span>
