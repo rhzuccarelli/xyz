@@ -1312,11 +1312,13 @@ body[data-section="home"] .main-content {
     padding: 0;
 }
 
-body[data-section="work"] .main-content {
+body[data-section="work"] .main-content,
+body[data-feed="full"] .main-content {
     padding: 0;
 }
 
-body[data-section="work"] #index {
+body[data-section="work"] #index,
+body[data-feed="full"] #index {
     max-width: none;
 }
 
