@@ -1267,20 +1267,10 @@ function pixelReveal(imgEl, canvasEl) {
 }
 
 function setSectionHeader(header) {
-    if (!header) {
-        sectionHeader.hidden = true;
-        return;
-    }
-    const blurb = sectionHeader.querySelector('.section-blurb');
-    const contact = sectionHeader.querySelector('.section-contact');
-    blurb.innerHTML = escapeHtml(header.blurb || '').replace(/\n/g, '<br>');
-    if (header.contact) {
-        contact.innerHTML = `contact: <a href="mailto:${escapeHtml(header.contact)}">${escapeHtml(header.contact)}</a>`;
-        contact.hidden = false;
-    } else {
-        contact.hidden = true;
-    }
-    sectionHeader.hidden = false;
+    // Section intro headers (blurb + contact) are intentionally not shown —
+    // pages start straight at their content. Kept as a no-op so callers and
+    // the sections.json data don't need to change.
+    sectionHeader.hidden = true;
 }
 
 function updateViewToggle(view, filter, visible) {
