@@ -1446,18 +1446,33 @@ function renderArchive(filter, view, scrollTo) {
     // The full feed of every project lives on the same page, below the
     // index/grid — same ribbon style as Work. Clicking a project opens the
     // preview popup, whose "open full entry" scrolls down to its entry here.
-    renderFeedView(filteredProjects(filter), {
+    const projects = filteredProjects(filter);
+    renderFeedView(projects, {
         workFeed: true, hideCover: true, hideDesc: true, append: true,
         emptyText: 'No entries yet.',
     });
 
     // Grid view mounts the lattice (which seeds homeProjects for the popup's
     // prev/next); the list view doesn't, so seed it here so they work too.
-    if (view !== 'grid') homeProjects = filteredProjects(filter).map(toGridProject);
+    if (view !== 'grid') homeProjects = projects.map(toGridProject);
 
     updateViewToggle(view, filter, true);
     setupArchiveTopButton();
     bindArchiveScroll();
+
+    // Drive the Work-style sidebar caption ("NOW VIEWING") from the active
+    // feed entry as the visitor scrolls — exactly like the Work page.
+    const cap = document.querySelector('.work-caption');
+    if (cap && projects.length) {
+        cap.classList.add('is-visible');
+        const wcIndex = document.querySelector('.wc-index');
+        if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
+        bindWorkScroll();
+        requestAnimationFrame(() => requestAnimationFrame(updateWorkActive));
+        setTimeout(updateWorkActive, 150);
+    } else if (cap) {
+        cap.classList.remove('is-visible');
+    }
 
     // Land on a specific project (deep-link / "open full entry" from the
     // homepage) once layout has settled, else start at the top (grid/list).
