@@ -1041,7 +1041,7 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 }
 
 .feed--work .feed-figure {
-    height: clamp(440px, 74vh, 860px);
+    height: clamp(560px, 90vh, 1080px);
     transition: border-color 0.28s ease;
 }
 
