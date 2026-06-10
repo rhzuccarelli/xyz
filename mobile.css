@@ -1,0 +1,479 @@
+/* ============================================================
+   xyz — mobile layer (≤640px)
+   Designed translation of the desktop essence to the phone.
+   Chosen direction (explorations 2026-06): top bar nav · stacked
+   editorial index rows · 4-col lattice · ribbon feed with caption
+   below the band · peek sheet on tap.
+
+   Loads AFTER style.css and overrides its legacy ≤640 fallback.
+   Tweak hooks (set on <body> by tweaks.jsx, mobile-only):
+     data-m-nav  = "top" (default) | "bottom"
+     data-m-rows = "stacked" (default) | "dense"
+     data-m-type = "regular" (default) | "compact" | "large"
+   ============================================================ */
+
+@media (max-width: 640px) {
+
+    /* ---- type density ---- */
+    body { font-size: 12px; }
+    body[data-m-type="compact"] { font-size: 11px; }
+    body[data-m-type="large"]   { font-size: 13px; }
+
+    /* ============================================================
+       Layout: column flow, natural document scroll
+       ============================================================ */
+    .layout {
+        flex-direction: column;
+        height: auto;
+        min-height: 100svh;
+    }
+
+    .main-content {
+        order: 1;
+        overflow: visible;
+        padding: var(--space-3);
+    }
+
+    /* ============================================================
+       Nav A — sticky top bar
+       Brand left, the three doors right. Contextual sub-rows
+       (work slugs / archive module filters) drop to a second line.
+       ============================================================ */
+    .sidebar {
+        display: flex;
+        order: 0;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        width: 100%;
+        min-width: 0;
+        background: var(--color-muted);
+        border-right: none;
+        border-bottom: var(--border-hairline);
+        padding: 0 var(--space-3);
+        overflow: visible;
+        text-align: left;
+    }
+
+    .sidebar > ul {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        width: 100%;
+        gap: 0 var(--space-4);
+        padding: 0;
+        border-bottom: none;
+    }
+
+    .sidebar > ul > li,
+    .sidebar .submenu li {
+        display: contents;
+    }
+
+    .sidebar ul li a,
+    .sidebar ul li button.menu-toggle {
+        width: auto;
+        text-align: left;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        min-height: 48px;
+    }
+
+    /* brand pushes the doors to the right edge */
+    .menu-toggle[data-target="home-desc"] {
+        margin: 0 auto 0 0;
+        font-size: var(--size-md);
+    }
+
+    /* contextual sub-rows: full-width second line, after the doors */
+    .sb-section .submenu,
+    .sb-section .archive-subnav {
+        order: 10;
+        flex-basis: 100%;
+        margin: 0;
+    }
+
+    /* work slugs: visible whenever in the work section (or toggled) */
+    body[data-section="work"] #work-sub,
+    #work-sub.open {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        margin: 0;
+        padding: 0;
+        border-top: var(--border-hairline);
+    }
+
+    #work-sub a { min-height: 40px; font-size: var(--size-sm); color: var(--color-text-mute); }
+    #work-sub a.is-active, #work-sub a[aria-current="page"] { color: var(--color-primary); }
+
+    /* archive module filters: one scrollable row, group toggles read as labels */
+    body[data-section="archive"] .sb-section[data-section="archive"] .archive-subnav {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        overflow-x: auto;
+        scrollbar-width: none;
+        white-space: nowrap;
+        border-top: var(--border-hairline);
+    }
+    .archive-subnav::-webkit-scrollbar { display: none; }
+
+    .archive-subnav .menu-toggle {
+        min-height: 40px;
+        font-size: var(--size-xs);
+        letter-spacing: 0.08em;
+        color: var(--color-text-faint);
+        flex: 0 0 auto;
+    }
+
+    .archive-subnav .menu-desc {
+        max-height: none;
+        opacity: 1;
+        overflow: visible;
+        margin: 0;
+        flex: 0 0 auto;
+    }
+
+    .archive-subnav .menu-desc .submenu {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        margin: 0;
+        flex-basis: auto;
+        order: 0;
+    }
+
+    .archive-subnav .menu-desc .submenu a {
+        min-height: 40px;
+        font-size: var(--size-sm);
+        color: var(--color-text-mute);
+        flex: 0 0 auto;
+    }
+    .archive-subnav .menu-desc .submenu a.is-active { color: var(--color-primary); font-weight: 600; }
+
+    /* sidebar info blocks: dropped on the phone (live caption moves on-screen) */
+    .sidebar > .note-block,
+    .sidebar > .project-details,
+    .sidebar .work-caption {
+        display: none !important;
+    }
+
+    /* ============================================================
+       Index — A · stacked editorial rows
+       № rail · id + date line · display title · module / tags line
+       ============================================================ */
+    .project-list { grid-template-columns: 1fr; gap: 0; }
+    .preview-pane { display: none; }
+
+    .project-row {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        grid-template-areas:
+            "num id     date"
+            "num title  title"
+            "num module tags";
+        column-gap: var(--space-2);
+        row-gap: 4px;
+        padding: var(--space-3) var(--space-1);
+    }
+
+    .project-row .row-num   { grid-area: num; font-size: var(--size-sm); padding-top: 2px; }
+    .project-row .row-id    { grid-area: id; font-size: var(--size-sm); }
+    .project-row .row-date  { grid-area: date; text-align: right; font-size: var(--size-sm); }
+    .project-row .row-title {
+        grid-area: title;
+        font-family: var(--font-display);
+        font-size: 1.55em;
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+        white-space: normal;
+        text-wrap: balance;
+    }
+    .project-row .row-module { grid-area: module; text-align: left; font-size: var(--size-sm); }
+    .project-row .row-tags   { grid-area: tags; text-align: right; font-size: var(--size-xs); align-self: center; }
+    .project-row .row-price {
+        grid-area: tags;
+        justify-self: end;
+        align-self: center;
+        font-size: var(--size-xs);
+        background: var(--color-primary);
+        color: var(--color-muted);
+        padding: 2px 6px;
+    }
+
+    /* ---- tweak: dense tabular rows ---- */
+    body[data-m-rows="dense"] .project-row {
+        grid-template-columns: 30px 76px minmax(0, 1fr) auto 44px;
+        grid-template-areas: "num id title price date";
+        align-items: baseline;
+        row-gap: 0;
+        padding: var(--space-3) var(--space-1);
+    }
+    body[data-m-rows="dense"] .project-row .row-title {
+        font-family: var(--font-mono);
+        font-size: 1em;
+        font-weight: 400;
+        letter-spacing: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body[data-m-rows="dense"] .project-row .row-module,
+    body[data-m-rows="dense"] .project-row .row-tags { display: none; }
+    body[data-m-rows="dense"] .project-row .row-price { grid-area: price; }
+
+    /* ============================================================
+       Grid — lattice (4-up via render.js homeColsForWidth)
+       ============================================================ */
+
+    /* ---- Home: the lattice owns the screen, centered, full width ----
+       Desktop floats a min(72vh, 680px) block beside nothing; on the
+       phone the shrink-to-fit flex chain collapsed it (~90px). Make
+       every link of the chain full-width and let the 1fr columns size
+       the cells. The in-grid door cells (WK/SH/AR) remain the nav,
+       exactly as on desktop; the caption stays the signature. */
+    body[data-section="home"] #home {
+        align-items: center;
+        justify-content: center;
+        min-height: 100svh;
+        padding: var(--space-4) var(--space-3);
+    }
+
+    .home-centered {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 0;
+    }
+
+    .home-grid-col {
+        width: 100%;
+    }
+
+    body[data-section="home"] .home-grid-wrap.lattice-wrap {
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+    }
+
+    /* door cells are the only nav on the phone — give the word presence */
+    body[data-section="home"] .lattice-wrap .cell.link .link-word {
+        font-size: 16px;
+    }
+
+    .home-caption {
+        max-width: 480px;
+        margin-left: auto;
+        margin-right: auto;
+        width: 100%;
+    }
+
+    /* the desktop home-nav column (when present) folds above the grid */
+    .home-nav {
+        padding: 0 0 var(--space-4);
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: var(--space-3) var(--space-4);
+    }
+
+    /* ============================================================
+       Feed — A · ribbon kept, caption below the band
+       (the desktop sidebar live-caption translated under the band)
+       ============================================================ */
+    .work-caption { display: none !important; }
+
+    .feed {
+        margin: 0 calc(-1 * var(--space-3)) var(--space-5);
+        gap: var(--space-5);
+    }
+
+    .feed-figure { height: clamp(280px, 48vh, 420px); }
+
+    .feed--work { gap: var(--space-5); margin: 0; padding-top: var(--space-3); }
+    .feed--work .feed-entry { display: block; min-height: 0; }
+    .feed--work .feed-figure { height: clamp(300px, 52vh, 460px); }
+
+    /* un-hide the meta block: it is the caption now */
+    .feed--work .feed-meta {
+        display: flex;
+        padding: var(--space-3) var(--space-3) 0;
+    }
+    .feed-meta { padding: var(--space-3) var(--space-3) 0; }
+
+    .feed-id { color: var(--color-accent); }
+    .feed-title { font-size: 1.45em; }
+
+    body[data-section="archive"] .feed--work {
+        margin-left: calc(-1 * var(--space-3));
+        margin-right: calc(-1 * var(--space-3));
+    }
+
+    /* ribbon panels sized for a phone */
+
+    /* The lead frame: desktop forces 4/3, which at phone widths is wider
+       than the viewport — you'd only ever see its left edge at rest.
+       Make it exactly viewport-wide instead: the cover crops centered
+       (object-fit: cover) and the first frame reads as a full-bleed,
+       centered opening shot. Swiping reveals the rest of the ribbon. */
+    .feed-slide.is-lead {
+        aspect-ratio: auto;
+        flex: 0 0 100%;
+    }
+
+    .feed-slide.is-desc {
+        flex: 0 0 86vw;
+        padding: var(--space-4);
+        padding-left: 60px;
+    }
+    .feed-slide.is-glyph { flex: 0 0 72vw; }
+    .feed-slide.is-pdf   { flex: 0 0 88vw; }
+
+    .feed-arrow { width: 38px; height: 38px; font-size: 13px; }
+    .feed-prev { left: 8px; }
+    .feed-next { right: 8px; }
+
+    .archive-top {
+        right: var(--space-3);
+        top: auto;
+        bottom: var(--space-4);
+    }
+
+    /* ============================================================
+       Peek sheet — the grid/row preview popup docks to the bottom
+       (tap once = peek · "open full entry" = the feed entry)
+       ============================================================ */
+    .ovl {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .ovl-card {
+        flex-direction: column;
+        width: 100%;
+        max-height: 82svh;
+        border: none;
+        border-top: 0.5px solid var(--color-primary);
+        position: relative;
+        animation: m-sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+
+    .ovl-card::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--color-secondary);
+        z-index: 1;
+    }
+
+    .ovl-figure {
+        flex: 0 0 auto;
+        min-height: 0;
+        height: 186px;
+        padding: 22px;
+        border-right: none;
+        border-bottom: 1px solid var(--line, rgba(22, 20, 16, 0.10));
+    }
+
+    .ovl-figure svg,
+    .ovl-figure img {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+    }
+
+    .ovl-meta {
+        padding: 14px 16px 22px;
+        gap: 9px;
+        overflow-y: auto;
+    }
+
+    .ovl-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .ovl-foot button { padding: 10px 14px; }
+    .ovl-open { min-height: 44px; display: flex; align-items: center; }
+
+    @keyframes m-sheet-up {
+        from { transform: translateY(40px); opacity: 0.5; }
+    }
+
+    /* ============================================================
+       Tweak: bottom mono bar (data-m-nav="bottom")
+       ============================================================ */
+    body[data-m-nav="bottom"] .sidebar > ul > li.sb-section > .menu-top { display: none; }
+    body[data-m-nav="bottom"] .main-content { padding-bottom: 84px; }
+    body[data-m-nav="bottom"] .m-bbar { display: flex; }
+
+    /* ============================================================
+       Footer strip (injected by mobile.js)
+       ============================================================ */
+    .m-footer {
+        display: flex;
+        justify-content: space-between;
+        border-top: var(--border-hairline);
+        margin-top: var(--space-5);
+        padding: var(--space-3) var(--space-3) var(--space-5);
+        font-size: var(--size-sm);
+        color: var(--color-text-mute);
+    }
+    body[data-section="home"] .m-footer { display: none; }
+}
+
+/* bottom bar exists at all widths but only shows on mobile + tweak */
+.m-bbar {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    background: var(--color-muted);
+    border-top: var(--border-strong);
+    padding-bottom: max(env(safe-area-inset-bottom), 6px);
+    font-family: var(--font-mono);
+}
+
+.m-bbar a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 52px;
+    font-size: var(--size-xs);
+    letter-spacing: 0.1em;
+    color: var(--color-text-mute);
+    text-decoration: none;
+}
+
+.m-bbar .tick { width: 14px; height: 2px; background: transparent; }
+
+body[data-section="work"]    .m-bbar a[data-sec="work"],
+body[data-section="own"]     .m-bbar a[data-sec="own"],
+body[data-section="archive"] .m-bbar a[data-sec="archive"] {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+body[data-section="work"]    .m-bbar a[data-sec="work"] .tick,
+body[data-section="own"]     .m-bbar a[data-sec="own"] .tick,
+body[data-section="archive"] .m-bbar a[data-sec="archive"] .tick {
+    background: var(--color-accent);
+}
+
+/* desktop: footer strip injected for mobile stays hidden */
+@media (min-width: 641px) {
+    .m-footer { display: none; }
+}

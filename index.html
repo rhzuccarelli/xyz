@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Mono:wght@400;700&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="mobile.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -164,11 +165,13 @@
 <!-- Script loading -->
 <script src="scripts/waveform.js"></script>
 <script src="scripts/render.js"></script>
+<script src="scripts/mobile.js"></script>
 
 <!-- Sidebar interactions: clicks update the route; the router does the rest -->
 <script>
     // Homepage Work toggle: expands Engineering / Product inline
-    document.getElementById('home-work-btn').addEventListener('click', function () {
+    const homeWorkBtn = document.getElementById('home-work-btn');
+    if (homeWorkBtn) homeWorkBtn.addEventListener('click', function () {
         const sub = document.getElementById('home-work-sub');
         const opened = sub.classList.toggle('open');
         this.setAttribute('aria-expanded', opened ? 'true' : 'false');

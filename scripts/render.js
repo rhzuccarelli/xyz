@@ -25,6 +25,23 @@ const viewToggle = indexSection.querySelector('.view-toggle');
 const archiveNotice = indexSection.querySelector('.archive-notice');
 const mainEl = document.querySelector('.main-content');
 
+// Desktop scrolls .main-content; the mobile layer (mobile.css, ≤640px) sets it
+// to overflow: visible so the document scrolls instead. Programmatic scrolling
+// and scroll math go through these helpers so both scrollers work.
+function docScrolls() {
+    return getComputedStyle(mainEl).overflowY === 'visible';
+}
+function pageScrollTop() {
+    return docScrolls() ? window.scrollY : mainEl.scrollTop;
+}
+function pageViewportH() {
+    return docScrolls() ? window.innerHeight : mainEl.clientHeight;
+}
+function pageScrollTo(opts) {
+    if (docScrolls()) window.scrollTo(opts);
+    else mainEl.scrollTo(opts);
+}
+
 const HOME_SEED = (Math.random() * 1e9) | 0;
 
 const waveObjects = [];
@@ -572,7 +589,7 @@ function homeColsForWidth() {
         return 6;
     }
     const lg = 12; // desktop default (matches the attached design)
-    if (w < 560) return Math.max(3, Math.round(lg * 0.42)); // ~5
+    if (w < 560) return 4; // mobile: 4-up (mobile exploration, grid A)
     if (w < 960) return Math.max(4, Math.round(lg * 0.62)); // ~7
     return lg;
 }
@@ -812,7 +829,15 @@ function scrollToFeedEntry(id, smooth = true) {
     const sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
     const el = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
     if (!el) return false;
-    mainEl.scrollTo({ top: el.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+    const behavior = smooth ? 'smooth' : 'auto';
+    if (docScrolls()) {
+        // Document scroller (mobile): land below the sticky top bar.
+        const bar = document.querySelector('.sidebar');
+        const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior });
+    } else {
+        mainEl.scrollTo({ top: el.offsetTop, behavior });
+    }
     return true;
 }
 
@@ -1043,7 +1068,10 @@ function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly 
         if (s.lead) cls += ' is-lead';
         slide.className = cls;
         if (s.type === 'media') {
-            slide.innerHTML = mediaItemHTML(s.item);
+            // Eager: ribbon slides are content-sized (width: auto), so a lazy
+            // image starts 0px wide, never intersects the viewport, and never
+            // loads — truncating the ribbon. The feed IS the content here.
+            slide.innerHTML = mediaItemHTML(s.item, { eager: true });
             if (s.item.type === 'image') {
                 const canvas = document.createElement('canvas');
                 canvas.className = 'pix-canvas';
@@ -1081,11 +1109,34 @@ function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly 
         next.type = 'button'; next.className = 'feed-arrow feed-next';
         next.setAttribute('aria-label', 'scroll right'); next.textContent = '→';
 
-        // CSS scroll-behavior governs the animation (and the global reduced-motion
-        // rule disables it), so scrollBy is called without an explicit behavior.
+        // Deterministic animation: native smooth scrolling silently no-ops in
+        // some embedded/transformed contexts, so tween scrollLeft ourselves.
+        // Reduced-motion jumps instantly.
         const step = () => Math.max(track.clientWidth * 0.8, 240);
-        prev.addEventListener('click', (e) => { e.stopPropagation(); track.scrollBy({ left: -step() }); });
-        next.addEventListener('click', (e) => { e.stopPropagation(); track.scrollBy({ left: step() }); });
+        const nudge = (dx) => {
+            const from = track.scrollLeft;
+            const to = Math.max(0, Math.min(from + dx, track.scrollWidth - track.clientWidth));
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                track.scrollTo({ left: to, behavior: 'instant' });
+                return;
+            }
+            const t0 = performance.now();
+            const dur = 280;
+            const ease = (t) => 1 - Math.pow(1 - t, 3); // ease-out cubic
+            let ticked = false;
+            const frame = (now) => {
+                ticked = true;
+                const t = Math.min((now - t0) / dur, 1);
+                track.scrollTo({ left: from + (to - from) * ease(t), behavior: 'instant' });
+                if (t < 1) requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+            // Frozen-context insurance: if animation frames aren't being
+            // serviced (offscreen/embedded iframes), land instantly.
+            setTimeout(() => { if (!ticked) track.scrollTo({ left: to, behavior: 'instant' }); }, 120);
+        };
+        prev.addEventListener('click', (e) => { e.stopPropagation(); nudge(-step()); });
+        next.addEventListener('click', (e) => { e.stopPropagation(); nudge(step()); });
 
         // Dim an arrow once the ribbon can't scroll any further that way.
         const syncArrows = () => {
@@ -1156,11 +1207,11 @@ let workScrollBound = false;
 
 function updateWorkActive() {
     workRafPending = false;
-    const mid = mainEl.scrollTop + mainEl.clientHeight / 2;
+    const mid = pageViewportH() / 2;
     let best = null, bestDist = Infinity;
     feedEl.querySelectorAll('.feed-entry').forEach(el => {
-        const c = el.offsetTop + el.offsetHeight / 2;
-        const d = Math.abs(c - mid);
+        const r = el.getBoundingClientRect();
+        const d = Math.abs(r.top + r.height / 2 - mid);
         if (d < bestDist) { bestDist = d; best = el; }
     });
     if (!best) return;
@@ -1228,13 +1279,16 @@ function onWorkScroll() {
 
 function bindWorkScroll() {
     if (workScrollBound) return;
+    // Both scrollers: only the live one fires (document on mobile).
     mainEl.addEventListener('scroll', onWorkScroll, { passive: true });
+    window.addEventListener('scroll', onWorkScroll, { passive: true });
     workScrollBound = true;
 }
 
 function unbindWorkScroll() {
     if (!workScrollBound) return;
     mainEl.removeEventListener('scroll', onWorkScroll);
+    window.removeEventListener('scroll', onWorkScroll);
     workScrollBound = false;
     workActiveId = null;
     const cap = document.querySelector('.work-caption');
@@ -1308,7 +1362,7 @@ function renderHomepage() {
     NAV_LINKS.forEach(l => gridItems.push(l));
     mountLattice(homeSection.querySelector('.grid'), gridItems);
 
-    mainEl.scrollTo({ top: 0 });
+    pageScrollTo({ top: 0 });
 }
 
 function renderWorkSection(slug) {
@@ -1349,7 +1403,7 @@ function renderWorkSection(slug) {
         workToggle?.setAttribute('aria-expanded', 'true');
     }
 
-    mainEl.scrollTo({ top: 0 });
+    pageScrollTo({ top: 0 });
 
     // Show the sidebar live-caption and track the active entry on scroll.
     const cap = document.querySelector('.work-caption');
@@ -1401,7 +1455,7 @@ let archiveScrollBound = false;
 
 function onArchiveScroll() {
     const btn = document.querySelector('.archive-top');
-    if (btn) btn.classList.toggle('is-visible', mainEl.scrollTop > window.innerHeight * 0.5);
+    if (btn) btn.classList.toggle('is-visible', pageScrollTop() > window.innerHeight * 0.5);
     updateArchiveCaption();
 }
 // The sidebar "NOW VIEWING" caption belongs to the feed, not the grid — only
@@ -1409,17 +1463,20 @@ function onArchiveScroll() {
 function updateArchiveCaption() {
     const cap = document.querySelector('.work-caption');
     if (!cap || feedEl.hidden) return;
-    const inFeed = (mainEl.scrollTop + mainEl.clientHeight / 2) >= feedEl.offsetTop;
+    const inFeed = feedEl.getBoundingClientRect().top <= pageViewportH() / 2;
     cap.classList.toggle('is-visible', inFeed);
 }
 function bindArchiveScroll() {
     if (archiveScrollBound) return;
+    // Both scrollers: only the live one fires (document on mobile).
     mainEl.addEventListener('scroll', onArchiveScroll, { passive: true });
+    window.addEventListener('scroll', onArchiveScroll, { passive: true });
     archiveScrollBound = true;
 }
 function unbindArchiveScroll() {
     if (!archiveScrollBound) return;
     mainEl.removeEventListener('scroll', onArchiveScroll);
+    window.removeEventListener('scroll', onArchiveScroll);
     archiveScrollBound = false;
 }
 function setupArchiveTopButton() {
@@ -1427,7 +1484,7 @@ function setupArchiveTopButton() {
     if (!btn) return;
     btn.hidden = false;
     btn.classList.remove('is-visible');
-    btn.onclick = () => mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+    btn.onclick = () => pageScrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderArchive(filter, view, scrollTo) {
@@ -1484,7 +1541,7 @@ function renderArchive(filter, view, scrollTo) {
         requestAnimationFrame(() => requestAnimationFrame(jump));
         setTimeout(jump, 160);
     } else {
-        mainEl.scrollTo({ top: 0 });
+        pageScrollTo({ top: 0 });
     }
 }
 
@@ -1520,7 +1577,7 @@ function renderShop() {
     const items = shopProjects();
     if (!items.length) {
         shopGridEl.innerHTML = `<p class="shop-empty">Nothing for sale right now.</p>`;
-        mainEl.scrollTo({ top: 0 });
+        pageScrollTo({ top: 0 });
         return;
     }
 
@@ -1567,7 +1624,7 @@ function renderShop() {
     });
     shopGridEl.appendChild(frag);
 
-    mainEl.scrollTo({ top: 0 });
+    pageScrollTo({ top: 0 });
 }
 
 function renderUnlock() {
@@ -1576,7 +1633,7 @@ function renderUnlock() {
     unlockSection.hidden = false;
     setActiveSection('unlock');
     setSidebarMode('landing', null);
-    mainEl.scrollTo({ top: 0 });
+    pageScrollTo({ top: 0 });
     const input = unlockSection.querySelector('.unlock-input');
     if (input) { input.value = ''; input.focus(); }
     const status = unlockSection.querySelector('.unlock-status');
