@@ -143,22 +143,5 @@
       "price": "32",
       "note": "limited edition, 50 copies"
     }
-  },
-  {
-    "id": "005-ENG",
-    "slug": "ring-led",
-    "title": "Ring LED",
-    "date": "2025",
-    "module": "engineering",
-    "tags": [],
-    "status": "published",
-    "order": null,
-    "description": "LED Rings for photonics experiments",
-    "media": {
-      "cover": "images/005-ENG.svg",
-      "gallery": [],
-      "audio": null,
-      "waveIndex": null
-    }
   }
 ]
