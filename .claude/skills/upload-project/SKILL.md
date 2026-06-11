@@ -2,18 +2,19 @@
 name: upload-project
 description: >-
   Add a new project to the zuccarelli.xyz archive from a chat description —
-  gather the fields, place media, and validate data/projects.json. Use when the
-  user wants to add, upload, or publish a project/entry to the site. Stops at
-  local changes; does not commit or push.
-allowed-tools: Bash(node *) Bash(npm *) Read Edit
+  gather the fields, place media, validate, then open a pull request the user
+  can review and merge from the GitHub app. Use when the user wants to add,
+  upload, or publish a project/entry to the site.
+allowed-tools: Bash(node *) Bash(npm *) Bash(git *) Read Edit mcp__github__create_pull_request
 ---
 
 # Upload a project to zuccarelli.xyz
 
 Add a new entry to `data/projects.json` from a conversational description,
-reusing the existing CLI in `scripts/projects.mjs`. **Make local changes only —
-never commit or push.** The user deploys themselves (push to `main` →
-Hostinger auto-deploys).
+reusing the existing CLI in `scripts/projects.mjs`. The skill places media,
+validates, then **commits to a new branch, pushes, and opens a pull request**
+so the user can review and merge from the GitHub app. Merging into `main`
+publishes the change (Hostinger auto-deploys on push to `main`).
 
 This skill is for *adding* a project. Editing, locking, and deleting stay as the
 existing CLI subcommands (`node scripts/projects.mjs lock|unlock|delete <id>`) —
@@ -156,14 +157,47 @@ node scripts/projects.mjs validate
 This checks the schema, unique ids/slugs, and that every referenced media file
 exists on disk. If it reports issues, fix them and re-run until it prints `ok`.
 
-## 5. Stop and report
+## 5. Commit to a branch, push, and open a PR
 
-Tell the user:
+Once `validate` prints `ok`, ship the change as a pull request the user can
+review and merge from the GitHub app. **Never push straight to `main`** — always
+go through a branch + PR.
 
-- the new entry's `id` and title,
-- which files were written under `images/` / `sounds/`,
-- that changes are **local only**. To deploy: review the site locally
-  (`python3 -m http.server 8000`), then commit and push to `main` (Hostinger
-  auto-deploys).
+1. Create a fresh branch named after the entry, e.g.:
 
-Do **not** commit or push from this skill.
+   ```sh
+   git checkout -b add-<id>      # e.g. add-005-mus (lower-case the id)
+   ```
+
+2. Stage only this upload's files and commit:
+
+   ```sh
+   git add data/projects.json images/ sounds/
+   git commit -m "Add <id> — <title>"
+   ```
+
+   Sanity-check `git status` first; if unrelated files are dirty, stage paths
+   explicitly instead of whole directories.
+
+3. Push the branch:
+
+   ```sh
+   git push -u origin add-<id>
+   ```
+
+4. Open a pull request against the repository's default branch (`main`) with the
+   GitHub tools (`mcp__github__create_pull_request`). Title: `Add <id> — <title>`.
+   In the body, summarize the entry (module, status, for-sale/surface if set) and
+   list the media files added.
+
+5. Report to the user:
+   - the new entry's `id` and title, and which files landed under
+     `images/` / `sounds/`,
+   - the **PR URL**, noting they can review the diff and merge it from the GitHub
+     mobile app,
+   - that **merging into `main` publishes it live** (Hostinger auto-deploys) —
+     there is no separate staging preview on Hostinger; to eyeball it first,
+     review the diff in the PR or run the site locally
+     (`python3 -m http.server 8000`).
+
+Stop after opening the PR. Do **not** merge it yourself — leave that to the user.
