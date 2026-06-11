@@ -156,7 +156,13 @@
     /* sidebar info blocks: dropped on the phone (live caption moves on-screen) */
     .sidebar > .note-block,
     .sidebar > .project-details,
-    .sidebar .work-caption {
+    .sidebar .work-caption,
+    .sidebar .locator {
+        display: none !important;
+    }
+
+    /* the desktop topbar never shows on phones — the sidebar IS the top bar */
+    .topbar {
         display: none !important;
     }
 

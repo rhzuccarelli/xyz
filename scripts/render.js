@@ -338,6 +338,60 @@ function setSidebarMode(mode, project) {
     }
 }
 
+// --- Sticky page bar (topbar) ---
+// One static bar (index.html) whose variant is chosen by body[data-topnav].
+// 'work'/'archive' show the title + horizontal nav; 'home' shows the status
+// line (and runs a live clock). Any other route (shop/detail/unlock) clears it,
+// leaving the sidebar as the only nav — matching the pre-existing behaviour.
+function setTopbar(mode) {
+    if (mode) document.body.dataset.topnav = mode;
+    else delete document.body.dataset.topnav;
+    // Unfold the active section's sublinks to the right of its top-level
+    // label; collapse the others. (Which section you're in is shown by the
+    // bold top-level link — no separate page title needed.)
+    document.querySelectorAll('.tb-group').forEach(g => {
+        g.classList.toggle('is-open', g.dataset.tb === mode);
+    });
+    if (mode === 'home') startHomeClock();
+    else stopHomeClock();
+}
+
+let homeClockTimer = null;
+function startHomeClock() {
+    stopHomeClock();
+    const tick = () => {
+        const c = document.querySelector('.tb-clock');
+        if (c) c.textContent = new Date().toTimeString().slice(0, 8);
+    };
+    tick();
+    homeClockTimer = setInterval(tick, 1000);
+}
+function stopHomeClock() {
+    if (homeClockTimer) { clearInterval(homeClockTimer); homeClockTimer = null; }
+}
+
+// Easter egg: the topbar "⊞" plots a cartesian/blueprint grid over the whole
+// page (with origin crosshair + a live cursor read-out). Pure decoration —
+// the overlay is pointer-events:none, so it never blocks the page.
+function bindCartesianEgg() {
+    const egg = document.querySelector('.tb-egg');
+    const grid = document.querySelector('.cartesian-grid');
+    if (!egg || !grid) return;
+    const readout = grid.querySelector('.cart-readout');
+    egg.addEventListener('click', () => {
+        const on = document.body.classList.toggle('cartesian');
+        egg.classList.toggle('is-on', on);
+        egg.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // Cursor coordinates relative to the screen centre (the origin).
+    window.addEventListener('pointermove', (e) => {
+        if (!document.body.classList.contains('cartesian') || !readout) return;
+        const x = Math.round(e.clientX - window.innerWidth / 2);
+        const y = Math.round(window.innerHeight / 2 - e.clientY);
+        readout.textContent = `(${x}, ${y})`;
+    }, { passive: true });
+}
+
 function setActiveSection(name) {
     // Drives sidebar group visibility via CSS (body[data-section="..."])
     document.body.dataset.section = name;
@@ -348,19 +402,23 @@ function setActiveSection(name) {
 }
 
 function markActiveSidebarLink(hash, moduleFilter) {
-    const sidebar = document.querySelector('.sidebar');
-    if (!sidebar) return;
-    sidebar.querySelectorAll('a[aria-current="page"]').forEach(a => a.removeAttribute('aria-current'));
-    sidebar.querySelectorAll('.module-filter.is-active').forEach(a => a.classList.remove('is-active'));
-    if (hash) {
-        const normalized = hash.replace(/\/$/, '');
-        const link = sidebar.querySelector(`a[href="${normalized}"]`) || sidebar.querySelector(`a[href="${normalized}/"]`);
-        if (link) link.setAttribute('aria-current', 'page');
-    }
-    if (moduleFilter && moduleFilter !== 'all') {
-        const mf = sidebar.querySelector(`.module-filter[data-module="${moduleFilter}"]`);
-        if (mf) mf.classList.add('is-active');
-    }
+    // The nav lives in two roots now — the sidebar and the topbar — so sync
+    // active states across both.
+    const roots = [document.querySelector('.sidebar'), document.querySelector('.topbar')].filter(Boolean);
+    if (!roots.length) return;
+    const normalized = hash ? hash.replace(/\/$/, '') : null;
+    roots.forEach(root => {
+        root.querySelectorAll('a[aria-current="page"]').forEach(a => a.removeAttribute('aria-current'));
+        root.querySelectorAll('.module-filter.is-active').forEach(a => a.classList.remove('is-active'));
+        if (normalized) {
+            const link = root.querySelector(`a[href="${normalized}"]`) || root.querySelector(`a[href="${normalized}/"]`);
+            if (link) link.setAttribute('aria-current', 'page');
+        }
+        if (moduleFilter && moduleFilter !== 'all') {
+            const mf = root.querySelector(`.module-filter[data-module="${moduleFilter}"]`);
+            if (mf) mf.classList.add('is-active');
+        }
+    });
 }
 
 // --- Homepage helpers (archive grid / asymmetric lattice) ---
@@ -625,7 +683,12 @@ function buildHomeCell(data) {
             + `<span class="idx">${escapeHtml(p.id)}</span></div>`;
         cell.addEventListener('mouseenter', () => setHomeHot(p.id));
         cell.addEventListener('mouseleave', () => setHomeHot(null));
-        cell.addEventListener('click', () => openHomeOverlay(p));
+        // Archive grid: jump straight to the project in the feed below — no
+        // intermediate preview popup. The homepage lattice keeps the popup.
+        cell.addEventListener('click', () => {
+            if (latticeMode === 'archive') scrollToFeedEntry(p.id, true);
+            else openHomeOverlay(p);
+        });
     } else {
         cell.className = 'cell label';
         cell.innerHTML = `<div class="label-inner">`
@@ -836,7 +899,10 @@ function scrollToFeedEntry(id, smooth = true) {
         const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
         window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior });
     } else {
-        mainEl.scrollTo({ top: el.offsetTop, behavior });
+        // Desktop scroller: land below the sticky topbar when one is shown.
+        const bar = document.body.dataset.topnav ? document.querySelector('.topbar') : null;
+        const barH = bar ? bar.offsetHeight : 0;
+        mainEl.scrollTo({ top: Math.max(0, el.offsetTop - barH), behavior });
     }
     return true;
 }
@@ -873,7 +939,10 @@ function makeHomeKeyHandler() {
             );
         } else if (e.key === 'Enter' && homeFocusId) {
             const p = homeProjects.find(x => x.id === homeFocusId);
-            if (p) openHomeOverlay(p);
+            if (p) {
+                if (latticeMode === 'archive') scrollToFeedEntry(p.id, true);
+                else openHomeOverlay(p);
+            }
         } else if (e.key === 'Escape') {
             homeFocusId = null;
             homeHoverId = null;
@@ -901,6 +970,8 @@ function hideAllStages() {
     cleanupHome();
     unbindWorkScroll();
     unbindArchiveScroll();
+    setTopbar(null);
+    unmountLocator();
     const topBtn = document.querySelector('.archive-top');
     if (topBtn) { topBtn.hidden = true; topBtn.classList.remove('is-visible'); }
     homeSection.hidden = true;
@@ -919,11 +990,10 @@ function buildRow(rawProject, num, opts = {}) {
     if (opts.isShop) {
         row.href = `#/p/${project.id}`;
     } else {
-        // Archive rows open the preview popup (whose "open full entry" scrolls
-        // down to the feed); the href is a progressive-enhancement fallback.
-        const gridProject = toGridProject(rawProject);
+        // Archive rows scroll straight down to the project in the feed below —
+        // no intermediate popup. The href is a progressive-enhancement fallback.
         row.href = `#/archive/p/${encodeURIComponent(project.id)}`;
-        row.addEventListener('click', (e) => { e.preventDefault(); openHomeOverlay(gridProject); });
+        row.addEventListener('click', (e) => { e.preventDefault(); scrollToFeedEntry(project.id, true); });
     }
     row.dataset.id = project.id;
     if (project.cover) row.dataset.cover = project.cover;
@@ -1221,6 +1291,7 @@ function updateWorkActive() {
     if (id !== workActiveId) {
         workActiveId = id;
         paintWorkCaption(allProjects.find(p => p.id === id));
+        updateLocator(id);
     }
 
     // Update sidebar counter
@@ -1295,6 +1366,108 @@ function unbindWorkScroll() {
     if (cap) cap.classList.remove('is-visible');
 }
 
+/* ---- Locator ----
+   A miniaturised archive lattice in the sidebar: one cell per project,
+   scattered into a 3-wide virtual grid with the occasional empty cell. A
+   fixed 7-row window slides (translateY) so the active project's row stays
+   centred as the visitor scrolls the feed. Mounted on Work and Archive;
+   driven from updateWorkActive(). */
+const LOC_COLS = 4;
+const LOC_VISIBLE_ROWS = 4;
+let locPlaced = null;   // [{ p, r, c }]
+let locRows = 0;
+
+function buildLocatorLayout(items) {
+    // Seeded scatter (stable across re-mounts): 0–1 empty cells between
+    // projects, mirroring the archive grid's airy rhythm.
+    const rng = mul32(seedOf('locator'));
+    const placed = [];
+    let cursor = Math.floor(rng() * LOC_COLS);
+    for (const p of items) {
+        cursor += 1 + Math.floor(rng() * 2);
+        placed.push({ p, r: Math.floor(cursor / LOC_COLS), c: cursor % LOC_COLS });
+    }
+    return placed;
+}
+
+function mountLocator(rawProjects, opts = {}) {
+    const box = document.querySelector('.locator');
+    const grid = document.querySelector('.locator-grid');
+    if (!box || !grid || !rawProjects || !rawProjects.length) { unmountLocator(); return; }
+
+    const items = rawProjects.map(toGridProject);
+    locPlaced = buildLocatorLayout(items);
+    locRows = Math.max(LOC_VISIBLE_ROWS, locPlaced[locPlaced.length - 1].r + 1);
+
+    // Render the FULL grid the way the archive lattice does — every cell is a
+    // real bordered square; project cells carry the cover, the rest are empty
+    // spacers. Row-major order lets the grid auto-flow into the 3 columns.
+    const map = {};
+    locPlaced.forEach(({ p, r, c }) => { map[r + ',' + c] = p; });
+
+    grid.style.transform = '';
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < locRows; r++) {
+        for (let c = 0; c < LOC_COLS; c++) {
+            const p = map[r + ',' + c];
+            let cell;
+            if (p) {
+                cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'loc-cell';
+                cell.dataset.id = p.id;
+                cell.title = `${p.id} — ${p.title}`;
+                cell.setAttribute('aria-label', `${p.id} — ${p.title}`);
+                // Same figure as the archive grid: the project's cover icon
+                // (heavier glyph stroke as fallback so it still reads small).
+                cell.innerHTML = `<div class="loc-fig">${homeFigure(p, 6)}</div>`;
+                cell.addEventListener('click', () => scrollToFeedEntry(p.id, true));
+            } else {
+                cell = document.createElement('div');
+                cell.className = 'loc-cell loc-empty';
+            }
+            frag.appendChild(cell);
+        }
+    }
+    grid.appendChild(frag);
+
+    // Work shows the locator immediately; Archive starts it hidden and reveals
+    // it on scroll into the feed (updateArchiveCaption), since the grid owns
+    // the top of the page there.
+    const show = !opts.startHidden;
+    box.classList.toggle('is-visible', show);
+    box.setAttribute('aria-hidden', show ? 'false' : 'true');
+}
+
+function updateLocator(activeId) {
+    const grid = document.querySelector('.locator-grid');
+    if (!grid || !locPlaced) return;
+    grid.querySelectorAll('.loc-cell.is-active').forEach(c => c.classList.remove('is-active'));
+    const hit = locPlaced.find(x => x.p.id === activeId);
+    if (!hit) return;
+    const sel = (window.CSS && CSS.escape) ? CSS.escape(activeId) : activeId;
+    grid.querySelector(`.loc-cell[data-id="${sel}"]`)?.classList.add('is-active');
+
+    // Slide the window so the active row sits in the middle (clamped to the
+    // grid bounds). Square cells: row height = viewport width / 3.
+    const vp = grid.parentElement;
+    const cellH = vp.clientWidth / LOC_COLS;
+    const maxShift = Math.max(0, locRows - LOC_VISIBLE_ROWS) * cellH;
+    const wanted = (hit.r - Math.floor(LOC_VISIBLE_ROWS / 2)) * cellH;
+    const shift = Math.min(maxShift, Math.max(0, wanted));
+    grid.style.transform = `translateY(${-shift}px)`;
+}
+
+function unmountLocator() {
+    const box = document.querySelector('.locator');
+    if (box) { box.classList.remove('is-visible'); box.setAttribute('aria-hidden', 'true'); }
+    const grid = document.querySelector('.locator-grid');
+    if (grid) { grid.innerHTML = ''; grid.style.transform = ''; }
+    locPlaced = null;
+    locRows = 0;
+}
+
 /* ---- Pixelated image reveal ----
    Draws a coarse (24-column) version of the image onto the canvas overlay
    so the image appears instantly as a pixel mosaic, then fades away to
@@ -1350,6 +1523,7 @@ function renderHomepage() {
     homeSection.hidden = false;
     setActiveSection('home');
     setSidebarMode('landing', null);
+    setTopbar('home');
 
     // Build the lattice from the entries tagged for the landing surface, in a
     // compact 6-column block. Fall back to the full published catalogue so the
@@ -1371,6 +1545,7 @@ function renderWorkSection(slug) {
     indexSection.hidden = false;
     setActiveSection('work');
     setSidebarMode(slug === 'all' ? 'work' : `work/${slug}`, null);
+    setTopbar('work');
     setArchiveNotice(null);
 
     let projects;
@@ -1409,6 +1584,7 @@ function renderWorkSection(slug) {
     const cap = document.querySelector('.work-caption');
     if (projects.length) {
         if (cap) cap.classList.add('is-visible');
+        mountLocator(projects);
 
         // Set sidebar counter immediately (before first scroll event)
         const wcIndex = document.querySelector('.wc-index');
@@ -1454,17 +1630,21 @@ function setArchiveNotice(filter) {
 let archiveScrollBound = false;
 
 function onArchiveScroll() {
-    const btn = document.querySelector('.archive-top');
-    if (btn) btn.classList.toggle('is-visible', pageScrollTop() > window.innerHeight * 0.5);
     updateArchiveCaption();
 }
-// The sidebar "NOW VIEWING" caption belongs to the feed, not the grid — only
-// show it once the viewport centre has entered the feed region below the grid.
+// The sidebar feed widgets (NOW VIEWING caption, INDEX locator) and the
+// "back to grid" button belong to the feed, not the grid — reveal them all
+// together once the viewport centre has entered the feed region below the grid.
 function updateArchiveCaption() {
-    const cap = document.querySelector('.work-caption');
-    if (!cap || feedEl.hidden) return;
+    if (feedEl.hidden) return;
     const inFeed = feedEl.getBoundingClientRect().top <= pageViewportH() / 2;
-    cap.classList.toggle('is-visible', inFeed);
+    document.querySelector('.work-caption')?.classList.toggle('is-visible', inFeed);
+    const loc = document.querySelector('.locator');
+    if (loc && locPlaced) {
+        loc.classList.toggle('is-visible', inFeed);
+        loc.setAttribute('aria-hidden', inFeed ? 'false' : 'true');
+    }
+    document.querySelector('.archive-top')?.classList.toggle('is-visible', inFeed);
 }
 function bindArchiveScroll() {
     if (archiveScrollBound) return;
@@ -1493,6 +1673,7 @@ function renderArchive(filter, view, scrollTo) {
     indexSection.hidden = false;
     setActiveSection('archive');
     setSidebarMode(filter === 'all' ? 'archive' : filter, null);
+    setTopbar('archive');
     setSectionHeader(null);
     setArchiveNotice(filter);
 
@@ -1522,6 +1703,9 @@ function renderArchive(filter, view, scrollTo) {
     const cap = document.querySelector('.work-caption');
     if (cap && projects.length) {
         cap.classList.remove('is-visible');
+        // Locator (and the caption + back-to-grid) stay hidden while the grid
+        // owns the screen, then reveal together on scroll into the feed.
+        mountLocator(projects, { startHidden: true });
         const wcIndex = document.querySelector('.wc-index');
         if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
         bindWorkScroll();
@@ -1545,11 +1729,13 @@ function renderArchive(filter, view, scrollTo) {
     }
 }
 
-// The shop's product picture: the cover, else the first gallery photo. Unlike
-// the archive grid, the shop never falls back to a procedural glyph — a store
-// shows the thing itself, so a coverless entry gets a quiet ID placeholder.
+// The shop's product picture: the first gallery photo, falling back to the
+// cover. The store shows the thing itself — a real photo — not the line-art
+// icon, so the photo takes precedence over the SVG cover. A photoless,
+// coverless entry gets a quiet ID placeholder (never a procedural glyph).
 function shopCardFigure(p) {
-    const src = p.cover || (p.gallery.find(g => g.type === 'image') || {}).src;
+    const photo = (p.gallery.find(g => g.type === 'image') || {}).src;
+    const src = photo || p.cover;
     return src
         ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />`
         : `<div class="shop-card-placeholder">${escapeHtml(p.id)}</div>`;
@@ -1740,6 +1926,7 @@ Promise.all([
         sections = sect;
         restoreUnlockedSession();
         bindUnlockForm();
+        bindCartesianEgg();
         applyRoute();
     })
     .catch(err => {

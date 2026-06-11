@@ -45,6 +45,8 @@
     --sidebar-min: 140px;
 
     --transition-fast: 0.12s ease;
+
+    --topbar-h: 46px;   /* approx height of the sticky page bar (Work/Archive/Home) */
 }
 
 /* ============================================================
@@ -174,6 +176,16 @@ input:focus-visible {
     font-weight: 600;
     letter-spacing: 0.04em;
     margin-bottom: var(--space-3);
+}
+
+/* Pin the copyright to the bottom of the sidebar on Work/Archive, and keep it
+   stuck there even if the column scrolls. */
+body[data-topnav] .sidebar .note-block:has(.copyright) {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    background: var(--color-muted);
+    padding-top: var(--space-3);
 }
 
 .menu-desc {
@@ -1106,30 +1118,24 @@ body[data-section="archive"] .project-plane.lattice-wrap {
     display: none;
 }
 
-/* Floating "back to grid" control — top right, clear of the scrollbar.
-   Fades in once scrolled into the feed. */
+/* "back to grid" — a sidebar control sitting just below the INDEX locator,
+   revealed on scroll into the feed (alongside the locator + caption). */
 .archive-top {
-    position: fixed;
-    right: var(--space-5);
-    top: var(--space-5);
-    z-index: 60;
-    padding: var(--space-2) var(--space-3);
+    display: none;
+    align-self: flex-end;        /* shrink to content, right-aligned */
+    margin-top: var(--space-3);
+    padding: var(--space-1) var(--space-2);
     font-size: var(--size-xs);
     letter-spacing: 0.08em;
     color: var(--color-primary);
-    background: var(--color-muted);
+    background: none;
     border: var(--border-hairline);
     cursor: pointer;
-    opacity: 0;
-    transform: translateY(-6px);
-    pointer-events: none;
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    transition: background 0.2s ease;
 }
 
 .archive-top.is-visible {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
+    display: block;
 }
 
 .archive-top:hover {
@@ -1252,6 +1258,300 @@ body[data-section="archive"] .project-plane.lattice-wrap {
     .feed-slide.is-video video {
         transition: none;
     }
+}
+
+/* ============================================================
+   Topbar — sticky page bar (Work / Archive title + horizontal nav,
+   Home status line). Sits as the first child of .main-content (the
+   desktop scroller). Hidden by default; a variant is revealed by
+   body[data-topnav]. Suppressed on mobile (mobile.css) where the
+   sidebar already acts as the top bar.
+   ============================================================ */
+.topbar {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--color-muted);
+    border-bottom: var(--border-hairline);
+    padding: var(--space-3) var(--space-4);
+    margin: 0 0 var(--space-4);
+    font-family: var(--font-mono);
+}
+
+body[data-topnav] .topbar {
+    display: block;
+}
+
+/* Desktop only (the topbar doesn't exist on mobile). The sticky bar must pin
+   to the very top of the scrollport, so the scroller needs no top padding
+   (otherwise `top: 0` sticks to the padding edge and the bar floats lower —
+   the Work vs Archive mismatch). And the sidebar's ZUCCARELLI.XYZ aligns with
+   the topbar's nav row by sharing the bar's top inset. */
+@media (min-width: 641px) {
+    body[data-topnav] .main-content {
+        padding-top: 0;
+    }
+    body[data-topnav] .sidebar {
+        padding-top: var(--space-3);
+    }
+}
+
+/* Archive keeps horizontal padding, so bleed the bar out over the sides to
+   span full width like Work. Top margin stays 0 → flush, identical to Work. */
+body[data-section="archive"] .topbar {
+    margin: 0 calc(-1 * var(--space-4)) var(--space-4);
+}
+
+body[data-section="home"] .topbar {
+    margin: 0;
+}
+
+.tb-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+}
+
+/* Variant switch: nav row for work/archive, status row for home. */
+.tb-status-row { display: none; }
+body[data-topnav="home"] .tb-nav-row { display: none; }
+body[data-topnav="home"] .tb-status-row { display: flex; }
+
+/* Easter-egg toggle sits at the far left (where the section title used to
+   be); the nav hugs the right edge. */
+.tb-egg {
+    font-size: var(--size-lg);
+    line-height: 1;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--color-text-faint);
+    transition: color 0.2s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tb-egg:hover { color: var(--color-accent); }
+.tb-egg.is-on {
+    color: var(--color-accent);
+    transform: rotate(45deg);
+}
+
+.tb-nav {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    margin-left: auto;           /* push the nav to the right edge */
+}
+
+.tb-nav a { text-decoration: none; }
+
+.tb-top {
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-size: var(--size-md);
+}
+
+.tb-sub {
+    font-size: var(--size-sm);
+    color: var(--color-text-mute);
+}
+
+.tb-nav a:hover { color: var(--color-text-mute); }
+
+.tb-nav a[aria-current="page"],
+.tb-nav a.is-active {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.tb-group {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-3);
+}
+
+/* Sublinks stay folded until their section is the one you're in, then they
+   unfold to the right of the top-level label with a quick staggered cascade,
+   so it's clear the parent has children. */
+.tb-sublinks {
+    display: none;
+    align-items: baseline;
+    gap: var(--space-3);
+    overflow: hidden;
+}
+.tb-group.is-open .tb-sublinks {
+    display: inline-flex;
+    animation: tb-sublinks-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tb-group.is-open .tb-sublinks > * {
+    animation: tb-unfold 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tb-group.is-open .tb-sublinks > *:nth-child(1) { animation-delay: 0.04s; }
+.tb-group.is-open .tb-sublinks > *:nth-child(2) { animation-delay: 0.09s; }
+.tb-group.is-open .tb-sublinks > *:nth-child(3) { animation-delay: 0.14s; }
+.tb-group.is-open .tb-sublinks > *:nth-child(4) { animation-delay: 0.19s; }
+.tb-group.is-open .tb-sublinks > *:nth-child(5) { animation-delay: 0.24s; }
+.tb-group.is-open .tb-sublinks > *:nth-child(6) { animation-delay: 0.29s; }
+
+/* Container reveals by widening from the parent label; children fade+slide. */
+@keyframes tb-sublinks-in {
+    from { max-width: 0; opacity: 0.4; }
+    to   { max-width: 60vw; opacity: 1; }
+}
+@keyframes tb-unfold {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tb-group.is-open .tb-sublinks,
+    .tb-group.is-open .tb-sublinks > * { animation: none; }
+}
+
+/* Light up the section the visitor is in. */
+body[data-topnav="work"] [data-tb="work"] > .tb-top,
+body[data-topnav="archive"] [data-tb="archive"] > .tb-top {
+    color: var(--color-primary);
+}
+
+.tb-modlabel {
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-text-faint);
+}
+
+/* Home status line: name · version · live clock. */
+.tb-status-row {
+    justify-content: flex-start;
+    font-size: var(--size-sm);
+}
+.tb-name { font-weight: 600; letter-spacing: 0.04em; }
+.tb-version,
+.tb-clock {
+    color: var(--color-text-mute);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Desktop only: with the topbar carrying the WORK/SHOP/ARCHIVE menu, drop
+   only the sidebar's menu items on Work/Archive — the ZUCCARELLI.XYZ brand
+   stays at the top of the sidebar. OP note, NOW VIEWING, locator and
+   copyright stay too. */
+@media (min-width: 641px) {
+    body[data-topnav="work"] .sidebar > ul > li.menu-section,
+    body[data-topnav="archive"] .sidebar > ul > li.menu-section {
+        display: none;
+    }
+}
+
+/* Home: subtract the bar height so the centered lattice stays centered. */
+body[data-section="home"] #home {
+    min-height: calc(100vh - var(--topbar-h));
+}
+
+/* ============================================================
+   Locator — a miniaturised archive lattice in the sidebar that
+   tracks the project you're scrolled to (Work + Archive). One cell
+   per project (scattered, empties drawn as background hairlines); a
+   3-wide window of 7 rows that slides to centre the active row.
+   Shown by JS via .is-visible; desktop-only (hidden in mobile.css).
+   ============================================================ */
+.locator {
+    --line: rgba(22, 20, 16, 0.10);
+    --ink: #26241f;
+    --tint: transparent;
+    --grid-accent: #2f5fdb;
+    display: none;
+    width: 100%;                  /* fills the sidebar column, 4 cells across */
+    text-align: right;
+    border-top: var(--border-hairline);
+    padding-top: var(--space-3);
+    margin-top: var(--space-4);
+    margin-bottom: var(--space-4);
+}
+
+.locator.is-visible { display: block; }
+
+.locator-label {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--color-text-faint);
+    margin-bottom: var(--space-2);
+}
+
+/* A window onto the grid: clips to 4 rows; the grid slides inside it. */
+.locator-viewport {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1 / 1;          /* 4 cols × 4 square rows */
+    width: 100%;
+}
+
+.locator-grid {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    /* match the archive lattice: hairline rules drawn by cell borders */
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    will-change: transform;
+}
+
+.loc-cell {
+    aspect-ratio: 1 / 1;          /* always square */
+    position: relative;
+    background: var(--tint);
+    border: none;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 0;
+    cursor: pointer;
+}
+
+.loc-empty {
+    cursor: default;
+    background: transparent;
+}
+
+/* The figure box mirrors .lattice-wrap .icon-inner (padded, centered). */
+.loc-fig {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18%;
+    color: var(--ink);
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.2s ease;
+}
+
+.loc-fig svg { display: block; width: 100%; height: 100%; }
+
+/* Cover SVGs carry their own colours and fill the box (archive parity). */
+.loc-fig img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.loc-cell:hover .loc-fig {
+    transform: scale(1.08);
+    color: var(--grid-accent);
+}
+
+/* Active = where you're scrolled. A faint accent wash marks the cell even
+   for colour-bearing cover icons; the glyph fallback also recolours. */
+.loc-cell.is-active {
+    background: color-mix(in srgb, var(--grid-accent) 14%, transparent);
+}
+.loc-cell.is-active .loc-fig { color: var(--grid-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+    .locator-grid { transition: none; }
 }
 
 /* ============================================================
@@ -2923,4 +3223,67 @@ body[data-section="home"] #home-shortcuts {
     .copyright {
         text-align: left;
     }
+}
+
+/* ============================================================
+   Easter egg — cartesian / blueprint grid overlay
+   Toggled by the topbar ⊞. A full-page graph-paper grid with an
+   origin crosshair at screen centre and a cursor coordinate
+   read-out. pointer-events:none, so it's pure decoration.
+   ============================================================ */
+.cartesian-grid {
+    --cart-minor: rgba(34, 86, 209, 0.07);
+    --cart-major: rgba(34, 86, 209, 0.14);
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    display: none;
+    background-image:
+        linear-gradient(var(--cart-minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--cart-minor) 1px, transparent 1px),
+        linear-gradient(var(--cart-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--cart-major) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    background-position: center center;
+}
+
+body.cartesian .cartesian-grid {
+    display: block;
+    animation: cart-in 0.45s ease both;
+}
+
+body.cartesian { cursor: crosshair; }
+
+/* Origin crosshair through the screen centre (the (0,0) axes). */
+.cartesian-grid::before,
+.cartesian-grid::after {
+    content: "";
+    position: absolute;
+    background: var(--color-accent);
+    opacity: 0.45;
+}
+.cartesian-grid::before { left: 50%; top: 0; bottom: 0; width: 1px; transform: translateX(-0.5px); }
+.cartesian-grid::after  { top: 50%; left: 0; right: 0; height: 1px; transform: translateY(-0.5px); }
+
+.cart-readout {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(8px, 8px);
+    font-family: var(--font-mono);
+    font-size: var(--size-xs);
+    letter-spacing: 0.06em;
+    color: var(--color-accent);
+    background: var(--color-muted);
+    padding: 2px 4px;
+}
+
+@keyframes cart-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.cartesian .cartesian-grid { animation: none; }
 }
