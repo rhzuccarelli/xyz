@@ -84,11 +84,13 @@ Each entry in `data/projects.json` looks like:
   "id": "MUS-001",
   "slug": "kava-post-tropical",
   "title": "Kava (post tropical)",
+  "subtitle": "a second title / tagline",
   "date": "2024-06",
   "module": "music",
   "tags": ["experimental"],
   "status": "published",
   "order": null,
+  "company": "CITYSENS/LEITAT",
   "description": "Free text. \\n inserts a newline.",
   "media": {
     "cover": "images/something.svg",
@@ -106,11 +108,13 @@ Each entry in `data/projects.json` looks like:
 | `id` | yes | `NNN-<MOD>`. Module codes: `DSG`, `FUR`, `ENG`, `MUS`, `ART`. NNN is a zero-padded global sequence shared across all modules. |
 | `slug` | no | URL fragment for the detail view; falls back to `id`. |
 | `title` | yes | Display title. |
+| `subtitle` | no | Optional second title / tagline. Rendered as a lead line above the description. |
 | `date` | no | ISO string (`YYYY` or `YYYY-MM`) or `null`. |
 | `module` | yes | One of: `design`, `furniture`, `engineering`, `music`, `art`. |
 | `tags` | no | Free-form array of strings. Shown in the list view. |
 | `status` | yes | `"published"` or `"draft"`. Drafts are hidden from the site. |
 | `order` | no | Optional integer for manual pinning (lower = earlier). |
+| `company` | no | Company / customer the project was made for. Rendered as a trailing line below the description. |
 | `description` | no | Plain text. Use `\n` for line breaks. |
 | `media.cover` | no | SVG or raster; used as the thumbnail in the list & grid. |
 | `media.gallery` | no | Array of `{ src, alt }`; opens as a carousel in the detail view. |
@@ -166,8 +170,8 @@ node scripts/projects.mjs lock <id>
 
 Prompts for the passphrase twice. After running, the entry in
 `data/projects.json` shrinks to `{ id, module, status: "locked", lock }`
-— every other field (title, slug, date, tags, description, media) is
-encrypted into `lock.ciphertext`. The site stops rendering the entry
+— every other field (title, subtitle, slug, date, tags, company,
+description, media) is encrypted into `lock.ciphertext`. The site stops rendering the entry
 entirely (it's not in the list, not in the grid, and `#/p/<id>`
 silently redirects to the index).
 
