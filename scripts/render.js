@@ -1396,7 +1396,7 @@ function paintWorkCaption(rawProject) {
         <span class="wc-id">${escapeHtml(p.id)}</span>
         <span class="wc-title">${escapeHtml(p.title)}</span>
         <p class="wc-meta">${escapeHtml(cat)} · ${escapeHtml(year)}</p>
-        <p class="wc-desc">${escapeHtml(rawProject.description || '')}</p>`;
+        <p class="wc-desc">${escapeHtml(p.description || '')}</p>`;
     body.classList.add('is-swapping');
     setTimeout(() => {
         body.innerHTML = html;
