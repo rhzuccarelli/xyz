@@ -2,6 +2,7 @@
   "id": "MOD-NNN",
   "slug": "lowercase-with-hyphens",
   "title": "Project title",
+  "subtitle": "Optional second title / tagline — shown above the description.",
   "date": "2025-05",
   "module": "design",
   "tags": ["optional", "free-form"],

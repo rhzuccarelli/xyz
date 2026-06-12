@@ -229,14 +229,18 @@ function mediaItemHTML(item, { eager = false } = {}) {
     return `<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
 }
 
-// The company/customer an entry was made for used to live tacked onto the end
-// of the description; it's now a field of its own. For display we fold it back
-// in as a trailing line so it reads exactly as before.
+// A project's body copy is assembled from three optional fields: an opening
+// subtitle (a "second title"), the description itself, and the company /
+// customer credit. Each used to be tucked inside the description text; they're
+// now their own fields, folded back together here so the copy reads as before —
+// subtitle on top, body in the middle, company credit at the end.
 function displayDescription(p) {
-    const desc = p.description || '';
-    const company = p.company ? String(p.company).trim() : '';
-    if (!company) return desc;
-    return desc ? `${desc}\n\n${company}` : company;
+    const parts = [
+        p.subtitle ? String(p.subtitle).trim() : '',
+        p.description || '',
+        p.company ? String(p.company).trim() : '',
+    ];
+    return parts.filter(Boolean).join('\n\n');
 }
 
 function normalizeProject(p) {

@@ -209,6 +209,12 @@
       </div>
 
       <div class="field">
+        <label for="f-subtitle">Subtitle</label>
+        <input type="text" id="f-subtitle" placeholder="a second title / tagline" />
+        <div class="hint">optional — shown as a lead line above the description</div>
+      </div>
+
+      <div class="field">
         <label for="f-slug">Slug</label>
         <input type="text" id="f-slug" placeholder="auto-generated from title" />
       </div>
@@ -449,6 +455,7 @@
 
       const id          = document.getElementById('f-id').value.trim();
       const title       = document.getElementById('f-title').value.trim();
+      const subtitle    = document.getElementById('f-subtitle').value.trim();
       const slugVal     = document.getElementById('f-slug').value.trim() || null;
       const module      = document.getElementById('f-module').value;
       const date        = document.getElementById('f-date').value.trim() || null;
@@ -496,6 +503,7 @@
         id,
         slug: slugVal,
         title,
+        ...(subtitle ? { subtitle } : {}),
         date,
         module,
         tags,
