@@ -117,6 +117,13 @@ input:focus-visible {
     text-align: right;
     border-right: var(--border-hairline);
     overflow-y: auto;
+    /* Sit above the cartesian-grid overlay (z-index 6) with an opaque
+       background so the grid is confined to the main content — never
+       painted over the sidebar (the topbar, z-index 30, already covers
+       the top edge the same way). */
+    position: relative;
+    z-index: 7;
+    background: var(--color-muted);
     /* Nav rides at the top; description blocks (work-caption, OP note,
        copyright, project-details) are pushed to the bottom. */
     display: flex;
@@ -175,6 +182,7 @@ input:focus-visible {
 .menu-toggle[data-target="home-desc"] {
     font-weight: 600;
     letter-spacing: 0.04em;
+    font-size: var(--size-sm);
     margin-bottom: var(--space-3);
 }
 
@@ -1342,22 +1350,22 @@ body[data-section="home"] .topbar {
 body[data-topnav="home"] .tb-nav-row { display: none; }
 body[data-topnav="home"] .tb-status-row { display: flex; }
 
-/* Easter-egg toggle sits at the far left (where the section title used to
-   be); the nav hugs the right edge. */
-.tb-egg {
-    font-size: var(--size-lg);
-    line-height: 1;
+/* Easter-egg toggle: the ".XYZ" of the ZUCCARELLI.XYZ name plots the
+   cartesian grid. Inherits the name's type so it reads as part of the word,
+   lighting up only on hover / when the grid is active. */
+.brand-egg {
+    font: inherit;
+    letter-spacing: inherit;
     background: none;
     border: none;
     padding: 0;
     cursor: pointer;
-    color: var(--color-text-faint);
-    transition: color 0.2s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    color: inherit;
+    transition: color 0.2s ease;
 }
-.tb-egg:hover { color: var(--color-accent); }
-.tb-egg.is-on {
+.brand-egg:hover,
+.brand-egg[aria-pressed="true"] {
     color: var(--color-accent);
-    transform: rotate(45deg);
 }
 
 .tb-nav {

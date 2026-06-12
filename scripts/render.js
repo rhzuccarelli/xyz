@@ -396,18 +396,29 @@ function stopHomeClock() {
     if (homeClockTimer) { clearInterval(homeClockTimer); homeClockTimer = null; }
 }
 
-// Easter egg: the topbar "⊞" plots a cartesian/blueprint grid over the whole
-// page (with origin crosshair + a live cursor read-out). Pure decoration —
-// the overlay is pointer-events:none, so it never blocks the page.
+// Easter egg: clicking the ".XYZ" of the ZUCCARELLI.XYZ name plots a
+// cartesian/blueprint grid over the main content (with origin crosshair + a
+// live cursor read-out). The name lives in both the sidebar and the home
+// topbar, so any ".XYZ" toggles it. Pure decoration — the overlay is
+// pointer-events:none, so it never blocks the page.
 function bindCartesianEgg() {
-    const egg = document.querySelector('.tb-egg');
+    const eggs = Array.from(document.querySelectorAll('.brand-egg'));
     const grid = document.querySelector('.cartesian-grid');
-    if (!egg || !grid) return;
+    if (!eggs.length || !grid) return;
     const readout = grid.querySelector('.cart-readout');
-    egg.addEventListener('click', () => {
+    const toggle = (e) => {
+        // The sidebar trigger sits inside the home link — don't navigate.
+        e.preventDefault();
+        e.stopPropagation();
         const on = document.body.classList.toggle('cartesian');
-        egg.classList.toggle('is-on', on);
-        egg.setAttribute('aria-pressed', on ? 'true' : 'false');
+        eggs.forEach(el => el.setAttribute('aria-pressed', on ? 'true' : 'false'));
+    };
+    eggs.forEach(el => {
+        el.addEventListener('click', toggle);
+        // Span triggers (inside the <a>) need explicit keyboard activation.
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') toggle(e);
+        });
     });
     // Cursor coordinates relative to the screen centre (the origin).
     window.addEventListener('pointermove', (e) => {
