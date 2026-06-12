@@ -229,6 +229,20 @@ function mediaItemHTML(item, { eager = false } = {}) {
     return `<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
 }
 
+// A project's body copy is assembled from three optional fields: an opening
+// subtitle (a "second title"), the description itself, and the company /
+// customer credit. Each used to be tucked inside the description text; they're
+// now their own fields, folded back together here so the copy reads as before —
+// subtitle on top, body in the middle, company credit at the end.
+function displayDescription(p) {
+    const parts = [
+        p.subtitle ? String(p.subtitle).trim() : '',
+        p.description || '',
+        p.company ? String(p.company).trim() : '',
+    ];
+    return parts.filter(Boolean).join('\n\n');
+}
+
 function normalizeProject(p) {
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
@@ -238,7 +252,7 @@ function normalizeProject(p) {
         id: p.id,
         title: p.title || '',
         module: p.module,
-        description: p.description || '',
+        description: displayDescription(p),
         status: p.status || 'published',
         cover: m.cover || null,
         gallery,
@@ -352,8 +366,24 @@ function setTopbar(mode) {
     document.querySelectorAll('.tb-group').forEach(g => {
         g.classList.toggle('is-open', g.dataset.tb === mode);
     });
+    if (mode) {
+        // The bar's height varies (Work fits one line; Archive's module filters
+        // can wrap at narrower widths). Publish the real height as --topbar-h so
+        // the feed's scroll-padding lands projects a consistent gap below it.
+        // Measure now, then again once the sublink unfold has settled (it can
+        // change the wrap and therefore the height).
+        measureTopbar();
+        setTimeout(measureTopbar, 380);
+    }
     if (mode === 'home') startHomeClock();
     else stopHomeClock();
+}
+
+function measureTopbar() {
+    const bar = document.querySelector('.topbar');
+    if (bar && bar.offsetHeight && document.body.dataset.topnav) {
+        document.documentElement.style.setProperty('--topbar-h', bar.offsetHeight + 'px');
+    }
 }
 
 let homeClockTimer = null;
@@ -370,18 +400,29 @@ function stopHomeClock() {
     if (homeClockTimer) { clearInterval(homeClockTimer); homeClockTimer = null; }
 }
 
-// Easter egg: the topbar "⊞" plots a cartesian/blueprint grid over the whole
-// page (with origin crosshair + a live cursor read-out). Pure decoration —
-// the overlay is pointer-events:none, so it never blocks the page.
+// Easter egg: clicking the ".XYZ" of the ZUCCARELLI.XYZ name plots a
+// cartesian/blueprint grid over the main content (with origin crosshair + a
+// live cursor read-out). The name lives in both the sidebar and the home
+// topbar, so any ".XYZ" toggles it. Pure decoration — the overlay is
+// pointer-events:none, so it never blocks the page.
 function bindCartesianEgg() {
-    const egg = document.querySelector('.tb-egg');
+    const eggs = Array.from(document.querySelectorAll('.brand-egg'));
     const grid = document.querySelector('.cartesian-grid');
-    if (!egg || !grid) return;
+    if (!eggs.length || !grid) return;
     const readout = grid.querySelector('.cart-readout');
-    egg.addEventListener('click', () => {
+    const toggle = (e) => {
+        // The sidebar trigger sits inside the home link — don't navigate.
+        e.preventDefault();
+        e.stopPropagation();
         const on = document.body.classList.toggle('cartesian');
-        egg.classList.toggle('is-on', on);
-        egg.setAttribute('aria-pressed', on ? 'true' : 'false');
+        eggs.forEach(el => el.setAttribute('aria-pressed', on ? 'true' : 'false'));
+    };
+    eggs.forEach(el => {
+        el.addEventListener('click', toggle);
+        // Span triggers (inside the <a>) need explicit keyboard activation.
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') toggle(e);
+        });
     });
     // Cursor coordinates relative to the screen centre (the origin).
     window.addEventListener('pointermove', (e) => {
@@ -452,7 +493,7 @@ function toGridProject(raw) {
         cover: raw.media?.cover || null,
         year: raw.date ? String(raw.date).slice(0, 4) : '—',
         module: mod,
-        description: raw.description || '',
+        description: displayDescription(raw),
     };
 }
 
@@ -885,6 +926,29 @@ function closeHomeOverlay() {
 // homepage); renderArchive consumes it once the archive feed has rendered.
 let pendingFeedScroll = null;
 
+// Scroll .main-content to a position. CSS scroll-snap silently cancels JS
+// smooth scrolling, so for a smooth tween we lift snap for the duration and
+// restore it on arrival — the target is itself a snap point, so the position
+// holds and the bar-relative landing is preserved.
+function scrollMainTo(top, smooth) {
+    if (!smooth || getComputedStyle(mainEl).scrollSnapType === 'none') {
+        mainEl.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+        return;
+    }
+    mainEl.style.scrollSnapType = 'none';
+    void mainEl.offsetHeight;   // force the 'none' to apply before the tween starts
+    mainEl.scrollTo({ top, behavior: 'smooth' });
+    let done = false;
+    const restore = () => {
+        if (done) return;
+        done = true;
+        mainEl.removeEventListener('scrollend', restore);
+        mainEl.style.scrollSnapType = '';
+    };
+    mainEl.addEventListener('scrollend', restore);
+    setTimeout(restore, 1000);   // fallback if scrollend never fires
+}
+
 // Smooth-scroll the on-page archive feed to a project's entry. Returns false
 // when the feed isn't mounted (e.g. opened from the homepage).
 function scrollToFeedEntry(id, smooth = true) {
@@ -892,17 +956,16 @@ function scrollToFeedEntry(id, smooth = true) {
     const sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
     const el = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
     if (!el) return false;
-    const behavior = smooth ? 'smooth' : 'auto';
     if (docScrolls()) {
         // Document scroller (mobile): land below the sticky top bar.
         const bar = document.querySelector('.sidebar');
         const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior });
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior: smooth ? 'smooth' : 'auto' });
     } else {
-        // Desktop scroller: land below the sticky topbar when one is shown.
-        const bar = document.body.dataset.topnav ? document.querySelector('.topbar') : null;
-        const barH = bar ? bar.offsetHeight : 0;
-        mainEl.scrollTo({ top: Math.max(0, el.offsetTop - barH), behavior });
+        // Desktop scroller: land the ribbon just below the sticky topbar — the
+        // same offset scroll-snap uses (scroll-padding-top), so it's a snap point.
+        const pad = parseFloat(getComputedStyle(mainEl).scrollPaddingTop) || 0;
+        scrollMainTo(Math.max(0, el.offsetTop - pad), smooth);
     }
     return true;
 }
@@ -1333,7 +1396,7 @@ function paintWorkCaption(rawProject) {
         <span class="wc-id">${escapeHtml(p.id)}</span>
         <span class="wc-title">${escapeHtml(p.title)}</span>
         <p class="wc-meta">${escapeHtml(cat)} · ${escapeHtml(year)}</p>
-        <p class="wc-desc">${escapeHtml(rawProject.description || '')}</p>`;
+        <p class="wc-desc">${escapeHtml(p.description || '')}</p>`;
     body.classList.add('is-swapping');
     setTimeout(() => {
         body.innerHTML = html;
@@ -1378,9 +1441,10 @@ let locPlaced = null;   // [{ p, r, c }]
 let locRows = 0;
 
 function buildLocatorLayout(items) {
-    // Seeded scatter (stable across re-mounts): 0–1 empty cells between
-    // projects, mirroring the archive grid's airy rhythm.
-    const rng = mul32(seedOf('locator'));
+    // Fresh scatter on every mount: 0–1 empty cells between projects,
+    // mirroring the archive grid's airy rhythm. A random seed each time
+    // means the INDEX lattice arranges itself differently on every load.
+    const rng = mul32((Math.random() * 4294967296) | 0);
     const placed = [];
     let cursor = Math.floor(rng() * LOC_COLS);
     for (const p of items) {
@@ -1916,6 +1980,14 @@ function applyRoute() {
 }
 
 window.addEventListener('hashchange', applyRoute);
+
+// Re-measure the bar when its width (and possibly wrap/height) changes.
+let topbarResizeTimer = null;
+window.addEventListener('resize', () => {
+    if (!document.body.dataset.topnav) return;
+    clearTimeout(topbarResizeTimer);
+    topbarResizeTimer = setTimeout(measureTopbar, 150);
+}, { passive: true });
 
 Promise.all([
     fetch('data/projects.json').then(r => r.json()),

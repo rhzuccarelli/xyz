@@ -28,7 +28,7 @@ const MODULES = ['design', 'furniture', 'engineering', 'music', 'art'];
 const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.tif', '.gif']);
 const STATUSES = ['draft', 'published', 'locked'];
 const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
-const PLAINTEXT_FIELDS = ['title', 'slug', 'date', 'tags', 'description', 'media'];
+const PLAINTEXT_FIELDS = ['title', 'subtitle', 'slug', 'date', 'tags', 'company', 'description', 'media'];
 
 const MODULE_SUFFIX = {
   design: 'DSG',
@@ -206,6 +206,12 @@ function validateEntry(p, idx, ids, slugs) {
   if (p.tags != null && !Array.isArray(p.tags)) {
     errors.push(`${where}: tags must be an array`);
   }
+  if (p.subtitle != null && typeof p.subtitle !== 'string') {
+    errors.push(`${where}: subtitle must be a string or null`);
+  }
+  if (p.company != null && typeof p.company !== 'string') {
+    errors.push(`${where}: company must be a string or null`);
+  }
   if (p.lock !== undefined) {
     errors.push(`${where}: non-locked entry has a "lock" field (run \`unlock\` to clear it)`);
   }
@@ -369,6 +375,7 @@ async function cmdAdd() {
     const id = (await ask('id:', suggestedId)) || suggestedId;
 
     const title = await ask('title:');
+    const subtitle = await ask('subtitle / second title (blank for none):');
     const slug = (await ask('slug:', slugify(title))) || slugify(title);
     const date = await ask('date (YYYY or YYYY-MM, blank for none):');
     const tagsRaw = await ask('tags (comma-separated, blank for none):');
@@ -376,6 +383,7 @@ async function cmdAdd() {
 
     // Add only supports plaintext statuses; use `lock <id>` afterwards.
     const status = (await ask('status (draft/published):', 'published')) || 'published';
+    const company = await ask('company / customer (blank for none):');
     const description = await ask('description (single line, use \\n for breaks):');
 
     // Cover + gallery accept a path to a file anywhere on disk; the file is
@@ -416,11 +424,13 @@ async function cmdAdd() {
       id,
       slug,
       title,
+      ...(subtitle ? { subtitle } : {}),
       date: date || null,
       module,
       tags,
       status,
       order: null,
+      ...(company ? { company } : {}),
       description: description.replace(/\\n/g, '\n'),
       media: { cover, gallery, audio, waveIndex },
     };

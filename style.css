@@ -46,7 +46,7 @@
 
     --transition-fast: 0.12s ease;
 
-    --topbar-h: 46px;   /* approx height of the sticky page bar (Work/Archive/Home) */
+    --topbar-h: 56px;   /* height of the sticky page bar (Work/Archive/Home) — feed projects snap just below it */
 }
 
 /* ============================================================
@@ -117,6 +117,13 @@ input:focus-visible {
     text-align: right;
     border-right: var(--border-hairline);
     overflow-y: auto;
+    /* Sit above the cartesian-grid overlay (z-index 6) with an opaque
+       background so the grid is confined to the main content — never
+       painted over the sidebar (the topbar, z-index 30, already covers
+       the top edge the same way). */
+    position: relative;
+    z-index: 7;
+    background: var(--color-muted);
     /* Nav rides at the top; description blocks (work-caption, OP note,
        copyright, project-details) are pushed to the bottom. */
     display: flex;
@@ -175,6 +182,7 @@ input:focus-visible {
 .menu-toggle[data-target="home-desc"] {
     font-weight: 600;
     letter-spacing: 0.04em;
+    font-size: var(--size-sm);
     margin-bottom: var(--space-3);
 }
 
@@ -1052,14 +1060,20 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 
 /* Taller bands and tighter stacking — no meta to separate entries.
    Reset the base .feed negative side margins since .main-content has
-   no padding in work context (full-bleed is achieved by padding: 0). */
+   no padding in work context (full-bleed is achieved by padding: 0).
+   No gap between entries: the figures stack flush so there is never an
+   empty band above a project as you scroll to it. */
 .feed--work {
-    gap: var(--space-4);
+    gap: 0;
     margin: 0;
 }
 
 .feed--work .feed-figure {
-    height: clamp(560px, 90vh, 1080px);
+    /* Fill the whole visible height: the viewport minus the sticky topbar, so
+       the band runs flush from the bar's bottom edge to the bottom of the
+       screen (Work + Archive). --topbar-h is the bar's real measured height
+       (set by render.js); scroll-padding lands the ribbon right under the bar. */
+    height: calc(100svh - var(--topbar-h));
     transition: border-color 0.28s ease;
 }
 
@@ -1069,9 +1083,11 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
 
 .feed--work .feed-entry {
     display: flex;
-    align-items: center;
-    min-height: 100svh;
-    position: relative;
+    align-items: flex-start;        /* ribbon rides the top, not centred */
+    position: relative;             /* height = the figure; no empty band that
+                                       would show as a gap above the next one */
+    scroll-snap-align: start;        /* settle each project just below the bar
+                                        (offset comes from scroll-padding-top) */
 }
 
 .feed--work .feed-entry.is-active .feed-figure {
@@ -1295,12 +1311,27 @@ body[data-topnav] .topbar {
     body[data-topnav] .sidebar {
         padding-top: var(--space-3);
     }
+    /* Feed projects snap with their ribbon flush against the sticky bar: the
+       snap target's top lands exactly on the bar's bottom edge (no gap), so the
+       full-height band touches the bar at the top and the screen at the bottom.
+       Proximity keeps free scrolling gentle. */
+    body[data-section="work"] .main-content,
+    body[data-section="archive"] .main-content {
+        scroll-snap-type: y proximity;
+        scroll-padding-top: var(--topbar-h);
+    }
 }
 
 /* Archive keeps horizontal padding, so bleed the bar out over the sides to
    span full width like Work. Top margin stays 0 → flush, identical to Work. */
 body[data-section="archive"] .topbar {
     margin: 0 calc(-1 * var(--space-4)) var(--space-4);
+}
+
+/* Work: drop the bar's bottom margin so the first ribbon — shown at page-top
+   before any snap — sits flush against the bar, matching the snapped entries. */
+body[data-section="work"] .topbar {
+    margin-bottom: 0;
 }
 
 body[data-section="home"] .topbar {
@@ -1319,22 +1350,22 @@ body[data-section="home"] .topbar {
 body[data-topnav="home"] .tb-nav-row { display: none; }
 body[data-topnav="home"] .tb-status-row { display: flex; }
 
-/* Easter-egg toggle sits at the far left (where the section title used to
-   be); the nav hugs the right edge. */
-.tb-egg {
-    font-size: var(--size-lg);
-    line-height: 1;
+/* Easter-egg toggle: the ".XYZ" of the ZUCCARELLI.XYZ name plots the
+   cartesian grid. Inherits the name's type so it reads as part of the word,
+   lighting up only on hover / when the grid is active. */
+.brand-egg {
+    font: inherit;
+    letter-spacing: inherit;
     background: none;
     border: none;
     padding: 0;
     cursor: pointer;
-    color: var(--color-text-faint);
-    transition: color 0.2s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    color: inherit;
+    transition: color 0.2s ease;
 }
-.tb-egg:hover { color: var(--color-accent); }
-.tb-egg.is-on {
+.brand-egg:hover,
+.brand-egg[aria-pressed="true"] {
     color: var(--color-accent);
-    transform: rotate(45deg);
 }
 
 .tb-nav {
@@ -1348,9 +1379,10 @@ body[data-topnav="home"] .tb-status-row { display: flex; }
 .tb-nav a { text-decoration: none; }
 
 .tb-top {
+    font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: 0.04em;
-    font-size: var(--size-md);
+    font-size: var(--size-sm);
 }
 
 .tb-sub {
@@ -1441,6 +1473,44 @@ body[data-topnav="archive"] [data-tb="archive"] > .tb-top {
     body[data-topnav="work"] .sidebar > ul > li.menu-section,
     body[data-topnav="archive"] .sidebar > ul > li.menu-section {
         display: none;
+    }
+}
+
+/* ------------------------------------------------------------------
+   Work / Archive sidebar re-stack (desktop). The live description
+   ("NOW VIEWING") rides at the TOP — its top hairline lines up with the
+   topbar's bottom rule so a single line runs unbroken across the page.
+   The OP module and the INDEX locator drop to the BOTTOM, just above the
+   © line, OP above INDEX. Reordered with flex `order` so home / detail /
+   shop keep their default stacking; mobile is owned by mobile.css.
+   ------------------------------------------------------------------ */
+@media (min-width: 641px) {
+    /* Description block → top, flush under the brand: its border-top sits on
+       the topbar's bottom rule (the brand row ends level with the bar). */
+    body[data-section="work"] .sidebar .work-caption,
+    body[data-section="archive"] .sidebar .work-caption {
+        order: 1;
+        margin-top: 0;
+    }
+    /* Bottom cluster, top→bottom: OP module → INDEX → back-to-grid → ©.
+       margin-top:auto on the first member drops the whole cluster down. */
+    body[data-section="work"] .sidebar #op-note,
+    body[data-section="archive"] .sidebar #op-note {
+        order: 10;
+        margin-top: auto;
+    }
+    body[data-section="work"] .sidebar .locator,
+    body[data-section="archive"] .sidebar .locator {
+        order: 11;
+    }
+    body[data-section="work"] .sidebar .archive-top,
+    body[data-section="archive"] .sidebar .archive-top {
+        order: 12;
+    }
+    body[data-section="work"] .sidebar .note-block:has(.copyright),
+    body[data-section="archive"] .sidebar .note-block:has(.copyright) {
+        order: 13;
+        margin-top: 0;       /* the OP module owns the auto gap now */
     }
 }
 
