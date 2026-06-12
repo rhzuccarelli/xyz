@@ -229,6 +229,16 @@ function mediaItemHTML(item, { eager = false } = {}) {
     return `<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
 }
 
+// The company/customer an entry was made for used to live tacked onto the end
+// of the description; it's now a field of its own. For display we fold it back
+// in as a trailing line so it reads exactly as before.
+function displayDescription(p) {
+    const desc = p.description || '';
+    const company = p.company ? String(p.company).trim() : '';
+    if (!company) return desc;
+    return desc ? `${desc}\n\n${company}` : company;
+}
+
 function normalizeProject(p) {
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
@@ -238,7 +248,7 @@ function normalizeProject(p) {
         id: p.id,
         title: p.title || '',
         module: p.module,
-        description: p.description || '',
+        description: displayDescription(p),
         status: p.status || 'published',
         cover: m.cover || null,
         gallery,
@@ -468,7 +478,7 @@ function toGridProject(raw) {
         cover: raw.media?.cover || null,
         year: raw.date ? String(raw.date).slice(0, 4) : '—',
         module: mod,
-        description: raw.description || '',
+        description: displayDescription(raw),
     };
 }
 
@@ -1416,9 +1426,10 @@ let locPlaced = null;   // [{ p, r, c }]
 let locRows = 0;
 
 function buildLocatorLayout(items) {
-    // Seeded scatter (stable across re-mounts): 0–1 empty cells between
-    // projects, mirroring the archive grid's airy rhythm.
-    const rng = mul32(seedOf('locator'));
+    // Fresh scatter on every mount: 0–1 empty cells between projects,
+    // mirroring the archive grid's airy rhythm. A random seed each time
+    // means the INDEX lattice arranges itself differently on every load.
+    const rng = mul32((Math.random() * 4294967296) | 0);
     const placed = [];
     let cursor = Math.floor(rng() * LOC_COLS);
     for (const p of items) {

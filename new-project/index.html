@@ -244,6 +244,12 @@
         </div>
 
         <div class="field">
+          <label for="f-company">Company / Customer</label>
+          <input type="text" id="f-company" placeholder="CITYSENS/LEITAT" />
+          <div class="hint">who you made it for — shown beneath the description</div>
+        </div>
+
+        <div class="field">
           <label for="f-description">Description</label>
           <textarea id="f-description" rows="4"></textarea>
         </div>
@@ -452,6 +458,7 @@
       const orderRaw    = document.getElementById('f-order').value.trim();
       const order       = orderRaw !== '' ? parseInt(orderRaw, 10) : null;
       const description = document.getElementById('f-description').value || null;
+      const company     = document.getElementById('f-company').value.trim();
 
       const surfaceChecked = document.querySelectorAll('#f-surface input[type="checkbox"]:checked');
       const surface = Array.from(surfaceChecked).map(cb => cb.value);
@@ -495,6 +502,7 @@
         status: entryStatus,
         order,
         description,
+        ...(company ? { company } : {}),
         media: { cover, gallery, audio, waveIndex },
         ...(surface.length ? { surface } : {}),
         ...(forSaleOn ? { forSale: {

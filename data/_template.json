@@ -7,6 +7,7 @@
   "tags": ["optional", "free-form"],
   "status": "published",
   "order": null,
+  "company": "Company or customer you worked for — shown beneath the description.",
   "description": "Free text. Newlines (\\n) are preserved.",
   "media": {
     "cover": "images/something.svg",
