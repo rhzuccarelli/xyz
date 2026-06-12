@@ -440,6 +440,17 @@ function setActiveSection(name) {
     document.querySelectorAll('.sb-section').forEach(li => {
         li.classList.toggle('is-active', li.dataset.section === name);
     });
+    // The Work submenu is force-opened by renderWork (#work-sub.open). Hash
+    // navigation never reloads, so collapse it again whenever we leave Work —
+    // otherwise the Engineering / Product row stays stuck open on Shop /
+    // Archive (most visible in the mobile top bar).
+    if (name !== 'work') {
+        const workSub = document.getElementById('work-sub');
+        if (workSub && workSub.classList.contains('open')) {
+            workSub.classList.remove('open');
+            document.querySelector('[data-target="work-sub"]')?.setAttribute('aria-expanded', 'false');
+        }
+    }
 }
 
 function markActiveSidebarLink(hash, moduleFilter) {
