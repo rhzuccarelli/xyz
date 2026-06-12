@@ -352,8 +352,24 @@ function setTopbar(mode) {
     document.querySelectorAll('.tb-group').forEach(g => {
         g.classList.toggle('is-open', g.dataset.tb === mode);
     });
+    if (mode) {
+        // The bar's height varies (Work fits one line; Archive's module filters
+        // can wrap at narrower widths). Publish the real height as --topbar-h so
+        // the feed's scroll-padding lands projects a consistent gap below it.
+        // Measure now, then again once the sublink unfold has settled (it can
+        // change the wrap and therefore the height).
+        measureTopbar();
+        setTimeout(measureTopbar, 380);
+    }
     if (mode === 'home') startHomeClock();
     else stopHomeClock();
+}
+
+function measureTopbar() {
+    const bar = document.querySelector('.topbar');
+    if (bar && bar.offsetHeight && document.body.dataset.topnav) {
+        document.documentElement.style.setProperty('--topbar-h', bar.offsetHeight + 'px');
+    }
 }
 
 let homeClockTimer = null;
@@ -885,6 +901,29 @@ function closeHomeOverlay() {
 // homepage); renderArchive consumes it once the archive feed has rendered.
 let pendingFeedScroll = null;
 
+// Scroll .main-content to a position. CSS scroll-snap silently cancels JS
+// smooth scrolling, so for a smooth tween we lift snap for the duration and
+// restore it on arrival — the target is itself a snap point, so the position
+// holds and the bar-relative landing is preserved.
+function scrollMainTo(top, smooth) {
+    if (!smooth || getComputedStyle(mainEl).scrollSnapType === 'none') {
+        mainEl.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+        return;
+    }
+    mainEl.style.scrollSnapType = 'none';
+    void mainEl.offsetHeight;   // force the 'none' to apply before the tween starts
+    mainEl.scrollTo({ top, behavior: 'smooth' });
+    let done = false;
+    const restore = () => {
+        if (done) return;
+        done = true;
+        mainEl.removeEventListener('scrollend', restore);
+        mainEl.style.scrollSnapType = '';
+    };
+    mainEl.addEventListener('scrollend', restore);
+    setTimeout(restore, 1000);   // fallback if scrollend never fires
+}
+
 // Smooth-scroll the on-page archive feed to a project's entry. Returns false
 // when the feed isn't mounted (e.g. opened from the homepage).
 function scrollToFeedEntry(id, smooth = true) {
@@ -892,17 +931,16 @@ function scrollToFeedEntry(id, smooth = true) {
     const sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
     const el = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
     if (!el) return false;
-    const behavior = smooth ? 'smooth' : 'auto';
     if (docScrolls()) {
         // Document scroller (mobile): land below the sticky top bar.
         const bar = document.querySelector('.sidebar');
         const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior });
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior: smooth ? 'smooth' : 'auto' });
     } else {
-        // Desktop scroller: land below the sticky topbar when one is shown.
-        const bar = document.body.dataset.topnav ? document.querySelector('.topbar') : null;
-        const barH = bar ? bar.offsetHeight : 0;
-        mainEl.scrollTo({ top: Math.max(0, el.offsetTop - barH), behavior });
+        // Desktop scroller: land the ribbon just below the sticky topbar — the
+        // same offset scroll-snap uses (scroll-padding-top), so it's a snap point.
+        const pad = parseFloat(getComputedStyle(mainEl).scrollPaddingTop) || 0;
+        scrollMainTo(Math.max(0, el.offsetTop - pad), smooth);
     }
     return true;
 }
@@ -1916,6 +1954,14 @@ function applyRoute() {
 }
 
 window.addEventListener('hashchange', applyRoute);
+
+// Re-measure the bar when its width (and possibly wrap/height) changes.
+let topbarResizeTimer = null;
+window.addEventListener('resize', () => {
+    if (!document.body.dataset.topnav) return;
+    clearTimeout(topbarResizeTimer);
+    topbarResizeTimer = setTimeout(measureTopbar, 150);
+}, { passive: true });
 
 Promise.all([
     fetch('data/projects.json').then(r => r.json()),
