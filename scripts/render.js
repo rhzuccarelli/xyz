@@ -229,14 +229,10 @@ function mediaItemHTML(item, { eager = false } = {}) {
     return `<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
 }
 
-// A project's body copy is assembled from three optional fields: an opening
-// subtitle (a "second title"), the description itself, and the company /
-// customer credit. Each used to be tucked inside the description text; they're
-// now their own fields, folded back together here so the copy reads as before —
-// subtitle on top, body in the middle, company credit at the end.
+// Body copy: description + company credit (subtitle is kept separate so it
+// can be rendered with its own visual style).
 function displayDescription(p) {
     const parts = [
-        p.subtitle ? String(p.subtitle).trim() : '',
         p.description || '',
         p.company ? String(p.company).trim() : '',
     ];
@@ -252,6 +248,7 @@ function normalizeProject(p) {
         id: p.id,
         title: p.title || '',
         module: p.module,
+        subtitle: p.subtitle ? String(p.subtitle).trim() : '',
         description: displayDescription(p),
         status: p.status || 'published',
         cover: m.cover || null,
@@ -330,7 +327,12 @@ function setSidebarMode(mode, project) {
         const moduleEl = details.querySelector('.project-module');
         const privateBadge = project.isPrivate ? ' · PRIVATE' : '';
         moduleEl.textContent = `${project.module}${privateBadge}`;
-        details.querySelector('.project-description').textContent = project.description || '';
+        const descEl = details.querySelector('.project-description');
+        if (project.subtitle) {
+            descEl.innerHTML = `<span class="project-subtitle">${escapeHtml(project.subtitle)}</span>${escapeHtml(project.description || '')}`;
+        } else {
+            descEl.textContent = project.description || '';
+        }
         const buyEl = details.querySelector('.project-buy');
         const fs = project.forSale;
         if (fs && fs.url) {
@@ -496,6 +498,13 @@ const MODULE_GLYPH = {
 
 function toGridProject(raw) {
     const mod = raw.module || '';
+    // Overlay description: keep subtitle inline since the overlay renders
+    // all copy as one block (no separate subtitle element).
+    const fullDesc = [
+        raw.subtitle ? String(raw.subtitle).trim() : '',
+        raw.description || '',
+        raw.company ? String(raw.company).trim() : '',
+    ].filter(Boolean).join('\n\n');
     return {
         id: raw.id,
         title: raw.title || '',
@@ -504,7 +513,7 @@ function toGridProject(raw) {
         cover: raw.media?.cover || null,
         year: raw.date ? String(raw.date).slice(0, 4) : '—',
         module: mod,
-        description: displayDescription(raw),
+        description: fullDesc,
     };
 }
 
@@ -981,14 +990,17 @@ function scrollToFeedEntry(id, smooth = true) {
     return true;
 }
 
-// The popup's "open full entry" action: close the popup and move down to the
-// project in the feed below. If the feed isn't on the page (homepage), hop to
-// the archive and let renderArchive land on it.
+// The popup's "open full entry" action: close the popup and navigate to the
+// project's natural home — work section if it has a work/* surface tag,
+// archive otherwise. If the feed is already mounted, scroll directly.
 function openFullEntry(id) {
     closeHomeOverlay();
     if (!scrollToFeedEntry(id)) {
+        const raw = allProjects.find(p => p.id === id);
+        const surfaces = (raw && Array.isArray(raw.surface)) ? raw.surface : [];
+        const workSurface = surfaces.find(s => s.startsWith('work/'));
         pendingFeedScroll = id;
-        location.hash = '#/archive';
+        location.hash = workSurface ? `#/${workSurface}` : '#/archive';
     }
 }
 
@@ -1190,7 +1202,8 @@ function buildFeedSlides(p, { hideCover = false, hideDesc = false, imagesOnly = 
     const slides = [];
     if (visible.length) slides.push({ type: 'media', item: visible[0], lead: true });
     else slides.push({ type: 'glyph' });                        // line-art fallback
-    if (!hideDesc && p.description) slides.push({ type: 'desc', text: p.description, id: p.id });
+    const noteText = [p.subtitle, p.description].filter(Boolean).join('\n\n');
+    if (!hideDesc && noteText) slides.push({ type: 'desc', text: noteText, id: p.id });
     for (let i = 1; i < visible.length; i++) slides.push({ type: 'media', item: visible[i] });
     return slides;
 }
@@ -1368,16 +1381,6 @@ function updateWorkActive() {
         updateLocator(id);
     }
 
-    // Update sidebar counter
-    const wcIndex = document.querySelector('.wc-index');
-    if (wcIndex) {
-        const entries = feedEl.querySelectorAll('.feed-entry');
-        const idx = Array.from(entries).indexOf(best);
-        if (idx >= 0) {
-            wcIndex.textContent = `${idx + 1} / ${entries.length}`;
-        }
-    }
-
     // Hide scroll hint once user has scrolled past the first entry;
     // on single-entry feeds it stays visible permanently.
     const hint = feedEl.querySelector('.work-scroll-hint');
@@ -1407,7 +1410,8 @@ function paintWorkCaption(rawProject) {
         <span class="wc-id">${escapeHtml(p.id)}</span>
         <span class="wc-title">${escapeHtml(p.title)}</span>
         <p class="wc-meta">${escapeHtml(cat)} · ${escapeHtml(year)}</p>
-        <p class="wc-desc">${escapeHtml(p.description || '')}</p>`;
+        ${p.subtitle ? `<p class="wc-subtitle">${escapeHtml(p.subtitle)}</p>` : ''}
+        ${p.description ? `<p class="wc-desc">${escapeHtml(p.description)}</p>` : ''}`;
     body.classList.add('is-swapping');
     setTimeout(() => {
         body.innerHTML = html;
@@ -1653,17 +1657,11 @@ function renderWorkSection(slug) {
         workToggle?.setAttribute('aria-expanded', 'true');
     }
 
-    pageScrollTo({ top: 0 });
-
     // Show the sidebar live-caption and track the active entry on scroll.
     const cap = document.querySelector('.work-caption');
     if (projects.length) {
         if (cap) cap.classList.add('is-visible');
         mountLocator(projects);
-
-        // Set sidebar counter immediately (before first scroll event)
-        const wcIndex = document.querySelector('.wc-index');
-        if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
 
         // Inject in-feed scroll hint inside the first entry
         const hint = document.createElement('p');
@@ -1678,6 +1676,18 @@ function renderWorkSection(slug) {
         setTimeout(updateWorkActive, 150);
     } else if (cap) {
         cap.classList.remove('is-visible');
+    }
+
+    // Land on a specific project (from "open full entry" on the homepage)
+    // once layout has settled, else start at the top.
+    const target = pendingFeedScroll;
+    pendingFeedScroll = null;
+    if (target) {
+        const jump = () => scrollToFeedEntry(target, false);
+        requestAnimationFrame(() => requestAnimationFrame(jump));
+        setTimeout(jump, 160);
+    } else {
+        pageScrollTo({ top: 0 });
     }
 }
 
@@ -1781,8 +1791,6 @@ function renderArchive(filter, view, scrollTo) {
         // Locator (and the caption + back-to-grid) stay hidden while the grid
         // owns the screen, then reveal together on scroll into the feed.
         mountLocator(projects, { startHidden: true });
-        const wcIndex = document.querySelector('.wc-index');
-        if (wcIndex) wcIndex.textContent = `1 / ${projects.length}`;
         bindWorkScroll();
         const sync = () => { updateWorkActive(); updateArchiveCaption(); };
         requestAnimationFrame(() => requestAnimationFrame(sync));
