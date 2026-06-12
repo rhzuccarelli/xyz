@@ -67,7 +67,7 @@ body {
     background: var(--color-muted);
     color: var(--color-primary);
     font-family: var(--font-mono);
-    font-size: 9pt;
+    font-size: 10pt;
     line-height: var(--leading-tight);
     -webkit-font-smoothing: antialiased;
 }
