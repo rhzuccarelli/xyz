@@ -1371,9 +1371,10 @@ body[data-topnav="home"] .tb-status-row { display: flex; }
 .tb-nav a { text-decoration: none; }
 
 .tb-top {
+    font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: 0.04em;
-    font-size: var(--size-md);
+    font-size: var(--size-sm);
 }
 
 .tb-sub {
