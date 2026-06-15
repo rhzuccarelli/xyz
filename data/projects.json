@@ -138,11 +138,6 @@
     "surface": [
       "landing",
       "own/editions"
-    ],
-    "forSale": {
-      "url": "https://buy.stripe.com",
-      "price": "32",
-      "note": "limited edition, 50 copies"
-    }
+    ]
   }
 ]
