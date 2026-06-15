@@ -1889,6 +1889,55 @@ function renderHomepage() {
     pageScrollTo({ top: 0 });
 }
 
+// Mobile work page: a vertical stack of landscape image cards, one per project.
+// Tapping a card opens the same peek sheet as the homepage lattice.
+// Uses the first real photo (not the procedural glyph) for each entry.
+function renderWorkMobileGrid(projects, emptyText) {
+    stopAllAudio();
+    waveObjects.length = 0;
+    projectRows.innerHTML = '';
+    projectSection.classList.remove('lattice-wrap');
+    projectSection.innerHTML = '';
+
+    if (!projects.length) {
+        const empty = document.createElement('p');
+        empty.className = 'shop-empty';
+        empty.textContent = emptyText || 'No entries yet.';
+        projectRows.appendChild(empty);
+    } else {
+        const grid = document.createElement('div');
+        grid.className = 'work-m-grid';
+        projects.forEach(raw => {
+            const p = normalizeProject(raw);
+            const photo = (p.gallery.find(g => g.type === 'image') || {}).src || p.cover;
+            const card = document.createElement('div');
+            card.className = 'work-m-card';
+            card.dataset.id = p.id;
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('aria-label', p.title);
+            if (photo) {
+                card.innerHTML = `<img src="${escapeHtml(photo)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />`
+                    + `<div class="work-m-label"><span class="work-m-label-title">${escapeHtml(p.title)}</span></div>`;
+            } else {
+                card.innerHTML = `<div class="work-m-card-glyph">${homeGlyphSvg(MODULE_GLYPH[p.module] || 'wave', p.id, 1)}</div>`
+                    + `<div class="work-m-label"><span class="work-m-label-title">${escapeHtml(p.title)}</span></div>`;
+            }
+            card.addEventListener('click', () => openOverlayById(p.id));
+            card.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOverlayById(p.id); }
+            });
+            grid.appendChild(card);
+        });
+        projectRows.appendChild(grid);
+    }
+
+    projectList.hidden = false;
+    projectSection.hidden = true;
+    feedEl.hidden = true;
+    shopGridEl.hidden = true;
+}
+
 function renderWorkSection(slug) {
     stopAllAudio();
     hideAllStages();
@@ -1920,16 +1969,11 @@ function renderWorkSection(slug) {
         workToggle?.setAttribute('aria-expanded', 'true');
     }
 
-    // Mobile: Work reads as a simple index list (like the archive list); tapping
-    // a row unrolls the same peek sheet as the homepage lattice. No ribbon feed,
-    // no sidebar caption/locator (those are the desktop experience).
+    // Mobile: Work shows landscape image cards you scroll through; tapping a
+    // card unrolls the peek sheet. No index rows, no ribbon feed, no sidebar.
     if (isMobile()) {
         homeProjects = projects.map(toGridProject);   // drives the sheet's prev/next
-        renderListView({
-            list: projects,
-            openOverlay: true,
-            emptyText: slug === 'all' ? 'No work entries yet.' : 'No entries yet.',
-        });
+        renderWorkMobileGrid(projects, slug === 'all' ? 'No work entries yet.' : 'No entries yet.');
         pageScrollTo({ top: 0 });
         return;
     }
@@ -2181,7 +2225,7 @@ function renderShop() {
 
     floor.innerHTML = '';
     if (!items.length) {
-        floor.innerHTML = `<p class="shop-empty">Nothing for sale right now.</p>`;
+        floor.innerHTML = `<p class="shop-empty">The room is bare for now. The workshop is not.</p>`;
     } else {
         const frag = document.createDocumentFragment();
         items.forEach((raw) => {

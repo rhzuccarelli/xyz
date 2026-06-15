@@ -497,6 +497,77 @@
     /* Tighten plinth caption typography for phone. */
     .s3-h-title { font-size: 18px; }
     .s3-name    { font-size: 13px; }
+
+    /* ============================================================
+       Work page — mobile landscape image grid
+       Replaces the index-list rows with a vertical stack of
+       landscape photo cards. Each card is full-width with a fixed
+       4:3 aspect ratio (cover + object-fit:cover keeps proportions
+       constant regardless of the source image dimensions).
+       Tapping a card opens the same peek sheet as the home lattice.
+       ============================================================ */
+    body[data-section="work"] .project-list {
+        display: block;
+    }
+
+    .work-m-grid {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-top: var(--space-3);
+    }
+
+    .work-m-card {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        cursor: pointer;
+        background: var(--color-secondary);
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .work-m-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.3s ease;
+    }
+
+    .work-m-card:active img {
+        transform: scale(1.02);
+    }
+
+    .work-m-card-glyph {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20%;
+        color: var(--color-text-mute);
+    }
+
+    /* Title strip that fades up from the bottom on load */
+    .work-m-label {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: var(--space-3) var(--space-3) var(--space-2);
+        background: linear-gradient(transparent, rgba(0,0,0,0.55));
+        pointer-events: none;
+    }
+
+    .work-m-label-title {
+        font-family: var(--font-display);
+        font-size: 1.1em;
+        font-weight: 500;
+        color: #fff;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+    }
 }
 
 /* bottom bar exists at all widths but only shows on mobile + tweak */
