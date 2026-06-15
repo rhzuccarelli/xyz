@@ -2372,7 +2372,13 @@ Promise.all([
     fetch('data/sections.json').then(r => r.json()).catch(() => ({})),
 ])
     .then(([projects, sect]) => {
-        allProjects = projects;
+        // Sort by the optional "order" field: numeric values come first
+        // (ascending); null / missing values keep their original JSON order.
+        allProjects = projects.slice().sort((a, b) => {
+            const oa = a.order ?? Infinity;
+            const ob = b.order ?? Infinity;
+            return oa - ob;
+        });
         sections = sect;
         restoreUnlockedSession();
         bindUnlockForm();
