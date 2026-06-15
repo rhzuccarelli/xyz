@@ -245,7 +245,8 @@
        sidebar top-bar on home too — it carries the brand and the three
        doors just like the desktop topbar status row does. Override the
        desktop `display:none` that normally hides the sidebar on home. */
-    body[data-section="home"] .sidebar {
+    body[data-section="home"] .sidebar,
+    body[data-section="own"] .sidebar {
         display: flex;
     }
 
