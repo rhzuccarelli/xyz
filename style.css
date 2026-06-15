@@ -1474,6 +1474,9 @@ body[data-topnav="archive"] [data-tb="archive"] > .tb-top {
     font-size: var(--size-sm);
 }
 .tb-name { font-weight: 600; letter-spacing: 0.04em; }
+/* "ZUCCARELLI" links home (the topbar name has no sidebar fallback on the
+   shop); ".XYZ" stays the easter-egg button beside it. */
+.tb-home-link { color: inherit; text-decoration: none; }
 .tb-version,
 .tb-clock {
     color: var(--color-text-mute);
