@@ -2346,30 +2346,29 @@ body[data-section="home"] #home-shortcuts {
    ============================================================ */
 
 /* Size the island so its cells match the archive grid (≈ the content width
-   over 12 columns) and the whole 11×7 footprint always fits the viewport.
-   We drive it off HEIGHT with a fixed 11/7 aspect-ratio (width follows), so
-   the vertical bound is honoured no matter the screen: the grid height is
-   capped by the space below the topbar, by what 94vw allows, and by the
-   archive cell size × 7 rows. Padding is dropped (the map furniture sits
-   outside the wrap) so the cells fill it edge to edge. */
+   over 12 columns) while the whole 11×7 footprint always fits the viewport.
+   We bound the *cell* directly — the smaller of the archive cell size, what
+   7 rows can occupy below the topbar, and what 11 columns can occupy across
+   the screen — then set the grid width to cell × 11. Because both the grid's
+   width (≤94vw) and its height (7 × cell ≤ available height) are bounded, it
+   can never overflow either axis, whatever the flex chain does. Padding is
+   dropped (the map furniture sits outside the wrap) so the cells fill it. */
 body[data-section="home"] .home-grid-wrap.lattice-wrap.land-map {
-    --archive-cell: calc((var(--width-content) - 52px) / 12);
-    aspect-ratio: 11 / 7;
     width: auto;
-    height: min(
-        calc(100svh - var(--topbar-h) - 80px),
-        calc(94vw * 7 / 11),
-        calc(var(--archive-cell) * 7)
-    );
-    /* Don't let the flex column stretch the width — keep it tied to the
-       aspect-ratio so the height bound governs the size. */
-    align-self: center;
     padding: 0;
+    align-self: center;
 }
 
-/* The coastline is drawn per-cell, so drop the container's top/left border
-   and add it back only where land meets water (or the grid edge). */
 .land-map .grid {
+    --cell: min(
+        calc((var(--width-content) - 52px) / 12),
+        calc((100svh - var(--topbar-h) - 90px) / 7),
+        calc(94vw / 11)
+    );
+    width: calc(var(--cell) * 11);
+    margin: 0 auto;
+    /* The coastline is drawn per-cell, so drop the container's top/left border
+       and add it back only where land meets water (or the grid edge). */
     border-top: none;
     border-left: none;
 }
@@ -2380,32 +2379,6 @@ body[data-section="home"] .home-grid-wrap.lattice-wrap.land-map {
 .map-furniture { display: none; }
 body.home-citymap #home { position: relative; }
 body.home-citymap .map-furniture { display: block; }
-
-.map-furniture .mm-compass {
-    position: absolute;
-    top: 22px;
-    right: 26px;
-    width: 38px;
-    height: 38px;
-    color: rgba(38, 36, 31, 0.4);
-}
-.map-furniture .mm-compass svg { width: 100%; height: 100%; display: block; }
-.map-furniture .mm-compass circle { stroke-width: 0.75; }
-.map-furniture .mm-compass .needle-n { fill: currentColor; }
-.map-furniture .mm-compass .needle-s { color: rgba(38, 36, 31, 0.22); }
-.map-furniture .mm-compass-n {
-    position: absolute;
-    top: -2px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: var(--font-mono);
-    font-size: 7.5px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: rgba(38, 36, 31, 0.42);
-    background: var(--color-muted);
-    padding: 0 2px;
-}
 
 .map-furniture .mm-scale {
     position: absolute;
