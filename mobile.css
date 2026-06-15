@@ -239,11 +239,22 @@
        phone the shrink-to-fit flex chain collapsed it (~90px). Make
        every link of the chain full-width and let the 1fr columns size
        the cells. The in-grid door cells (WK/SH/AR) remain the nav,
-       exactly as on desktop; the caption stays the signature. */
+       exactly as on desktop; the caption stays the signature.
+
+       Unlike desktop, the topbar is hidden on mobile, so we show the
+       sidebar top-bar on home too — it carries the brand and the three
+       doors just like the desktop topbar status row does. Override the
+       desktop `display:none` that normally hides the sidebar on home. */
+    body[data-section="home"] .sidebar {
+        display: flex;
+    }
+
     body[data-section="home"] #home {
         align-items: center;
         justify-content: center;
-        min-height: 100svh;
+        /* Subtract the sidebar height (~48px) so the lattice stays
+           centred in the visible area below the sticky top bar. */
+        min-height: calc(100svh - 48px);
         padding: var(--space-4) var(--space-3);
     }
 
@@ -438,6 +449,48 @@
     body[data-section="home"] .m-footer { display: none; }
     /* Work drops the contact email from the footer (kept on shop / archive). */
     body[data-section="work"] .m-footer-mail { display: none; }
+
+    /* ============================================================
+       Shop (The Room) — mobile adaptation
+       Desktop uses an inner-scroll container (position:absolute,
+       overflow-y:auto on .s3-floor). On mobile we switch to document
+       scroll: the room is full-bleed with no main-content padding,
+       .s3-inner comes out of absolute flow, and .s3-floor tiles 2-up.
+       ============================================================ */
+
+    /* Full-bleed dark room: strip the main-content padding so the
+       dark background runs edge-to-edge on the phone screen. */
+    body[data-section="own"] .main-content {
+        padding: 0;
+    }
+
+    /* Let the room scroll with the document instead of clipping. The
+       door is still position:absolute within this containing block so
+       it covers the initial viewport; after opening it slides away. */
+    .shop-room {
+        overflow: visible;
+        min-height: 100svh;
+    }
+
+    /* Inner content: switch from absolute (desktop fill-entire-room)
+       to normal flow so items scroll with the document. */
+    .s3-inner {
+        position: relative;
+        inset: auto;
+        padding: 20px 16px 40px;
+    }
+
+    /* 2-column plinth grid, document-scrollable. */
+    .s3-floor {
+        overflow-y: visible;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px 14px;
+        padding-top: 20px;
+    }
+
+    /* Tighten plinth caption typography for phone. */
+    .s3-h-title { font-size: 18px; }
+    .s3-name    { font-size: 13px; }
 }
 
 /* bottom bar exists at all widths but only shows on mobile + tweak */

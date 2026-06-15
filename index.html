@@ -258,6 +258,14 @@
             const targetId = this.getAttribute('data-target');
             // home-desc / home-link goes to homepage; let the default href work
             if (targetId === 'home-desc') return;
+            // On mobile, tapping WORK in the top nav navigates straight to
+            // #/work so the user lands on the work page and picks
+            // Engineering or Product from the sub-row there — rather than
+            // expanding a dropdown inside the current page's nav bar.
+            if (targetId === 'work-sub' && window.matchMedia('(max-width: 640px)').matches) {
+                location.hash = '#/work';
+                return;
+            }
             e.preventDefault();
             const desc = document.getElementById(targetId);
             const opened = desc?.classList.toggle('open');
