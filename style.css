@@ -1745,24 +1745,32 @@ body[data-section="home"] #home {
 
 /* ============================================================
    S3 · The Room (shop)
-   The shop is a warm, dim space you step into: a threshold you
-   cross, then objects on lit plinths with a brass accent. The
-   page chrome (topbar + sidebar) stays light like every other
-   page — the room itself is the dark stage. Scoped to
+   The shop is one cohesive dark space: no sidebar, a topbar that
+   matches the room's colour, and a threshold you cross into objects
+   on lit plinths with a brass accent. Scoped to
    body[data-section="own"] / .shop-room.
    ============================================================ */
 
-/* Carry the page bar like Work / Archive, and let the room bleed to the
-   content edges so the threshold fills the stage. */
+/* No sidebar in the shop — the room owns the whole stage. The topbar carries
+   the nav and bleeds to the edges; let the room fill the content area. */
+body[data-section="own"] .sidebar { display: none; }
 body[data-section="own"] .main-content { padding: 0; }
-body[data-section="own"] .topbar { margin-bottom: 0; }
 body[data-section="own"] #index { max-width: none; margin: 0; }
 
-/* Desktop: with the topbar carrying the nav, drop the sidebar's menu items
-   (the brand + copyright stay), matching Work / Archive. */
-@media (min-width: 641px) {
-    body[data-topnav="own"] .sidebar > ul > li.menu-section { display: none; }
+/* Topbar matches the room colour (one dark space), brass for the active link. */
+body[data-section="own"] .topbar {
+    margin-bottom: 0;
+    background: #211d17;
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
+    color: #ece7dd;
 }
+body[data-section="own"] .tb-nav a { color: #cfc8ba; }
+body[data-section="own"] .tb-nav a:hover { color: #f3eee3; }
+body[data-section="own"] .tb-nav a[aria-current="page"],
+body[data-section="own"] .tb-nav a.is-active { color: #d8b46a; }
+body[data-section="own"] .tb-name { color: #f3eee3; }
+body[data-section="own"] .tb-version,
+body[data-section="own"] .tb-clock { color: #8a8377; }
 
 .shop-room {
     --brass: #d8b46a;
@@ -2007,7 +2015,10 @@ body[data-section="home"] #home {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
+    /* Subtract the topbar so the section is exactly the space below it — a
+       full 100vh here would push #home (and its bottom-anchored map furniture)
+       a topbar-height past the fold. */
+    min-height: calc(100vh - var(--topbar-h));
     box-sizing: border-box;
     padding: var(--space-5) var(--space-4);
 }

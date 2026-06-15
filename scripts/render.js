@@ -719,66 +719,83 @@ function homeBuildLayout(cols, items, seed, airiness) {
     return { rows, cols, map, placed };
 }
 
-// L2 city-map placement: spread the items across an irregular boolean mask
-// instead of the rectangular scatter. Returns the same { rows, cols, map,
-// placed } shape as homeBuildLayout so buildHomeCell + the hover/keyboard code
-// work unchanged. Water cells (mask '.') host nothing; renderLattice skips them.
-function homeBuildMaskLayout(mask, items) {
+// L2 city-map placement: scatter the items across an irregular boolean mask
+// instead of the rectangular grid. Seeded by `seed` (the random HOME_SEED), so
+// the markers land in a different spot on the island on every visit — the same
+// "rearranges on each load" behaviour the original scatter homepage had.
+// Returns the same { rows, cols, map, placed } shape as homeBuildLayout so
+// buildHomeCell + the hover/keyboard code work unchanged. Water cells (mask
+// '.') host nothing; renderLattice skips them.
+function homeBuildMaskLayout(mask, items, seed) {
     const rows = mask.length;
     const cols = mask[0].length;
     const isLand = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && mask[r][c] === '#';
     const key = (r, c) => r + ',' + c;
+    const dist = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c));
+    const rng = mul32((seed >>> 0) || 1);
+    const shuffle = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    };
+
     const occ = new Set();
     const map = {};
     const placed = [];
+    const taken = []; // cells already used by a marker (for spread checks)
 
-    const works = items.filter(it => it.kind !== 'link');
-    const links = items.filter(it => it.kind === 'link');
-
-    // An icon needs its label in the cell directly below it (the existing 2-cell
-    // project unit) — so only (r,c) where both (r,c) and (r+1,c) are land can
-    // host a project.
-    const pairSlots = [];
-    for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++)
-            if (isLand(r, c) && isLand(r + 1, c)) pairSlots.push({ r, c });
-
-    // Spread the N works evenly across the pair slots (idx = round(i·(len-1)/
-    // (N-1)), then walk forward to the next free, non-overlapping slot). This
-    // avoids clustering at the top — markers scattered over the terrain.
-    for (let i = 0; i < works.length && pairSlots.length; i++) {
-        const idx = Math.round(i * (pairSlots.length - 1) / Math.max(1, works.length - 1));
-        let slot = null;
-        for (let step = 0; step < pairSlots.length; step++) {
-            const s = pairSlots[(idx + step) % pairSlots.length];
-            if (!occ.has(key(s.r, s.c)) && !occ.has(key(s.r + 1, s.c))) { slot = s; break; }
+    // Pick the first free candidate that keeps clear of the markers already
+    // placed; relax the minimum spacing until something fits, so the few
+    // markers stay scattered rather than clustering.
+    const pick = (candidates, needsLabel) => {
+        for (let minD = 3; minD >= 0; minD--) {
+            for (const s of candidates) {
+                if (occ.has(key(s.r, s.c))) continue;
+                if (needsLabel && occ.has(key(s.r + 1, s.c))) continue;
+                if (taken.every(t => dist(t, s) >= minD)) return s;
+            }
         }
+        return null;
+    };
+
+    const works = shuffle(items.filter(it => it.kind !== 'link'));
+    const links = items.filter(it => it.kind === 'link'); // keep WK/SH/AR order
+
+    // An icon needs its label in the cell directly below it (the existing
+    // 2-cell project unit) — so a work can only sit where both (r,c) and
+    // (r+1,c) are land.
+    const pairSlots = shuffle(
+        [].concat(...Array.from({ length: rows }, (_, r) =>
+            Array.from({ length: cols }, (_, c) => ({ r, c }))))
+            .filter(s => isLand(s.r, s.c) && isLand(s.r + 1, s.c))
+    );
+    for (const w of works) {
+        const slot = pick(pairSlots, true);
         if (!slot) break;
         occ.add(key(slot.r, slot.c));
         occ.add(key(slot.r + 1, slot.c));
-        map[key(slot.r, slot.c)] = { kind: 'icon', p: works[i] };
-        map[key(slot.r + 1, slot.c)] = { kind: 'label', p: works[i] };
-        placed.push({ it: works[i], r: slot.r, c: slot.c });
+        map[key(slot.r, slot.c)] = { kind: 'icon', p: w };
+        map[key(slot.r + 1, slot.c)] = { kind: 'label', p: w };
+        placed.push({ it: w, r: slot.r, c: slot.c });
+        taken.push(slot);
     }
 
-    // Nav links drop into free land cells, also spread evenly.
-    const freeLand = [];
-    for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++)
-            if (isLand(r, c) && !occ.has(key(r, c))) freeLand.push({ r, c });
-    links.forEach((link, i) => {
-        if (!freeLand.length) return;
-        const idx = Math.round(i * (freeLand.length - 1) / Math.max(1, links.length - 1));
-        for (let step = 0; step < freeLand.length; step++) {
-            const s = freeLand[(idx + step) % freeLand.length];
-            if (!occ.has(key(s.r, s.c))) {
-                occ.add(key(s.r, s.c));
-                map[key(s.r, s.c)] = { kind: 'link', link };
-                placed.push({ it: link, r: s.r, c: s.c });
-                break;
-            }
-        }
-    });
+    // Nav links drop into the remaining free land cells, also scattered.
+    const freeLand = shuffle(
+        [].concat(...Array.from({ length: rows }, (_, r) =>
+            Array.from({ length: cols }, (_, c) => ({ r, c }))))
+            .filter(s => isLand(s.r, s.c) && !occ.has(key(s.r, s.c)))
+    );
+    for (const link of links) {
+        const cell = pick(freeLand, false);
+        if (!cell) continue;
+        occ.add(key(cell.r, cell.c));
+        map[key(cell.r, cell.c)] = { kind: 'link', link };
+        placed.push({ it: link, r: cell.r, c: cell.c });
+        taken.push(cell);
+    }
 
     return { rows, cols, map, placed };
 }
@@ -869,7 +886,7 @@ function renderLattice() {
         cols = HOME_MASK[0].length;
         isLand = (r, c) => r >= 0 && r < HOME_MASK.length && c >= 0 && c < cols
             && HOME_MASK[r][c] === '#';
-        homeLayout = homeBuildMaskLayout(HOME_MASK, homeProjects);
+        homeLayout = homeBuildMaskLayout(HOME_MASK, homeProjects, HOME_SEED);
     } else {
         cols = homeColsForWidth();
         const seed = HOME_SEED + cols;
