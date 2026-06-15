@@ -42,6 +42,15 @@ function pageScrollTo(opts) {
     else mainEl.scrollTo(opts);
 }
 
+// The mobile layer (mobile.css, ≤640px) forks a few flows: Work and Archive
+// read as index lists whose rows open a bottom-sheet "peek" overlay instead of
+// the desktop ribbon feed. Gate those forks on the same breakpoint so desktop
+// behaviour is never touched. Evaluated at render/click time so a resize across
+// the breakpoint picks up the right path on the next interaction.
+function isMobile() {
+    return window.matchMedia('(max-width: 640px)').matches;
+}
+
 const HOME_SEED = (Math.random() * 1e9) | 0;
 
 const waveObjects = [];
@@ -746,8 +755,10 @@ function buildHomeCell(data) {
         cell.addEventListener('mouseleave', () => setHomeHot(null));
         // Archive grid: jump straight to the project in the feed below — no
         // intermediate preview popup. The homepage lattice keeps the popup.
+        // On mobile the archive has no inline feed (simplified), so the grid
+        // mirrors the list and opens the peek sheet instead.
         cell.addEventListener('click', () => {
-            if (latticeMode === 'archive') scrollToFeedEntry(p.id, true);
+            if (latticeMode === 'archive' && !isMobile()) scrollToFeedEntry(p.id, true);
             else openHomeOverlay(p);
         });
     } else {
@@ -903,6 +914,31 @@ function buildOverlayHTML(p) {
         </div>`;
 }
 
+// Mobile peek sheet: the figure becomes a swipeable photo ribbon (gallery only,
+// no cover SVG), the "esc" and "open full entry" actions are gone — the sheet is
+// dismissed by dragging the slot at the top — and the rest is a simplified card.
+function buildMobileOverlayHTML(p) {
+    const desc = p.description ? `<p class="ovl-desc">${escapeHtml(p.description)}</p>` : '';
+    return `
+        <div class="ovl ovl--mobile">
+            <div class="ovl-card">
+                <div class="ovl-handle" aria-label="drag down to close" role="button" tabindex="0"></div>
+                <div class="ovl-ribbon"></div>
+                <div class="ovl-meta">
+                    <div class="ovl-row"><span>ID</span><b>${escapeHtml(p.id)}</b></div>
+                    <div class="ovl-title">${escapeHtml(p.title)}</div>
+                    <div class="ovl-row"><span>CATEGORY</span><b>${escapeHtml(p.cat)}</b></div>
+                    <div class="ovl-row"><span>YEAR</span><b>${escapeHtml(p.year)}</b></div>
+                    ${desc}
+                    <div class="ovl-foot">
+                        <button type="button" data-nav="-1">← prev</button>
+                        <button type="button" data-nav="1">next →</button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+}
+
 function openHomeOverlay(project) {
     const shell = document.getElementById('home-overlay');
     if (!shell) return;
@@ -910,8 +946,22 @@ function openHomeOverlay(project) {
     homeFocusId = project.id;
     document.body.style.overflow = 'hidden';
 
-    shell.innerHTML = buildOverlayHTML(project);
+    const mobile = isMobile();
+    shell.innerHTML = mobile ? buildMobileOverlayHTML(project) : buildOverlayHTML(project);
     shell.hidden = false;
+
+    if (mobile) {
+        // The figure slot becomes the project's photo ribbon — cover SVG dropped,
+        // starting on the first picture (imagesOnly drops PDFs, hideDesc keeps the
+        // copy in the card below). Reuses the feed carousel so swipe/arrows match.
+        const ribbon = shell.querySelector('.ovl-ribbon');
+        const raw = allProjects.find(x => x.id === project.id);
+        if (ribbon && raw) {
+            ribbon.appendChild(buildFeedCarousel(normalizeProject(raw), {
+                hideCover: true, hideDesc: true, imagesOnly: true,
+            }));
+        }
+    }
 
     shell.querySelector('.ovl').addEventListener('click', closeHomeOverlay);
     shell.querySelector('.ovl-card').addEventListener('click', (e) => e.stopPropagation());
@@ -924,7 +974,66 @@ function openHomeOverlay(project) {
     });
     const openBtn = shell.querySelector('[data-open-full]');
     if (openBtn) openBtn.addEventListener('click', () => openFullEntry(project.id));
+    if (mobile) attachSheetDrag(shell.querySelector('.ovl-card'));
     applyHomeHot();
+}
+
+// Drag-to-dismiss for the mobile peek sheet: grab the slot at the top and pull
+// the sheet down. Past a threshold it slides away and closes (back to where you
+// were); a short drag springs back. Pointer events cover touch + mouse.
+function attachSheetDrag(card) {
+    const handle = card && card.querySelector('.ovl-handle');
+    if (!handle) return;
+    let startY = 0, dy = 0, dragging = false;
+
+    const start = (clientY) => {
+        dragging = true; startY = clientY; dy = 0;
+        card.style.transition = 'none';
+    };
+    const move = (clientY) => {
+        if (!dragging) return;
+        dy = Math.max(0, clientY - startY);
+        card.style.transform = `translateY(${dy}px)`;
+    };
+    const end = () => {
+        if (!dragging) return;
+        dragging = false;
+        card.style.transition = 'transform 0.24s cubic-bezier(0.2, 0.7, 0.3, 1)';
+        if (dy > 96) {
+            card.style.transform = 'translateY(100%)';
+            card.addEventListener('transitionend', closeHomeOverlay, { once: true });
+            setTimeout(closeHomeOverlay, 300);
+        } else {
+            card.style.transform = '';
+        }
+    };
+
+    handle.addEventListener('touchstart', (e) => start(e.touches[0].clientY), { passive: true });
+    handle.addEventListener('touchmove', (e) => {
+        if (dragging && e.cancelable) e.preventDefault();
+        move(e.touches[0].clientY);
+    }, { passive: false });
+    handle.addEventListener('touchend', end);
+    handle.addEventListener('touchcancel', end);
+
+    handle.addEventListener('mousedown', (e) => {
+        start(e.clientY);
+        const mm = (ev) => move(ev.clientY);
+        const mu = () => { end(); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
+        window.addEventListener('mousemove', mm);
+        window.addEventListener('mouseup', mu);
+    });
+    // Keyboard / assistive: activating the slot closes the sheet.
+    handle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeHomeOverlay(); }
+    });
+}
+
+// Open the peek sheet for a project id (mobile list rows). Seeds the focus from
+// the raw record; homeProjects (seeded by the list/grid renderer) drives prev/next.
+function openOverlayById(id) {
+    const raw = allProjects.find(p => p.id === id);
+    if (raw) openHomeOverlay(toGridProject(raw));
 }
 
 function navHomeOverlay(delta) {
@@ -1075,6 +1184,11 @@ function buildRow(rawProject, num, opts = {}) {
     row.className = 'project-row';
     if (opts.isShop) {
         row.href = `#/p/${project.id}`;
+    } else if (opts.openOverlay) {
+        // Mobile list rows (Work + Archive) open the peek sheet in place — the
+        // same contextual card the homepage lattice unrolls. Href is a fallback.
+        row.href = `#/archive/p/${encodeURIComponent(project.id)}`;
+        row.addEventListener('click', (e) => { e.preventDefault(); openOverlayById(project.id); });
     } else {
         // Archive rows scroll straight down to the project in the feed below —
         // no intermediate popup. The href is a progressive-enhancement fallback.
@@ -1127,7 +1241,9 @@ function renderListView(opts = {}) {
     projectRows.innerHTML = '';
 
     let visible;
-    if (opts.shop) {
+    if (opts.list) {
+        visible = opts.list;                       // caller supplies the exact records
+    } else if (opts.shop) {
         visible = publishedProjects().filter(p => p.forSale && p.forSale.url);
     } else if (opts.surface) {
         visible = surfaceFilteredProjects(opts.surface);
@@ -1136,7 +1252,7 @@ function renderListView(opts = {}) {
     }
 
     visible.forEach((rawProject, i) => {
-        const row = buildRow(rawProject, i + 1, { isShop: !!opts.isShopRow || !!opts.shop });
+        const row = buildRow(rawProject, i + 1, { isShop: !!opts.isShopRow || !!opts.shop, openOverlay: !!opts.openOverlay });
         row.addEventListener('mouseenter', () => updatePreview(row));
         row.addEventListener('focus', () => updatePreview(row));
         projectRows.appendChild(row);
@@ -1641,6 +1757,28 @@ function renderWorkSection(slug) {
         setSectionHeader(null);
     }
     updateViewToggle('index', null, false);
+
+    const workSub = document.getElementById('work-sub');
+    const workToggle = document.querySelector('[data-target="work-sub"]');
+    if (workSub && !workSub.classList.contains('open')) {
+        workSub.classList.add('open');
+        workToggle?.setAttribute('aria-expanded', 'true');
+    }
+
+    // Mobile: Work reads as a simple index list (like the archive list); tapping
+    // a row unrolls the same peek sheet as the homepage lattice. No ribbon feed,
+    // no sidebar caption/locator (those are the desktop experience).
+    if (isMobile()) {
+        homeProjects = projects.map(toGridProject);   // drives the sheet's prev/next
+        renderListView({
+            list: projects,
+            openOverlay: true,
+            emptyText: slug === 'all' ? 'No work entries yet.' : 'No entries yet.',
+        });
+        pageScrollTo({ top: 0 });
+        return;
+    }
+
     renderFeedView(projects, {
         workFeed: true,
         hideCover: true,
@@ -1649,13 +1787,6 @@ function renderWorkSection(slug) {
             ? 'No work entries yet.'
             : 'No entries yet — add `surface: ["work/' + slug + '"]` to projects.json to feature them here.',
     });
-
-    const workSub = document.getElementById('work-sub');
-    const workToggle = document.querySelector('[data-target="work-sub"]');
-    if (workSub && !workSub.classList.contains('open')) {
-        workSub.classList.add('open');
-        workToggle?.setAttribute('aria-expanded', 'true');
-    }
 
     // Show the sidebar live-caption and track the active entry on scroll.
     const cap = document.querySelector('.work-caption');
@@ -1763,7 +1894,21 @@ function renderArchive(filter, view, scrollTo) {
     setArchiveNotice(filter);
 
     if (view === 'grid') renderGridView(filter);
-    else renderListView({ filter });
+    else renderListView({ filter, openOverlay: isMobile() });
+
+    // Mobile mirrors Work: list or grid (grid/index toggle kept), tapping a row
+    // or grid cell unrolls the peek sheet — no inline ribbon feed below.
+    if (isMobile()) {
+        const projects = filteredProjects(filter);
+        // Grid view seeds homeProjects via mountLattice; list view seeds it here
+        // so the sheet's prev/next work in both.
+        if (view !== 'grid') homeProjects = projects.map(toGridProject);
+        updateViewToggle(view, filter, true);
+        // Deep-link straight to a project (#/archive/p/<id>) opens its sheet.
+        if (scrollTo) openOverlayById(scrollTo);
+        pageScrollTo({ top: 0 });
+        return;
+    }
 
     // The full feed of every project lives on the same page, below the
     // index/grid — same ribbon style as Work. Clicking a project opens the

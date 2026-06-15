@@ -347,8 +347,10 @@
     }
 
     /* ============================================================
-       Peek sheet — the grid/row preview popup docks to the bottom
-       (tap once = peek · "open full entry" = the feed entry)
+       Peek sheet — the project card docks to the bottom as a sheet.
+       Drag the slot at the top down to roll it back and return to the
+       list (handled in render.js attachSheetDrag). The figure slot is
+       a swipeable photo ribbon — no cover SVG, no "open full entry".
        ============================================================ */
     .ovl {
         align-items: flex-end;
@@ -362,53 +364,53 @@
         border: none;
         border-top: 0.5px solid var(--color-primary);
         position: relative;
+        will-change: transform;
         animation: m-sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
     }
 
-    .ovl-card::before {
+    /* the "slot" — a full-width grab strip with a centered pill. touch-action
+       none so the drag-to-dismiss gesture isn't eaten by page scroll. */
+    .ovl-handle {
+        flex: 0 0 auto;
+        height: 26px;
+        position: relative;
+        touch-action: none;
+        cursor: grab;
+    }
+    .ovl-handle:active { cursor: grabbing; }
+    .ovl-handle::before {
         content: "";
         position: absolute;
-        top: 6px;
+        top: 9px;
         left: 50%;
         transform: translateX(-50%);
-        width: 36px;
+        width: 40px;
         height: 4px;
         border-radius: 2px;
         background: var(--color-secondary);
-        z-index: 1;
     }
 
-    .ovl-figure {
+    /* the photo ribbon replaces the old SVG figure slot */
+    .ovl-ribbon {
         flex: 0 0 auto;
-        min-height: 0;
-        height: 186px;
-        padding: 22px;
-        border-right: none;
         border-bottom: 1px solid var(--line, rgba(22, 20, 16, 0.10));
     }
-
-    .ovl-figure svg,
-    .ovl-figure img {
-        width: auto;
-        height: 100%;
-        max-width: 100%;
+    .ovl-ribbon .feed-figure {
+        height: clamp(220px, 38svh, 360px);
+        margin: 0;
+        border-block: none;
+        background: var(--color-paper-tint);
     }
 
+    /* the sheet is the full entry now — the copy reads in full, the meta
+       scrolls inside the sheet if it runs long (no "open full entry" link). */
     .ovl-meta {
         padding: 14px 16px 22px;
         gap: 9px;
         overflow-y: auto;
     }
 
-    .ovl-desc {
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-
     .ovl-foot button { padding: 10px 14px; }
-    .ovl-open { min-height: 44px; display: flex; align-items: center; }
 
     @keyframes m-sheet-up {
         from { transform: translateY(40px); opacity: 0.5; }
