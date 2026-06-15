@@ -68,6 +68,7 @@ let homeOpenId      = null;
 let homeLayout      = null;  // { rows, cols, map, placed }
 let homeOrder       = [];    // traversal order
 let homeCols        = 0;
+let homeLayoutSig   = '';    // signature of the current layout (re-render on change)
 let homeKbHandler   = null;
 let homeResizeHandler = null;
 let currentFilter = 'all';
@@ -495,6 +496,23 @@ const NAV_LINKS = [
     { kind: 'link', word: 'Archive', tag: 'AR', href: '#/archive' },
 ];
 
+// L2 city-map homepage: the landing lattice charts only the live landing
+// entries onto an irregular island footprint. '#' = a lattice cell exists,
+// '.' = water/street (no element rendered) — that's what makes the edge
+// irregular. Tune the silhouette freely; it's just data.
+const HOME_MASK = [
+    '....##.###........',
+    '...####.####.##...',
+    '..###.######.###..',
+    '.####.#####.####..',
+    '.###.######.###.#.',
+    '..####.####.###...',
+    '...###.####.##....',
+    '....##..###.......',
+    '......#.....##....',
+    '............###...',
+];
+
 // module → grid category code + placeholder glyph type
 const MODULE_CAT = {
     music: 'MUS', furniture: 'FUR', engineering: 'ENG',
@@ -703,6 +721,70 @@ function homeBuildLayout(cols, items, seed, airiness) {
     return { rows, cols, map, placed };
 }
 
+// L2 city-map placement: spread the items across an irregular boolean mask
+// instead of the rectangular scatter. Returns the same { rows, cols, map,
+// placed } shape as homeBuildLayout so buildHomeCell + the hover/keyboard code
+// work unchanged. Water cells (mask '.') host nothing; renderLattice skips them.
+function homeBuildMaskLayout(mask, items) {
+    const rows = mask.length;
+    const cols = mask[0].length;
+    const isLand = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && mask[r][c] === '#';
+    const key = (r, c) => r + ',' + c;
+    const occ = new Set();
+    const map = {};
+    const placed = [];
+
+    const works = items.filter(it => it.kind !== 'link');
+    const links = items.filter(it => it.kind === 'link');
+
+    // An icon needs its label in the cell directly below it (the existing 2-cell
+    // project unit) — so only (r,c) where both (r,c) and (r+1,c) are land can
+    // host a project.
+    const pairSlots = [];
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+            if (isLand(r, c) && isLand(r + 1, c)) pairSlots.push({ r, c });
+
+    // Spread the N works evenly across the pair slots (idx = round(i·(len-1)/
+    // (N-1)), then walk forward to the next free, non-overlapping slot). This
+    // avoids clustering at the top — markers scattered over the terrain.
+    for (let i = 0; i < works.length && pairSlots.length; i++) {
+        const idx = Math.round(i * (pairSlots.length - 1) / Math.max(1, works.length - 1));
+        let slot = null;
+        for (let step = 0; step < pairSlots.length; step++) {
+            const s = pairSlots[(idx + step) % pairSlots.length];
+            if (!occ.has(key(s.r, s.c)) && !occ.has(key(s.r + 1, s.c))) { slot = s; break; }
+        }
+        if (!slot) break;
+        occ.add(key(slot.r, slot.c));
+        occ.add(key(slot.r + 1, slot.c));
+        map[key(slot.r, slot.c)] = { kind: 'icon', p: works[i] };
+        map[key(slot.r + 1, slot.c)] = { kind: 'label', p: works[i] };
+        placed.push({ it: works[i], r: slot.r, c: slot.c });
+    }
+
+    // Nav links drop into free land cells, also spread evenly.
+    const freeLand = [];
+    for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+            if (isLand(r, c) && !occ.has(key(r, c))) freeLand.push({ r, c });
+    links.forEach((link, i) => {
+        if (!freeLand.length) return;
+        const idx = Math.round(i * (freeLand.length - 1) / Math.max(1, links.length - 1));
+        for (let step = 0; step < freeLand.length; step++) {
+            const s = freeLand[(idx + step) % freeLand.length];
+            if (!occ.has(key(s.r, s.c))) {
+                occ.add(key(s.r, s.c));
+                map[key(s.r, s.c)] = { kind: 'link', link };
+                placed.push({ it: link, r: s.r, c: s.c });
+                break;
+            }
+        }
+    });
+
+    return { rows, cols, map, placed };
+}
+
 // Lattice mode: the homepage renders a compact, centered block beside the
 // section nav ('home'); the archive grid view keeps the wider full-bleed
 // layout ('archive'). latticeAiriness overrides the auto scatter when set.
@@ -773,16 +855,33 @@ function buildHomeCell(data) {
     return cell;
 }
 
+// The homepage charts the landing entries onto the irregular city-map island
+// (L2); the archive grid and narrow homepage keep the rectangular scatter.
+function homeUsesCityMap() {
+    return latticeMode === 'home' && !isMobile();
+}
+
 function renderLattice() {
     const grid = latticeGridEl;
     if (!grid) return;
-    const cols = homeColsForWidth();
+
+    const useMask = homeUsesCityMap();
+    let cols, isLand = null;
+    if (useMask) {
+        cols = HOME_MASK[0].length;
+        isLand = (r, c) => r >= 0 && r < HOME_MASK.length && c >= 0 && c < cols
+            && HOME_MASK[r][c] === '#';
+        homeLayout = homeBuildMaskLayout(HOME_MASK, homeProjects);
+    } else {
+        cols = homeColsForWidth();
+        const seed = HOME_SEED + cols;
+        const airiness = latticeAiriness != null
+            ? latticeAiriness
+            : 1 + Math.round((12 - cols) / 4);
+        homeLayout = homeBuildLayout(cols, homeProjects, seed, airiness);
+    }
     homeCols = cols;
-    const seed = HOME_SEED + cols;
-    const airiness = latticeAiriness != null
-        ? latticeAiriness
-        : 1 + Math.round((12 - cols) / 4);
-    homeLayout = homeBuildLayout(cols, homeProjects, seed, airiness);
+    homeLayoutSig = useMask ? 'mask' : 'cols' + cols;
     homeOrder = [...homeLayout.placed]
         .filter(x => x.it.kind !== 'link')
         .sort((a, b) => a.r - b.r || a.c - b.c)
@@ -793,14 +892,37 @@ function renderLattice() {
     const frag = document.createDocumentFragment();
     for (let r = 0; r < homeLayout.rows; r++) {
         for (let c = 0; c < cols; c++) {
+            // Water cells render nothing — that's what makes the coastline
+            // irregular.
+            if (useMask && !isLand(r, c)) continue;
             const data = homeLayout.map[r + ',' + c] || null;
             const el = buildHomeCell(data);
+            // Per-cell coastline hairlines: every cell draws right+bottom (the
+            // base .cell rule); add top/left only where there's water (or the
+            // grid edge) beyond — a complete lattice with no doubled interior
+            // lines.
+            if (useMask) {
+                if (!isLand(r - 1, c)) el.classList.add('edge-top');
+                if (!isLand(r, c - 1)) el.classList.add('edge-left');
+            }
             el.style.gridColumn = String(c + 1);
             el.style.gridRow    = String(r + 1);
             frag.appendChild(el);
         }
     }
     grid.appendChild(frag);
+
+    // City-map mode draws its hairlines per-cell, so the wrap drops the
+    // container's top/left border and the map furniture (compass, scale,
+    // coordinates) layers over the frame.
+    const wrap = grid.closest('.lattice-wrap');
+    if (wrap) wrap.classList.toggle('land-map', useMask);
+    document.body.classList.toggle('home-citymap', useMask);
+    if (useMask) {
+        const coords = document.querySelector('.map-furniture .mm-coords');
+        if (coords) coords.textContent = `${homeLayout.cols} × ${homeLayout.rows} cells`;
+    }
+
     applyHomeHot();
 }
 
@@ -825,7 +947,10 @@ function mountLattice(gridEl, gridProjects) {
     homeResizeHandler = () => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-            if (homeColsForWidth() !== homeCols) renderLattice();
+            // Re-flow when the column count changes, or when crossing the
+            // mobile boundary swaps the city-map mask for the scatter (or back).
+            const sig = homeUsesCityMap() ? 'mask' : 'cols' + homeColsForWidth();
+            if (sig !== homeLayoutSig) renderLattice();
         }, 150);
     };
     window.addEventListener('resize', homeResizeHandler);
@@ -1156,6 +1281,7 @@ function cleanupHome() {
         homeResizeHandler = null;
     }
     closeHomeOverlay();
+    document.body.classList.remove('home-citymap');
     latticeGridEl = null;
 }
 
@@ -1174,6 +1300,10 @@ function hideAllStages() {
     indexSection.hidden = true;
     detailSection.hidden = true;
     unlockSection.hidden = true;
+    // The shop "room" is a sibling inside #index; keep it from bleeding into
+    // the archive/work views that share the section.
+    const room = indexSection.querySelector('.shop-room');
+    if (room) room.hidden = true;
 }
 
 // --- Row builder ---
@@ -1965,86 +2095,101 @@ function renderArchive(filter, view, scrollTo) {
     }
 }
 
-// The shop's product picture: the first gallery photo, falling back to the
-// cover. The store shows the thing itself — a real photo — not the line-art
-// icon, so the photo takes precedence over the SVG cover. A photoless,
-// coverless entry gets a quiet ID placeholder (never a procedural glyph).
-function shopCardFigure(p) {
-    const photo = (p.gallery.find(g => g.type === 'image') || {}).src;
-    const src = photo || p.cover;
-    return src
-        ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />`
-        : `<div class="shop-card-placeholder">${escapeHtml(p.id)}</div>`;
+// A shop "plinth" figure (S3): the real product photo cut-out reads best on
+// the lit plinth — first gallery photo, falling back to the cover. A photoless
+// entry falls back to the procedural glyph plate. Either way a soft contact
+// shadow grounds the object.
+function shopRoomPlate(p) {
+    const photo = (p.gallery.find(g => g.type === 'image') || {}).src || p.cover;
+    if (photo) {
+        return `<div class="plate has-photo">`
+            + `<img src="${escapeHtml(photo)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />`
+            + `<div class="plate-shadow"></div></div>`;
+    }
+    const glyph = MODULE_GLYPH[p.module] || 'wave';
+    return `<div class="plate">`
+        + `<div class="plate-glyph">${homeGlyphSvg(glyph, p.id, 1.5)}</div>`
+        + `<div class="plate-shadow"></div></div>`;
 }
 
-// One feed: every shop object rendered as a product card in a single grid.
+// Threshold reveal: clicking ENTER (or the door) lifts it. Remember "entered"
+// in sessionStorage so a returning visitor skips the door within the session.
+function bindShopRoomDoor(room) {
+    const enter = room.querySelector('.s3-enter');
+    const door = room.querySelector('.s3-door');
+    let entered = false;
+    try { entered = sessionStorage.getItem('shop-entered') === '1'; } catch (e) { /* private mode */ }
+    room.classList.toggle('open', entered);
+    const open = () => {
+        room.classList.add('open');
+        try { sessionStorage.setItem('shop-entered', '1'); } catch (e) { /* ignore */ }
+    };
+    // onclick (not addEventListener) so re-entering the route doesn't stack handlers.
+    if (enter) enter.onclick = (e) => { e.preventDefault(); open(); };
+    if (door) door.onclick = () => open();
+}
+
+// S3 "The Room": the shop is a warm, dim space you step into — a threshold you
+// cross, then objects on lit plinths. The page chrome (topbar + sidebar) stays
+// light like every other page; the room itself is the dark stage.
 function renderShop() {
     stopAllAudio();
     hideAllStages();
     indexSection.hidden = false;
     setActiveSection('own'); // shop is conceptually under "own"
     setSidebarMode('shop', null);
+    setTopbar('own');        // carry the page bar like Work / Archive
     setArchiveNotice(null);
     updateViewToggle('index', null, false);
-
-    const blurb = sections?.own?.intro || '';
-    setSectionHeader(blurb ? { blurb } : null);
+    setSectionHeader(null);
 
     projectList.hidden = true;
     projectSection.hidden = true;
     feedEl.hidden = true;
-    shopGridEl.hidden = false;
-    shopGridEl.innerHTML = '';
+    shopGridEl.hidden = true;   // the room replaces the paper grid
+
+    const room = indexSection.querySelector('.shop-room');
+    const floor = room && room.querySelector('.s3-floor');
+    if (!room || !floor) { pageScrollTo({ top: 0 }); return; }
+    room.hidden = false;
 
     const items = shopProjects();
-    if (!items.length) {
-        shopGridEl.innerHTML = `<p class="shop-empty">Nothing for sale right now.</p>`;
-        pageScrollTo({ top: 0 });
-        return;
+
+    // Door note + header count bind to the real catalogue, not a fixed mock.
+    const note = room.querySelector('.s3-door-note');
+    if (note) {
+        const n = String(items.length).padStart(2, '0');
+        note.textContent = `${n} object${items.length === 1 ? '' : 's'} & editions inside`;
     }
 
-    const frag = document.createDocumentFragment();
-    items.forEach((raw) => {
-        const p = normalizeProject(raw);
-        const cat = MODULE_CAT[p.module] || (p.module || '').slice(0, 3).toUpperCase() || '—';
-        const year = raw.date ? String(raw.date).slice(0, 4) : '—';
-        const fs = p.forSale;
+    floor.innerHTML = '';
+    if (!items.length) {
+        floor.innerHTML = `<p class="shop-empty">Nothing for sale right now.</p>`;
+    } else {
+        const frag = document.createDocumentFragment();
+        items.forEach((raw) => {
+            const p = normalizeProject(raw);
+            const cat = MODULE_CAT[p.module] || (p.module || '').slice(0, 3).toUpperCase() || '—';
+            const fs = p.forSale;
+            const priceText = fs && fs.price ? fs.price : cat;
 
-        const card = document.createElement('a');
-        card.className = 'shop-card';
-        card.href = `#/p/${encodeURIComponent(p.id)}`;
-        card.dataset.id = p.id;
+            // Click an object → existing detail route #/p/<id>. BUY (Stripe)
+            // lives on the detail page, unchanged.
+            const item = document.createElement('a');
+            item.className = 's3-item';
+            item.href = `#/p/${encodeURIComponent(p.id)}`;
+            item.dataset.id = p.id;
+            item.innerHTML = `<div class="s3-plinth">${shopRoomPlate(p)}</div>`
+                + `<div class="s3-cap">`
+                + `<span class="s3-id">${escapeHtml(p.id)}</span>`
+                + `<span class="s3-name">${escapeHtml(p.title)}</span>`
+                + `<span class="s3-price">${escapeHtml(priceText)}</span></div>`;
+            frag.appendChild(item);
+        });
+        floor.appendChild(frag);
+    }
 
-        let foot = '';
-        if (fs && fs.url) {
-            foot = `<span class="shop-buy" data-buy="${escapeHtml(fs.url)}">BUY${fs.price ? ` &middot; ${escapeHtml(fs.price)}` : ''}</span>`;
-        } else if (fs && fs.price) {
-            foot = `<span class="shop-price">${escapeHtml(fs.price)}</span>`;
-        }
-
-        card.innerHTML = `
-            <div class="shop-card-figure">${shopCardFigure(p)}</div>
-            <div class="shop-card-body">
-                <div class="shop-card-tags">
-                    <span class="shop-card-id">${escapeHtml(p.id)}</span>
-                    <span class="shop-card-cat">${escapeHtml(cat)} &middot; ${escapeHtml(year)}</span>
-                </div>
-                <h2 class="shop-card-title">${escapeHtml(p.title)}</h2>
-                <div class="shop-card-foot">${foot}</div>
-            </div>`;
-
-        // BUY opens the hosted checkout without following the card's detail link.
-        const buyEl = card.querySelector('[data-buy]');
-        if (buyEl) {
-            buyEl.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                window.open(buyEl.dataset.buy, '_blank', 'noopener');
-            });
-        }
-        frag.appendChild(card);
-    });
-    shopGridEl.appendChild(frag);
+    bindShopRoomDoor(room);
 
     pageScrollTo({ top: 0 });
 }

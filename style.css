@@ -1744,6 +1744,238 @@ body[data-section="home"] #home {
 }
 
 /* ============================================================
+   S3 · The Room (shop)
+   The shop is a warm, dim space you step into: a threshold you
+   cross, then objects on lit plinths with a brass accent. The
+   page chrome (topbar + sidebar) stays light like every other
+   page — the room itself is the dark stage. Scoped to
+   body[data-section="own"] / .shop-room.
+   ============================================================ */
+
+/* Carry the page bar like Work / Archive, and let the room bleed to the
+   content edges so the threshold fills the stage. */
+body[data-section="own"] .main-content { padding: 0; }
+body[data-section="own"] .topbar { margin-bottom: 0; }
+body[data-section="own"] #index { max-width: none; margin: 0; }
+
+/* Desktop: with the topbar carrying the nav, drop the sidebar's menu items
+   (the brand + copyright stay), matching Work / Archive. */
+@media (min-width: 641px) {
+    body[data-topnav="own"] .sidebar > ul > li.menu-section { display: none; }
+}
+
+.shop-room {
+    --brass: #d8b46a;
+    position: relative;
+    overflow: hidden;
+    background: #211d17;
+    color: #ece7dd;
+    min-height: calc(100vh - var(--topbar-h));
+    font-family: var(--font-mono);
+}
+
+/* Threshold / doorway overlay — lifts away on enter. */
+.s3-door {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    cursor: pointer;
+    background: linear-gradient(180deg, #2a2620, #1b1813);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.shop-room.open .s3-door {
+    opacity: 0;
+    transform: translateY(-101%);
+    pointer-events: none;
+}
+.s3-door-frame {
+    width: 150px;
+    height: 220px;
+    border: 1px solid var(--brass);
+    border-bottom: none;
+    position: relative;
+}
+.s3-door-frame::after {
+    content: "";
+    position: absolute;
+    inset: 10px 10px 0;
+    border: 0.5px solid rgba(216, 180, 106, 0.4);
+    border-bottom: none;
+}
+.s3-door-frame .knob {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brass);
+}
+.s3-enter {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    color: var(--brass);
+    border: 0.5px solid var(--brass);
+    padding: 9px 20px;
+    background: none;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.s3-enter:hover { background: var(--brass); color: #1b1813; }
+.s3-door-note {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #8a8377;
+    letter-spacing: 0.04em;
+}
+
+/* The floor, revealed behind the door. */
+.s3-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 26px 34px;
+}
+.s3-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 13px;
+}
+.s3-h-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 23px;
+    letter-spacing: 0.02em;
+}
+.s3-h-note {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #8a8377;
+    margin-left: auto;
+}
+.s3-floor {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px 26px;
+    padding-top: 30px;
+    align-content: start;
+    overflow-y: auto;
+}
+.s3-item {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+.s3-plinth {
+    width: 100%;
+    aspect-ratio: 1;
+    position: relative;
+}
+
+/* Plinth plate — a dark lit plate with a faint 45° hairline stripe, the object
+   centred with a soft contact shadow. Hover lifts the object. */
+.shop-room .plate {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #34302a 0%, #1f1c17 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.shop-room .plate::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(45deg, transparent 0 9px, rgba(255, 255, 255, 0.03) 9px 10px);
+}
+.shop-room .plate-glyph {
+    position: relative;
+    z-index: 1;
+    width: 52%;
+    height: 52%;
+    color: #d8d2c6;
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shop-room .plate.has-photo img {
+    position: relative;
+    z-index: 1;
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shop-room .plate-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: 14%;
+    transform: translateX(-50%);
+    width: 40%;
+    height: 6%;
+    background: radial-gradient(50% 100% at 50% 50%, rgba(0, 0, 0, 0.5), transparent 70%);
+    filter: blur(2px);
+}
+.s3-item:hover .plate-glyph,
+.s3-item:hover .plate.has-photo img {
+    transform: translateY(-5%) scale(1.05);
+}
+
+.s3-cap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.s3-id {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--brass);
+}
+.s3-name {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+.s3-price {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #b3ab9c;
+}
+
+.shop-room .shop-empty { grid-column: 1 / -1; color: #b3ab9c; padding: 30px 0; }
+
+/* Narrower widths step the floor down to 2–3 columns. */
+@media (max-width: 1100px) {
+    .s3-floor { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 760px) {
+    .s3-floor { grid-template-columns: repeat(2, 1fr); gap: 22px 18px; }
+    .s3-inner { padding: 20px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .s3-door,
+    .shop-room .plate-glyph,
+    .shop-room .plate.has-photo img { transition: none; }
+}
+
+/* ============================================================
    Homepage (#/)
    ============================================================ */
 
@@ -2102,6 +2334,96 @@ body[data-section="home"] #home-shortcuts {
     text-transform: lowercase;
 }
 .home-caption-dot { color: var(--color-accent); }
+
+/* ============================================================
+   L2 · City-map homepage
+   The landing lattice becomes an irregular island (HOME_MASK):
+   the same hairline-lattice vocabulary, but placed on a boolean
+   mask with per-cell coastline hairlines and map furniture
+   layered over the frame. Desktop only — narrow widths keep the
+   responsive scatter lattice. Scoped to .land-map (added by
+   renderLattice) + body.home-citymap.
+   ============================================================ */
+
+/* Widen the centred block so the 18×10 island fills a 16:10 viewport. */
+body[data-section="home"] .home-grid-wrap.lattice-wrap.land-map {
+    width: min(92vw, 1040px);
+}
+
+/* The coastline is drawn per-cell, so drop the container's top/left border
+   and add it back only where land meets water (or the grid edge). */
+.land-map .grid {
+    border-top: none;
+    border-left: none;
+}
+.land-map .cell.edge-top { border-top: 1px solid var(--line); }
+.land-map .cell.edge-left { border-left: 1px solid var(--line); }
+
+/* ---- Map furniture: compass (logo) + scale bar + coordinates ---- */
+.map-furniture { display: none; }
+body.home-citymap #home { position: relative; }
+body.home-citymap .map-furniture { display: block; }
+
+.map-furniture .mm-compass {
+    position: absolute;
+    top: 22px;
+    right: 26px;
+    width: 38px;
+    height: 38px;
+    color: rgba(38, 36, 31, 0.4);
+}
+.map-furniture .mm-compass svg { width: 100%; height: 100%; display: block; }
+.map-furniture .mm-compass circle { stroke-width: 0.75; }
+.map-furniture .mm-compass .needle-n { fill: currentColor; }
+.map-furniture .mm-compass .needle-s { color: rgba(38, 36, 31, 0.22); }
+.map-furniture .mm-compass-n {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(38, 36, 31, 0.42);
+    background: var(--color-muted);
+    padding: 0 2px;
+}
+
+.map-furniture .mm-scale {
+    position: absolute;
+    left: 26px;
+    bottom: 24px;
+}
+.map-furniture .mm-scale-bar { display: flex; }
+.map-furniture .mm-scale .seg {
+    width: 15px;
+    height: 4px;
+    border: 0.5px solid rgba(38, 36, 31, 0.32);
+    border-right: none;
+}
+.map-furniture .mm-scale .seg:last-child { border-right: 0.5px solid rgba(38, 36, 31, 0.32); }
+.map-furniture .mm-scale .seg.on { background: rgba(38, 36, 31, 0.32); }
+.map-furniture .mm-scale-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    letter-spacing: 0.04em;
+    color: rgba(38, 36, 31, 0.3);
+}
+.map-furniture .mm-scale-labels span:first-child { margin-left: -1px; }
+
+.map-furniture .mm-coords {
+    position: absolute;
+    left: 26px;
+    bottom: 58px;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    color: rgba(38, 36, 31, 0.32);
+}
 
 /* ------------------------------------------------------------
    Grid project preview popup (modal overlay)

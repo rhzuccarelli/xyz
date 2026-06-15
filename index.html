@@ -139,6 +139,31 @@
                     </div>
                 </div>
             </div>
+            <!-- L2 city-map furniture: dresses the island frame. Shown only on
+                 the desktop city-map homepage (body.home-citymap). -->
+            <div class="map-furniture" aria-hidden="true">
+                <div class="mm-compass">
+                    <svg viewBox="0 0 64 64">
+                        <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="1"></circle>
+                        <g stroke="currentColor" stroke-width="1">
+                            <line x1="32" y1="9" x2="32" y2="15"></line>
+                            <line x1="32" y1="49" x2="32" y2="55"></line>
+                            <line x1="9" y1="32" x2="15" y2="32"></line>
+                            <line x1="49" y1="32" x2="55" y2="32"></line>
+                        </g>
+                        <path class="needle-n" d="M32 15 L36.5 33 L32 29.5 L27.5 33 Z"></path>
+                        <path class="needle-s" d="M32 49 L36.5 31 L32 34.5 L27.5 31 Z" fill="none" stroke="currentColor" stroke-width="1"></path>
+                    </svg>
+                    <span class="mm-compass-n">N</span>
+                </div>
+                <div class="mm-scale">
+                    <div class="mm-scale-bar">
+                        <span class="seg on"></span><span class="seg"></span><span class="seg on"></span><span class="seg"></span>
+                    </div>
+                    <div class="mm-scale-labels"><span>0</span><span>4 cells</span></div>
+                </div>
+                <div class="mm-coords"></div>
+            </div>
         </section>
 
         <section id="landing" hidden>
@@ -174,6 +199,23 @@
             </div>
             <div class="shop-grid" hidden>
                 <!-- Shop: one grid of objects, pictures not glyphs -->
+            </div>
+            <!-- Shop "The Room" (S3): a threshold you cross into a dim space of
+                 lit plinths. The door + header are static; .s3-floor is filled
+                 by renderShop(). -->
+            <div class="shop-room" hidden>
+                <div class="s3-door">
+                    <div class="s3-door-frame"><span class="knob"></span></div>
+                    <button type="button" class="s3-enter">Enter the shop</button>
+                    <div class="s3-door-note"></div>
+                </div>
+                <div class="s3-inner">
+                    <div class="s3-head">
+                        <span class="s3-h-title">The Shop</span>
+                        <span class="s3-h-note">Lisbon · ships worldwide</span>
+                    </div>
+                    <div class="s3-floor"></div>
+                </div>
             </div>
         </section>
         <section id="detail" hidden>
