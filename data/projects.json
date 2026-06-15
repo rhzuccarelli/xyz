@@ -138,41 +138,5 @@
     "surface": [
       "landing"
     ]
-  },
-  {
-    "id": "005-ENG",
-    "slug": "modular-housing",
-    "title": "Modular Housing",
-    "subtitle": "Crop-vision system",
-    "date": "2025",
-    "module": "engineering",
-    "tags": [],
-    "status": "published",
-    "order": 0,
-    "description": "A modular crop-vision system, designed module by module. Each unit — cameras, sensors, optics — mounts on a shared rail and combines to fit the crop, scaling wherever more coverage is needed while shielding the hardware from the elements. On every pass through the field, the system captures high-resolution data: leaf area index, fruit load, canopy gaps and missing plants.",
-    "company": "TALPTECH/LEITAT",
-    "media": {
-      "cover": "images/005-ENG.svg",
-      "gallery": [
-        {
-          "src": "images/005-ENG-3.avif",
-          "alt": ""
-        },
-        {
-          "src": "images/005-ENG-1.avif",
-          "alt": ""
-        },
-        {
-          "src": "images/005-ENG-2.avif",
-          "alt": ""
-        }
-      ],
-      "audio": null,
-      "waveIndex": null
-    },
-    "surface": [
-      "landing",
-      "work/engineering"
-    ]
   }
 ]
