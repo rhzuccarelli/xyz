@@ -2345,9 +2345,19 @@ body[data-section="home"] #home-shortcuts {
    renderLattice) + body.home-citymap.
    ============================================================ */
 
-/* Widen the centred block so the 18×10 island fills a 16:10 viewport. */
+/* Size the island so its cells match the archive grid (≈ the content width
+   over 12 columns) and the whole 11×7 footprint still fits the viewport:
+   width is capped by the archive cell size × 11 columns, by the height the
+   7 rows can occupy below the topbar, and by the screen width. Padding is
+   dropped (the map furniture sits outside the wrap) so the cells fill it. */
 body[data-section="home"] .home-grid-wrap.lattice-wrap.land-map {
-    width: min(92vw, 1040px);
+    --archive-cell: calc((var(--width-content) - 52px) / 12);
+    width: min(
+        calc(var(--archive-cell) * 11),
+        calc((100svh - var(--topbar-h) - 96px) * 11 / 7),
+        94vw
+    );
+    padding: 0;
 }
 
 /* The coastline is drawn per-cell, so drop the container's top/left border

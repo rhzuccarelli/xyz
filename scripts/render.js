@@ -499,18 +499,16 @@ const NAV_LINKS = [
 // L2 city-map homepage: the landing lattice charts only the live landing
 // entries onto an irregular island footprint. '#' = a lattice cell exists,
 // '.' = water/street (no element rendered) — that's what makes the edge
-// irregular. Tune the silhouette freely; it's just data.
+// irregular. Kept compact (11×7) so the cells match the archive grid's size
+// and the whole island fits the viewport. Tune the silhouette freely.
 const HOME_MASK = [
-    '....##.###........',
-    '...####.####.##...',
-    '..###.######.###..',
-    '.####.#####.####..',
-    '.###.######.###.#.',
-    '..####.####.###...',
-    '...###.####.##....',
-    '....##..###.......',
-    '......#.....##....',
-    '............###...',
+    '...####....',
+    '..######...',
+    '.####.####.',
+    '.########..',
+    '.#######...',
+    '..#####.#..',
+    '...####....',
 ];
 
 // module → grid category code + placeholder glyph type
