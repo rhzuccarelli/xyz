@@ -255,6 +255,14 @@
         display: none;
     }
 
+    /* The .brand-egg (.XYZ) has an easter-egg click handler that calls
+       e.preventDefault(), which swallows taps on the brand link and stops
+       it navigating to home. On mobile disable pointer events on the span
+       so any tap on the brand name falls through to the parent <a href="#/">. */
+    .brand-egg {
+        pointer-events: none;
+    }
+
     body[data-section="home"] #home {
         align-items: center;
         justify-content: center;
