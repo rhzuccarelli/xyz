@@ -508,12 +508,12 @@
     .s3-name    { font-size: 13px; }
 
     /* ============================================================
-       Work page — mobile landscape image grid
-       Replaces the index-list rows with a vertical stack of
-       landscape photo cards. Each card is full-width with a fixed
-       4:3 aspect ratio (cover + object-fit:cover keeps proportions
-       constant regardless of the source image dimensions).
-       Tapping a card opens the same peek sheet as the home lattice.
+       Work page — mobile dark product cards
+       Each entry is a dark card (shop-room aesthetic): rounded
+       corners, radial-gradient background, project title top-left
+       in muted white, and the main photo large and centred in the
+       lower portion — uncropped so the full image floats on the
+       dark field. Tapping opens the peek sheet.
        ============================================================ */
     body[data-section="work"] .project-list {
         display: block;
@@ -522,7 +522,7 @@
     .work-m-grid {
         display: flex;
         flex-direction: column;
-        gap: var(--space-3);
+        gap: var(--space-4);
         padding-top: var(--space-3);
     }
 
@@ -532,48 +532,59 @@
         aspect-ratio: 4 / 3;
         overflow: hidden;
         cursor: pointer;
-        background: var(--color-secondary);
+        border-radius: 16px;
+        background: radial-gradient(ellipse at 50% 68%, #1e1e1e 0%, #090909 100%);
         -webkit-tap-highlight-color: transparent;
     }
 
+    .work-m-card:active {
+        opacity: 0.82;
+    }
+
+    /* Photo floats in the lower portion, fully contained (never cropped) */
     .work-m-card img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+        position: absolute;
+        left: 50%;
+        bottom: 8%;
+        transform: translateX(-50%);
+        width: 82%;
+        height: 68%;
+        object-fit: contain;
+        object-position: center bottom;
         display: block;
-        transition: transform 0.3s ease;
     }
 
-    .work-m-card:active img {
-        transform: scale(1.02);
-    }
-
+    /* Glyph fallback if no photo is available */
     .work-m-card-glyph {
-        width: 100%;
-        height: 100%;
+        position: absolute;
+        left: 50%;
+        bottom: 12%;
+        transform: translateX(-50%);
+        width: 50%;
+        height: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20%;
-        color: var(--color-text-mute);
+        color: rgba(255, 255, 255, 0.18);
     }
 
-    /* Title strip that fades up from the bottom on load */
+    /* Title: top-left inside the card, low-contrast against the dark field */
     .work-m-label {
         position: absolute;
-        bottom: 0;
+        top: 0;
         left: 0;
         right: 0;
-        padding: var(--space-3) var(--space-3) var(--space-2);
-        background: linear-gradient(transparent, rgba(0,0,0,0.55));
+        padding: 16px 18px;
+        background: none;
         pointer-events: none;
+        z-index: 1;
     }
 
     .work-m-label-title {
         font-family: var(--font-display);
-        font-size: 1.1em;
-        font-weight: 500;
-        color: #fff;
+        font-size: 1em;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.68);
         letter-spacing: -0.01em;
         line-height: 1.2;
     }
