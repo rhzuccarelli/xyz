@@ -249,6 +249,12 @@
         display: flex;
     }
 
+    /* On home the lattice door cells are the nav — hide WORK/SHOP/ARCHIVE
+       from the top bar so only the brand mark shows. */
+    body[data-section="home"] .sidebar .sb-section {
+        display: none;
+    }
+
     body[data-section="home"] #home {
         align-items: center;
         justify-content: center;
