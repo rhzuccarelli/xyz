@@ -1764,6 +1764,19 @@ body[data-section="own"] .topbar {
     border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
     color: #ece7dd;
 }
+
+/* No sidebar means the brand would vanish — carry the name + live clock status
+   line on the shop topbar (above the nav), exactly as the landing page does. */
+body[data-topnav="own"] .topbar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+body[data-topnav="own"] .tb-status-row {
+    display: flex;
+    order: -1;
+}
+
 body[data-section="own"] .tb-nav a { color: #cfc8ba; }
 body[data-section="own"] .tb-nav a:hover { color: #f3eee3; }
 body[data-section="own"] .tb-nav a[aria-current="page"],

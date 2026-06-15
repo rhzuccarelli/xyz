@@ -387,7 +387,9 @@ function setTopbar(mode) {
         measureTopbar();
         setTimeout(measureTopbar, 380);
     }
-    if (mode === 'home') startHomeClock();
+    // Home and shop both carry the name + live clock status line, so keep the
+    // clock ticking for either; every other route clears it.
+    if (mode === 'home' || mode === 'own') startHomeClock();
     else stopHomeClock();
 }
 
