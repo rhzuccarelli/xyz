@@ -360,7 +360,7 @@
     .ovl-card {
         flex-direction: column;
         width: 100%;
-        max-height: 82svh;
+        max-height: 90svh;
         border: none;
         border-top: 0.5px solid var(--color-primary);
         position: relative;
@@ -396,7 +396,7 @@
         border-bottom: 1px solid var(--line, rgba(22, 20, 16, 0.10));
     }
     .ovl-ribbon .feed-figure {
-        height: clamp(220px, 38svh, 360px);
+        height: clamp(200px, 34svh, 320px);
         margin: 0;
         border-block: none;
         background: var(--color-paper-tint);
@@ -436,6 +436,8 @@
         color: var(--color-text-mute);
     }
     body[data-section="home"] .m-footer { display: none; }
+    /* Work drops the contact email from the footer (kept on shop / archive). */
+    body[data-section="work"] .m-footer-mail { display: none; }
 }
 
 /* bottom bar exists at all widths but only shows on mobile + tweak */

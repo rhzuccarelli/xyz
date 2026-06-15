@@ -33,7 +33,7 @@
     if (main) {
         var foot = document.createElement('footer');
         foot.className = 'm-footer';
-        foot.innerHTML = '<span>&copy; zuccarelli 2026</span><span>rh@zuccarelli.xyz</span>';
+        foot.innerHTML = '<span>&copy; zuccarelli 2026</span><span class="m-footer-mail">rh@zuccarelli.xyz</span>';
         main.appendChild(foot);
     }
 })();

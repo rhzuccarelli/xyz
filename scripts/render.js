@@ -1271,6 +1271,14 @@ function renderListView(opts = {}) {
     projectSection.hidden = true;
     feedEl.hidden = true;
     shopGridEl.hidden = true;
+
+    if (opts.openOverlay) {
+        // Mobile list (Work / Archive): physically tear down any archive lattice
+        // left in the project-plane from a prior grid view, so the grid can never
+        // bleed into the list — belt-and-braces on top of the hidden attribute.
+        projectSection.classList.remove('lattice-wrap');
+        projectSection.innerHTML = '';
+    }
 }
 
 function renderGridView(filter) {
