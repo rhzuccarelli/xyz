@@ -2346,17 +2346,24 @@ body[data-section="home"] #home-shortcuts {
    ============================================================ */
 
 /* Size the island so its cells match the archive grid (≈ the content width
-   over 12 columns) and the whole 11×7 footprint still fits the viewport:
-   width is capped by the archive cell size × 11 columns, by the height the
-   7 rows can occupy below the topbar, and by the screen width. Padding is
-   dropped (the map furniture sits outside the wrap) so the cells fill it. */
+   over 12 columns) and the whole 11×7 footprint always fits the viewport.
+   We drive it off HEIGHT with a fixed 11/7 aspect-ratio (width follows), so
+   the vertical bound is honoured no matter the screen: the grid height is
+   capped by the space below the topbar, by what 94vw allows, and by the
+   archive cell size × 7 rows. Padding is dropped (the map furniture sits
+   outside the wrap) so the cells fill it edge to edge. */
 body[data-section="home"] .home-grid-wrap.lattice-wrap.land-map {
     --archive-cell: calc((var(--width-content) - 52px) / 12);
-    width: min(
-        calc(var(--archive-cell) * 11),
-        calc((100svh - var(--topbar-h) - 96px) * 11 / 7),
-        94vw
+    aspect-ratio: 11 / 7;
+    width: auto;
+    height: min(
+        calc(100svh - var(--topbar-h) - 80px),
+        calc(94vw * 7 / 11),
+        calc(var(--archive-cell) * 7)
     );
+    /* Don't let the flex column stretch the width — keep it tied to the
+       aspect-ratio so the height bound governs the size. */
+    align-self: center;
     padding: 0;
 }
 
