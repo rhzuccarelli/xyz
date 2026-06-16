@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Manage data/projects.json — validate the file, add new entries, or
-// lock/unlock/delete entries. Usage:
+// Manage data/projects.json — validate the file, add new entries, manage a
+// project's gallery images, or lock/unlock/delete entries. Usage:
 //   node scripts/projects.mjs validate
 //   node scripts/projects.mjs add
 //   node scripts/projects.mjs import <zipfile>
+//   node scripts/projects.mjs add-image <id>
+//   node scripts/projects.mjs remove-image <id>
 //   node scripts/projects.mjs lock <id>
 //   node scripts/projects.mjs unlock <id>
 //   node scripts/projects.mjs delete <id>
 
-import { readFile, writeFile, access, copyFile, mkdir, unlink } from 'node:fs/promises';
+import { readFile, writeFile, access, copyFile, mkdir, unlink, readdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -319,6 +321,27 @@ function nextId(projects, module) {
   return `${String(n).padStart(3, '0')}-${MODULE_SUFFIX[module]}`;
 }
 
+// Find the next free numeric suffix for a project's gallery files. Scans
+// images/ for any file named `<id>-<n>.<ext>` and returns max(n)+1, so a new
+// image never overwrites an existing one regardless of where it is inserted
+// in the gallery array (file names are stable; array order is independent).
+async function nextMediaIndex(id) {
+  let names = [];
+  try {
+    names = await readdir(imagesDir);
+  } catch {
+    return 1;
+  }
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`^${escaped}-(\\d+)\\.`);
+  let max = 0;
+  for (const name of names) {
+    const m = name.match(re);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return max + 1;
+}
+
 // Line-queue prompter that handles EOF cleanly (so the script doesn't
 // hang when stdin closes mid-prompt — works for both interactive use
 // and piped input).
@@ -439,6 +462,151 @@ async function cmdAdd() {
     await saveProjects(projects);
     console.log(`\nappended ${id} — ${title}`);
     console.log('run `node scripts/projects.mjs validate` to confirm');
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+// Add one image to an existing project's gallery. The source file can live
+// anywhere on disk; convertible formats are re-encoded to AVIF and the file is
+// copied into images/ under a non-colliding `<id>-<n>` name. The user chooses
+// where in the gallery the new entry is inserted.
+async function cmdAddImage(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs add-image <id>');
+  const projects = await loadProjects();
+  const i = projects.findIndex(p => p.id === id);
+  if (i === -1) throw new Error(`no entry with id "${id}"`);
+  const p = projects[i];
+  if (p.status === 'locked') {
+    throw new Error(`entry "${id}" is locked — run \`unlock ${id}\` first`);
+  }
+
+  p.media = p.media || {};
+  const gallery = Array.isArray(p.media.gallery) ? p.media.gallery : [];
+
+  console.log(`\n${id} — ${p.title || ''}`);
+  if (gallery.length) {
+    console.log('current gallery:');
+    gallery.forEach((g, gi) => console.log(`  ${gi + 1}. ${g.src}`));
+  } else {
+    console.log('current gallery: (empty)');
+  }
+
+  const { ask, close } = makePrompter();
+  try {
+    const fileRaw = await ask('image to add (file to copy into images/):');
+    if (!fileRaw) { close(); console.log('Aborted — no file given.'); exit(0); }
+
+    // Position is 1-based; default appends to the end.
+    const end = gallery.length + 1;
+    const posRaw = await ask(`insert at position (1–${end}):`, String(end));
+    let pos = parseInt(posRaw, 10);
+    if (!Number.isFinite(pos)) pos = end;
+    pos = Math.min(Math.max(pos, 1), end);
+
+    const alt = await ask('alt text (blank for none):');
+    close();
+
+    // Copy/convert into images/ under the next free `<id>-<n>` name.
+    const index = await nextMediaIndex(id);
+    const plan = await planMediaImport(fileRaw, `${id}-${index}`);
+    await runMediaImports([plan]);
+
+    const item = { src: plan.rel, alt: alt || '' };
+    gallery.splice(pos - 1, 0, item);
+    p.media.gallery = gallery;
+
+    // Re-validate the whole array before saving.
+    const ids = new Set(), slugs = new Set(), errs = [];
+    projects.forEach((proj, idx) => errs.push(...validateEntry(proj, idx, ids, slugs)));
+    if (errs.length) {
+      console.error('validation errors after adding image (NOT saved):');
+      for (const e of errs) console.error('  - ' + e);
+      exit(1);
+    }
+    await saveProjects(projects);
+    console.log(`\nadded ${plan.rel} to ${id} at position ${pos}`);
+    console.log('run `node scripts/projects.mjs validate` to confirm');
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+// Remove one image from an existing project's gallery. Drops the entry from
+// the array and deletes the file from disk — unless another entry (this
+// project's cover or any other gallery item, here or in another project) still
+// references the same path, in which case the file is kept.
+async function cmdRemoveImage(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs remove-image <id>');
+  const projects = await loadProjects();
+  const i = projects.findIndex(p => p.id === id);
+  if (i === -1) throw new Error(`no entry with id "${id}"`);
+  const p = projects[i];
+  if (p.status === 'locked') {
+    throw new Error(`entry "${id}" is locked — run \`unlock ${id}\` first`);
+  }
+
+  const gallery = Array.isArray(p.media && p.media.gallery) ? p.media.gallery : [];
+  if (!gallery.length) {
+    console.log(`${id} has no gallery images to remove.`);
+    exit(0);
+  }
+
+  console.log(`\n${id} — ${p.title || ''}`);
+  console.log('current gallery:');
+  gallery.forEach((g, gi) => console.log(`  ${gi + 1}. ${g.src}`));
+
+  const { ask, close } = makePrompter();
+  try {
+    const posRaw = await ask(`remove which position (1–${gallery.length})?`);
+    const pos = parseInt(posRaw, 10);
+    if (!Number.isFinite(pos) || pos < 1 || pos > gallery.length) {
+      close();
+      console.log('Aborted — invalid position.');
+      exit(0);
+    }
+    const target = gallery[pos - 1];
+    const answer = await ask(`Remove ${target.src} from ${id}? Type "yes" to confirm:`);
+    close();
+    if (answer.trim().toLowerCase() !== 'yes') { console.log('Aborted.'); exit(0); }
+
+    gallery.splice(pos - 1, 1);
+    p.media.gallery = gallery;
+
+    // Re-validate before saving.
+    const ids = new Set(), slugs = new Set(), errs = [];
+    projects.forEach((proj, idx) => errs.push(...validateEntry(proj, idx, ids, slugs)));
+    if (errs.length) {
+      console.error('validation errors after removing image (NOT saved):');
+      for (const e of errs) console.error('  - ' + e);
+      exit(1);
+    }
+    await saveProjects(projects);
+    console.log(`  removed ${target.src} from ${id}`);
+
+    // Only delete the file if nothing else still points at it.
+    const stillUsed = projects.some(proj => {
+      const m = proj.media || {};
+      if (m.cover === target.src) return true;
+      if (Array.isArray(m.gallery)) {
+        return m.gallery.some(g => g && g.src === target.src);
+      }
+      return false;
+    });
+    if (stillUsed) {
+      console.log(`  kept ${target.src} on disk (still referenced elsewhere)`);
+    } else {
+      try {
+        await unlink(resolve(root, target.src));
+        console.log(`  deleted ${target.src}`);
+      } catch (err) {
+        if (err.code === 'ENOENT') console.warn(`  (already gone) ${target.src}`);
+        else console.warn(`  could not delete ${target.src}: ${err.message}`);
+      }
+    }
+    console.log(`\nDone. Commit the changes to deploy.`);
   } catch (err) {
     close();
     throw err;
@@ -686,11 +854,13 @@ try {
   if (cmd === 'validate') await cmdValidate();
   else if (cmd === 'add') await cmdAdd();
   else if (cmd === 'import') await cmdImport(argv[3]);
+  else if (cmd === 'add-image') await cmdAddImage(argv[3]);
+  else if (cmd === 'remove-image') await cmdRemoveImage(argv[3]);
   else if (cmd === 'lock') await cmdLock(argv[3]);
   else if (cmd === 'unlock') await cmdUnlock(argv[3]);
   else if (cmd === 'delete' || cmd === 'remove') await cmdDelete(argv[3]);
   else {
-    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|lock <id>|unlock <id>|delete <id>]');
+    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|add-image <id>|remove-image <id>|lock <id>|unlock <id>|delete <id>]');
     exit(2);
   }
 } catch (err) {

@@ -65,6 +65,31 @@ to match. A path that already points inside `images/` is referenced in place
 exists the command stops without overwriting it or writing the entry. Audio is
 stored as a plain path (drop the file in `sounds/` yourself).
 
+## Managing a project's gallery images
+
+Add or remove images on an existing project without re-importing it. Both
+commands are interactive and re-validate `data/projects.json` before saving.
+
+```sh
+node scripts/projects.mjs add-image <id>
+```
+
+Prompts for a file (anywhere on disk — absolute, `~/…`, or relative to the
+repo), **which position** in the gallery to insert it at (defaults to the
+end), and optional alt text. Convertible formats (`.jpg`, `.png`, `.webp`,
+`.tiff`, `.gif`) are re-encoded to **AVIF**; the file is copied into `images/`
+under a non-colliding `<id>-<n>` name. Gallery array order is independent of
+file names, so inserting in the middle never renames existing files.
+
+```sh
+node scripts/projects.mjs remove-image <id>
+```
+
+Lists the gallery, asks which position to remove, confirms, drops the entry,
+and deletes the file from disk — unless another entry (a cover or another
+gallery item, here or in another project) still references the same path, in
+which case the file is kept.
+
 **Manual:** copy `data/_template.json` into `data/projects.json` (the array)
 and edit. Then validate:
 
@@ -300,7 +325,7 @@ version. Net effect: always up-to-date, near-zero extra bandwidth.
 │   ├── render.js               router, all page renderers, view logic
 │   ├── waveform.js             10 procedural waveforms for audio entries
 │   ├── lockbox.mjs             WebCrypto helper (Node side) for lock/unlock
-│   └── projects.mjs            `add` / `import` / `validate` / `lock` / `unlock`
+│   └── projects.mjs            `add` / `import` / `add-image` / `remove-image` / `validate` / `lock` / `unlock`
 ├── new-project/
 │   └── index.html              browser form → generates a <ID>.zip for import
 ├── images/                     SVG icons + raster gallery photos
