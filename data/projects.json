@@ -174,5 +174,37 @@
       "landing",
       "work/engineering"
     ]
+  },
+  {
+    "id": "006-ENG",
+    "slug": "enxaneta-helmet",
+    "title": "Enxaneta Helmet",
+    "subtitle": "Generative lattice helmet",
+    "date": "2024",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "company": "ADDWERK/LEITAT",
+    "description": "A protective helmet for the enxaneta — the child who climbs to crown a Catalan human tower. A generative lattice structure absorbs impact while keeping the shell light and ventilated, 3D-printed in TPU via Multi Jet Fusion for flexibility and a precise anatomical fit.",
+    "media": {
+      "cover": "images/006-ENG.svg",
+      "gallery": [
+        {
+          "src": "images/006-ENG-1.avif",
+          "alt": ""
+        },
+        {
+          "src": "images/006-ENG-2.avif",
+          "alt": ""
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "landing",
+      "work/engineering"
+    ]
   }
 ]
