@@ -43,6 +43,22 @@ defaults and confirm.
   - `cover` — thumbnail image.
   - `gallery[]` — additional images shown as a carousel.
   - `audio` — an audio file; its presence flips the entry to audio rendering.
+
+> **SVG covers/gallery images from mobile:** the mobile app's chat attach
+> won't accept `.svg`, so have the user rename the file to `.txt` before
+> attaching it (e.g. `cover.svg` → `cover.txt`) — the content is unchanged,
+> only the extension. When you receive one:
+> 1. `Read` the `.txt` file.
+> 2. Sanity-check the content starts with `<?xml` or `<svg` (after optional
+>    leading whitespace/BOM). If it doesn't look like SVG, don't guess —
+>    ask the user to double-check the file.
+> 3. `Write` that same content to a new file with a `.svg` extension (e.g.
+>    swap the extension in the scratchpad dir) and use *that* path as
+>    `media.cover` / `media.gallery` in step 3 below — not the `.txt` path.
+>
+> No changes needed downstream: `add` copies `.svg` straight into `images/`
+> without AVIF conversion (it's not in `CONVERTIBLE_EXTS`), so a real `.svg`
+> path behaves exactly like any other cover.
 - Advanced fields the CLI's `add` does **not** prompt for (handle in step 4):
   - `surface[]` — middle-page placement. Allowed: `work/engineering`,
     `work/product`, `own/furniture`, `own/editions`.
