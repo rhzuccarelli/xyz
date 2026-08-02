@@ -5,7 +5,7 @@ description: >-
   gather the fields, place media, validate, then open a pull request the user
   can review and merge from the GitHub app. Use when the user wants to add,
   upload, or publish a project/entry to the site.
-allowed-tools: Bash(node *) Bash(npm *) Bash(git *) Read Edit mcp__github__create_pull_request
+allowed-tools: Bash(node *) Bash(npm *) Bash(git *) Bash(potrace *) Bash(magick *) Bash(convert *) Bash(command *) Bash(sudo apt-get *) Read Edit Write SendUserFile mcp__github__create_pull_request
 ---
 
 # Upload a project to zuccarelli.xyz
@@ -40,7 +40,8 @@ defaults and confirm.
 - `description` — plain text; `\n` inserts a line break.
 - Media file paths (must exist on disk, anywhere — absolute, `~/…`, or
   repo-relative):
-  - `cover` — thumbnail image.
+  - `cover` — thumbnail image. **If the user has no cover**, offer to generate
+    one — see [Generate a cover when none is at hand](#generate-a-cover-when-none-is-at-hand).
   - `gallery[]` — additional images shown as a carousel.
   - `audio` — an audio file; its presence flips the entry to audio rendering.
 
@@ -59,11 +60,35 @@ defaults and confirm.
 > No changes needed downstream: `add` copies `.svg` straight into `images/`
 > without AVIF conversion (it's not in `CONVERTIBLE_EXTS`), so a real `.svg`
 > path behaves exactly like any other cover.
-- Advanced fields the CLI's `add` does **not** prompt for (handle in step 4):
-  - `surface[]` — middle-page placement. Allowed: `work/engineering`,
-    `work/product`, `own/furniture`, `own/editions`.
+
+**Ask this explicitly — placement (`surface[]`)**
+
+Don't leave this to a default. Every entry lands in the full archive (`#/archive`);
+the question is whether it *also* surfaces on a curated landing page. Ask the user
+directly, in plain terms:
+
+> Should this show **only in the archive**, or **also on a landing page**? If a
+> landing page, which one — Work (Engineering / Product) or the Shop
+> (Furniture / Editions)?
+
+Map their answer to `surface[]` values (an entry can be on more than one):
+
+| User intent | `surface` value |
+| --- | --- |
+| Archive only (default) | *omit / empty* |
+| Work → Engineering (`#/work/engineering`) | `work/engineering` |
+| Work → Product (`#/work/product`) | `work/product` |
+| Shop → Furniture (`#/own`) | `own/furniture` |
+| Shop → Editions (`#/own`) | `own/editions` |
+
+Confirm the choice before moving on. It's applied after `add` in step 4 (the CLI
+doesn't prompt for it), but the *decision* belongs here so the user is never left
+guessing where their project will appear.
+
+- Other advanced fields the CLI's `add` does **not** prompt for (handle in step 4):
   - `forSale` — `{ url, price?, note? }`. `url` must be an `https://` Stripe
-    Payment Link (or other hosted checkout).
+    Payment Link (or other hosted checkout). Implies the Shop; pair it with an
+    `own/*` surface if the user wants it on a landing page too.
   - `order` — integer for manual pinning (lower = earlier).
 
 The full schema and field rules live in `README.md` (the schema table, around
@@ -94,6 +119,72 @@ For whatever the user gives you — even a rough draft or just a one-line idea
 rationale, for the title, subtitle, and description. This is advisory: let
 the user pick one, mix pieces, edit further, or keep their original wording.
 Don't move on until they've confirmed final text for all three.
+
+## Generate a cover when none is at hand
+
+Only when the user has **no** cover image. This produces a real `.svg` file in the
+scratchpad whose path you pass as `media.cover` in step 3 — SVGs skip AVIF
+conversion and copy straight into `images/`, so a generated cover behaves exactly
+like a hand-made one. Skip this section entirely if a cover was supplied.
+
+**House style — match it, don't invent a new look.** Existing covers (see
+`images/*.svg`) are minimal, monochrome **line-art** on a square canvas:
+
+- `viewBox="0 0 512 512"` (square; the renderer scales it to the thumbnail).
+- Ink strokes in `#26241f` (near-black), thin and even (`stroke-width` ~1.5–3),
+  `fill:none` for line work, `stroke-linecap:round`, `stroke-linejoin:round`.
+- Transparent background (no `<rect>` fill) so it sits on the site's paper tint.
+- Restrained accent only if it earns its place: the site accent is `#2256d1`.
+- No embedded raster, no external fonts (convert any text to paths or keep it to
+  a single system-font `<text>` element), no scripts.
+
+There are three ways to make one — you can **mix them**, and previews are always
+part of the flow:
+
+### A. Description-driven (the default, always available)
+
+Author the SVG yourself from the title + description + module, as an abstract,
+geometric, or line-art motif evoking what the thing *is* (a lens for a camera, a
+joint for furniture, a waveform for music). This needs no dependencies and is the
+reliable path — reach for it first.
+
+### B. Photo-guided (optional, if the user has a photo)
+
+If the user has a photo but wants a vector cover, use it two ways:
+
+1. **As inspiration (preferred, no tools):** look at the photo, then hand-draw an
+   SVG in the house style that captures its subject, composition, and 1–2 signature
+   colors. This is a *stylized interpretation*, not a reproduction — say so.
+2. **Actual tracing (heavier, results vary):** only if the user explicitly wants
+   the photo vectorized. Trace it with `potrace` (silhouette / high-contrast
+   subjects trace cleanly; busy photos don't):
+
+   ```sh
+   # install on demand; if it's unavailable, fall back to (1) and say why
+   command -v potrace >/dev/null || sudo apt-get install -y potrace
+   # potrace needs a bitmap; convert + threshold first (ImageMagick)
+   magick photo.jpg -resize 512x512 -colorspace Gray -threshold 55% pbm:- \
+     | potrace -s -o /tmp/claude-.../cover-trace.svg
+   ```
+
+   Then re-color the traced paths to `#26241f`, drop any background rect, and set
+   the `viewBox` to `0 0 512 512`. Treat the trace as a starting layer you clean
+   up by hand — raw potrace output rarely matches the house style on its own.
+
+### C. Previews — always show options before committing
+
+However you generate it, render **2–3 distinct candidates**, show them to the
+user, and let them pick (or ask for a tweak) before anything lands in the entry:
+
+1. Write each candidate to the scratchpad, e.g. `cover-a.svg`, `cover-b.svg`,
+   `cover-c.svg`.
+2. Send them with `SendUserFile` (`display: "render"`) so the user sees them
+   inline, with a one-line note on what each explores (motif, tracing, accent).
+3. On their pick, use that file's path as `media.cover` in step 3. If they want
+   changes, iterate on that candidate and re-show before proceeding.
+
+Never silently choose one and move on — the cover is the most visible field, so a
+pick is required, exactly as with the wording in step 2.
 
 ## 3. Place media via the existing CLI
 
