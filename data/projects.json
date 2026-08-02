@@ -206,5 +206,28 @@
       "landing",
       "work/engineering"
     ]
+  },
+  {
+    "id": "007-ART",
+    "slug": "curtain-wall",
+    "title": "Curtain Wall",
+    "subtitle": "Mies from below",
+    "date": "2026",
+    "module": "art",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "Photograph, Chicago\n\nSteel mullions repeat until perspective compresses them into line. The sky carries no gradient, so the facade reads as drawing rather than volume. One bird holds the empty half of the frame.",
+    "media": {
+      "cover": "images/007-ART.svg",
+      "gallery": [
+        {
+          "src": "images/007-ART-1.avif",
+          "alt": "Curtain Wall"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    }
   }
 ]
