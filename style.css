@@ -1117,6 +1117,15 @@ img[src*="lockplate"] {
     text-wrap: balance;
 }
 
+/* Checkout link for a for-sale entry. The feed entry is the full view of a
+   project, so this is where the BUY lands. */
+.feed-buy {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
 /* ============================================================
    Work feed — Clean Immersive (Option ③)
    Images-only ribbon with a uniform 4:3 leading frame and taller bands.
@@ -1983,7 +1992,15 @@ body[data-section="own"] .tb-clock { color: #8a8377; }
     align-content: start;
     overflow-y: auto;
 }
+/* The card is a plain box so the BUY link can sit beside the entry link —
+   nesting one <a> inside another is invalid and the browser splits them. */
 .s3-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+.s3-open {
     text-decoration: none;
     color: inherit;
     display: flex;
@@ -2069,6 +2086,20 @@ body[data-section="own"] .tb-clock { color: #8a8377; }
     font-size: 11px;
     color: #b3ab9c;
 }
+
+/* BUY on the plinth — brass on the dark room, matching the door control. */
+.s3-buy {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    color: var(--brass);
+    border: 0.5px solid var(--brass);
+    padding: 5px 12px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.s3-buy:hover { background: var(--brass); color: #1b1813; }
 
 .shop-room .shop-empty { grid-column: 1 / -1; color: #b3ab9c; padding: 30px 0; }
 
@@ -2627,6 +2658,16 @@ body.home-citymap .map-furniture { display: block; }
     line-height: 1.5;
     color: var(--muted);
     white-space: pre-line;
+}
+
+/* Checkout link inside the mobile peek sheet — on a phone the sheet is the
+   full view of an entry, so it carries the BUY the feed carries on desktop. */
+.ovl-buy {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
 }
 
 .ovl-foot {

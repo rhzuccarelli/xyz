@@ -379,8 +379,10 @@
       document.getElementById('f-id').value = nextId(allProjects, mod);
     }
 
-    // Load existing projects to compute next ID
-    fetch('/data/projects.json')
+    // Load existing projects to compute next ID. Relative, not root-absolute:
+    // the site also deploys under a sub-path (GitHub Pages project sites,
+    // preview URLs) where /data/projects.json is not the archive.
+    fetch('../data/projects.json')
       .then(r => r.ok ? r.json() : [])
       .catch(() => [])
       .then(projects => {
@@ -496,7 +498,9 @@
         src: `images/${id}-${i + 1}${ext(file)}`,
         alt: (altInputs[i] ? altInputs[i].value.trim() : '') || '',
       }));
-      const audio = audioFile ? `sounds/${id}.mp3` : null;
+      // Keep the real extension — the input accepts audio/* and naming a .wav
+      // "<id>.mp3" would ship an entry pointing at a file that is not one.
+      const audio = audioFile ? `sounds/${id}${ext(audioFile) || '.mp3'}` : null;
 
       // Build entry
       const entry = {
@@ -529,7 +533,7 @@
 
         if (coverFile)   zip.file(`images/${id}${ext(coverFile)}`, coverFile);
         galleryFiles.forEach((file, i) => zip.file(`images/${id}-${i + 1}${ext(file)}`, file));
-        if (audioFile)   zip.file(`sounds/${id}.mp3`, audioFile);
+        if (audioFile)   zip.file(audio, audioFile);
 
         const blob = await zip.generateAsync({ type: 'blob' });
         const a = document.createElement('a');

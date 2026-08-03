@@ -6,7 +6,7 @@ projects, organised in three layers:
 - **Surface** — a homepage with three doors (Work · Own · Archive). Anyone
   lands here and self-selects.
 - **Middle** — `#/work` for collaborations (Engineering, Product), `#/own`
-  for the shop: one picture grid of every object you can buy. Curated views.
+  for the shop: a room of lit plinths, one per object you can buy. Curated views.
 - **Depth** — `#/archive` is the full unfiltered archive (list/grid,
   modules, detail). All paths eventually lead here.
 
@@ -166,21 +166,30 @@ The site is a single page with hash routes; refresh and link sharing both work.
 | Middle  | `#/work` | Work landing (Engineering / Product) |
 |         | `#/work/engineering` | Curated list filtered by `surface ⊇ ["work/engineering"]` |
 |         | `#/work/product` | Curated list filtered by `"work/product"` |
-|         | `#/own` (alias `#/shop`) | The shop — one picture grid of every object |
-| Depth   | `#/archive` | Full archive list view |
+|         | `#/own` (alias `#/shop`) | The shop — a room of lit plinths, one per object |
+| Depth   | `#/archive` | Full archive — grid or index, plus the feed below |
+|         | `#/archive/list` | Archive, index (list) view |
+|         | `#/archive/grid` | Archive, grid view |
 |         | `#/archive/m/<module>` | Archive filtered by module |
-|         | `#/archive/grid` | Grid view of the archive |
+|         | `#/archive/list/m/<module>` | Filtered index view |
 |         | `#/archive/grid/m/<module>` | Filtered grid view |
-|         | `#/p/<id>` | Detail view (shared across all sections) |
+|         | `#/archive/p/<id>` | Archive, scrolled to that entry in the feed |
 | Aux     | `#/unlock` | Passphrase / access-code prompt for locked entries (unlisted) |
 
-Legacy URLs from before the IA change (`#/m/<module>`, `#/grid`,
-`#/grid/m/<module>`) silently redirect to their `#/archive/...` equivalents.
-The old shop sub-pages (`#/own/furniture`, `#/own/editions`) redirect to the
-single `#/own` shop.
+`#/archive` with no explicit `/list` or `/grid` segment follows whichever view
+you last used (remembered in `sessionStorage`).
 
-In the detail view: `←` / `→` step through the carousel (or prev/next entry
-when there's no carousel); `Esc` returns to the archive.
+There is no separate detail page: every entry is rendered in full in the feed
+that sits below the grid/index, and clicking a grid cell, an index row or a
+locator cell scrolls down to it. Legacy URLs redirect to their current
+equivalents — `#/p/<id>` → `#/archive/p/<id>`, `#/m/<module>`, `#/grid`,
+`#/grid/m/<module>` → their `#/archive/...` forms, and the old shop sub-pages
+(`#/own/furniture`, `#/own/editions`) → the single `#/own` shop. Anything
+unrecognised redirects to `#/`.
+
+In an entry's ribbon: `←` / `→` (or the arrow buttons, trackpad, touch) step
+through cover, notes and photos. On the homepage lattice `↑` `↓` `←` `→`
+traverse the grid, `↵` opens the preview, and `Esc` closes it.
 
 ## Locking entries
 
@@ -356,12 +365,13 @@ Any entry can declare itself for-sale by adding a `forSale` block:
 
 For-sale entries surface in two places:
 
-- **The shop (`#/own`, alias `#/shop`)** — one picture grid of every shop
-  object. An entry lands here if it has `forSale`, an `own/*` surface tag,
-  or an object module (`furniture` / `editions`). Cards with a `forSale.url`
-  get a **BUY** button; the rest link through to their detail view.
-- **Detail view** — any entry with `forSale` shows a **BUY** button below
-  the description that opens the Stripe URL in a new tab.
+- **The shop (`#/own`, alias `#/shop`)** — a dim room you step into, with each
+  object on its own lit plinth (its first photo, falling back to the cover).
+  An entry lands here if it has `forSale`, an `own/*` surface tag, or the
+  `furniture` module. Plinths with a `forSale.url` get a **BUY** button; the
+  rest just link through to the entry.
+- **The entry itself** — any entry with `forSale` shows a **BUY** button under
+  its title in the feed, opening the checkout URL in a new tab.
 
 Locked entries cannot have `forSale` or `surface` — that would leak the
 existence of a gated item. The validator enforces this.

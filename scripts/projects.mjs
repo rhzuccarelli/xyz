@@ -370,6 +370,11 @@ function validateEntry(p, idx, ids, slugs) {
   if (p.company != null && typeof p.company !== 'string') {
     errors.push(`${where}: company must be a string or null`);
   }
+  // The renderer sorts on `order` arithmetically. A string sorts correctly only
+  // by coercion, so catch it here rather than let it work by accident.
+  if (p.order != null && !Number.isInteger(p.order)) {
+    errors.push(`${where}: order must be an integer or null (got ${JSON.stringify(p.order)})`);
+  }
   if (p.lock !== undefined) {
     errors.push(`${where}: non-locked entry has a "lock" field (run \`unlock\` to clear it)`);
   }
