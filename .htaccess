@@ -10,7 +10,9 @@
   # Images and audio — cache for 1 year.
   # Safe because media files are named after their project ID
   # (e.g. MUS-003.jpg) and are never overwritten once deployed.
-  <FilesMatch "\.(svg|avif|jpg|jpeg|png|webp|mp3|mp4|webm|pdf)$">
+  # .enc files are the encrypted media of partially locked entries; their names
+  # are random and a re-encrypt always writes a new one, so they never change.
+  <FilesMatch "\.(svg|avif|jpg|jpeg|png|webp|mp3|mp4|webm|pdf|enc)$">
     Header set Cache-Control "max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
