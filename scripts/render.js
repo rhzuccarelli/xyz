@@ -175,7 +175,11 @@ async function tryUnlockFull(passphrase) {
             // wrong key — keep trying others
         }
     }
-    if (count > 0) sessionStorage.setItem('unlockedEntries', JSON.stringify(stored));
+    if (count > 0) {
+        // Storage can throw (Safari private mode, quota) — the entry is already
+        // decrypted in memory, so a failed write must not abort the unlock.
+        try { sessionStorage.setItem('unlockedEntries', JSON.stringify(stored)); } catch {}
+    }
     return count;
 }
 
@@ -251,7 +255,7 @@ const LOCKED_MEDIA_SRC = 'data:image/svg+xml,' + encodeURIComponent(
 const kekCache = new Map();
 
 function deriveKek(code, saltB64) {
-    const cacheKey = code + ' ' + saltB64;
+    const cacheKey = code + '\u0000' + saltB64;
     if (!kekCache.has(cacheKey)) {
         kekCache.set(cacheKey, (async () => {
             const material = await crypto.subtle.importKey(
@@ -445,6 +449,18 @@ function consumeCodeFromHash() {
     return code;
 }
 
+// The prompt is a page-level dialog, so leaving the page has to dismiss it —
+// otherwise it hangs over whatever renders next. Called by hideAllStages().
+function closeCodePrompt() {
+    const box = document.querySelector('.code-prompt');
+    if (!box) return;
+    box.hidden = true;
+    const status = box.querySelector('.code-prompt-status');
+    if (status) status.hidden = true;
+    const input = box.querySelector('.code-prompt-input');
+    if (input) input.value = '';
+}
+
 // Clicking any locked placeholder opens a code prompt in place, so a visitor
 // never has to leave the page they are looking at to unlock it.
 function bindCodePrompt() {
@@ -460,7 +476,7 @@ function bindCodePrompt() {
         input.value = '';
         input.focus();
     };
-    const closePrompt = () => { box.hidden = true; };
+    const closePrompt = closeCodePrompt;
 
     // Anything standing in for a hidden field is a way in: the locked plate,
     // a redaction bar, or a bare [locked] label (a hidden title in a list row
@@ -472,9 +488,18 @@ function bindCodePrompt() {
         return el.textContent.trim() === LOCKED_TEXT;
     };
 
+    // …unless the placeholder is standing in for a hidden *cover* inside a
+    // navigation control. A grid cell, a locator cell, a list row and a shop
+    // card are ways to reach the entry, not the content itself — swallowing
+    // their click would make a partially locked entry unreachable. Let them
+    // navigate; the plate shown full size at the destination still prompts.
+    const NAV_HOSTS = '.cell, .loc-cell, .project-row, .s3-item, .work-m-card';
+    const isNavigationControl = (el) => !!el.closest(NAV_HOSTS);
+
     document.addEventListener('click', (e) => {
         if (e.target.closest('.code-prompt')) return;
         if (!isLockAffordance(e.target)) return;
+        if (isNavigationControl(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
         openPrompt();
@@ -524,6 +549,16 @@ function mediaItemHTML(item, { eager = false } = {}) {
         return `<iframe class="media-pdf" src="${src}" title="${alt || 'PDF document'}" loading="lazy"></iframe>`;
     }
     return `<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
+}
+
+// The checkout link. Stripe (or any hosted checkout) owns the payment page —
+// this is only ever an outbound link, so nothing sensitive touches the site.
+// Returns '' for entries that are not for sale.
+function buyButtonHTML(forSale, { className = 'buy-button', withNote = true } = {}) {
+    if (!forSale || !forSale.url) return '';
+    return `<a class="${className}" href="${escapeHtml(forSale.url)}" target="_blank" rel="noopener noreferrer">`
+        + `BUY${forSale.price ? ` &middot; ${escapeHtml(forSale.price)}` : ''}</a>`
+        + (withNote && forSale.note ? `<span class="buy-note">${escapeHtml(forSale.note)}</span>` : '');
 }
 
 // Body copy: description + company credit (subtitle is kept separate so it
@@ -609,8 +644,10 @@ function surfaceFilteredProjects(surfaceKey) {
 
 // The shop is one feed: every object you might buy, gathered in a single grid.
 // An entry belongs in the shop if it's explicitly for sale, tagged for an
-// own/* surface, or simply an object module (furniture / editions).
-const SHOP_MODULES = new Set(['furniture', 'editions']);
+// own/* surface, or is an object module. "furniture" is the only object module
+// in the schema — "editions" is an own/* surface, not a module, so it is
+// matched by the surface clause below rather than here.
+const SHOP_MODULES = new Set(['furniture']);
 function shopProjects() {
     return publishedProjects().filter(p =>
         (p.forSale && p.forSale.url) ||
@@ -643,19 +680,8 @@ function setSidebarMode(mode, project) {
             descEl.innerHTML = body;
         }
         const buyEl = details.querySelector('.project-buy');
-        const fs = project.forSale;
-        if (fs && fs.url) {
-            buyEl.innerHTML = `
-                <a class="buy-button" href="${escapeHtml(fs.url)}" target="_blank" rel="noopener noreferrer">
-                    BUY${fs.price ? ` &middot; ${escapeHtml(fs.price)}` : ''}
-                </a>
-                ${fs.note ? `<span class="buy-note">${escapeHtml(fs.note)}</span>` : ''}
-            `;
-            buyEl.hidden = false;
-        } else {
-            buyEl.innerHTML = '';
-            buyEl.hidden = true;
-        }
+        buyEl.innerHTML = buyButtonHTML(project.forSale);
+        buyEl.hidden = !buyEl.innerHTML;
         setOperationalNote('detail');
     } else {
         details?.classList.add('hidden');
@@ -845,6 +871,9 @@ function toGridProject(input) {
         module: mod,
         description: fullDesc,
         isLocked: !!raw._locked,
+        // Carried through for the mobile peek sheet, which stands in for the
+        // full entry on phones (there is no feed there to put a BUY on).
+        forSale: raw.forSale || null,
     };
 }
 
@@ -1319,6 +1348,10 @@ function homeFocusBy(dir) {
         // up / down: move within the same column to the nearest project
         const cellOf = (id) => homeLayout.placed.find(x => x.it && x.it.id === id);
         const cc = cellOf(cur);
+        // The focused entry is always one the current layout placed — but a
+        // re-flow between keystrokes could drop it, and reading .c off
+        // undefined would kill the handler for the rest of the session.
+        if (!cc) { homeFocusId = homeOrder[0].id; applyHomeHot(); return; }
         const cand = homeLayout.placed
             .filter(x => x.it.kind !== 'link' && x.c === cc.c && (dir === 'down' ? x.r > cc.r : x.r < cc.r))
             .sort((a, b) => dir === 'down' ? a.r - b.r : b.r - a.r)[0];
@@ -1365,10 +1398,11 @@ function buildOverlayHTML(p) {
 // dismissed by dragging the slot at the top — and the rest is a simplified card.
 function buildMobileOverlayHTML(p) {
     const desc = p.description ? `<p class="ovl-desc">${descriptionHTML(p.description)}</p>` : '';
+    const buy = buyButtonHTML(p.forSale);
     return `
         <div class="ovl ovl--mobile">
             <div class="ovl-card">
-                <div class="ovl-handle" aria-label="drag down to close" role="button" tabindex="0"></div>
+                <div class="ovl-handle" aria-label="close — tap, or drag down" role="button" tabindex="0"></div>
                 <div class="ovl-ribbon"></div>
                 <div class="ovl-meta">
                     <div class="ovl-row"><span>ID</span><b>${escapeHtml(p.id)}</b></div>
@@ -1376,6 +1410,7 @@ function buildMobileOverlayHTML(p) {
                     <div class="ovl-row"><span>CATEGORY</span><b>${escapeHtml(p.cat)}</b></div>
                     <div class="ovl-row"><span>YEAR</span><b>${escapeHtml(p.year)}</b></div>
                     ${desc}
+                    ${buy ? `<div class="ovl-buy">${buy}</div>` : ''}
                     <div class="ovl-foot">
                         <button type="button" data-nav="-1">← prev</button>
                         <button type="button" data-nav="1">next →</button>
@@ -1430,15 +1465,16 @@ function openHomeOverlay(project) {
 function attachSheetDrag(card) {
     const handle = card && card.querySelector('.ovl-handle');
     if (!handle) return;
-    let startY = 0, dy = 0, dragging = false;
+    let startY = 0, dy = 0, dragging = false, moved = false;
 
     const start = (clientY) => {
-        dragging = true; startY = clientY; dy = 0;
+        dragging = true; startY = clientY; dy = 0; moved = false;
         card.style.transition = 'none';
     };
     const move = (clientY) => {
         if (!dragging) return;
         dy = Math.max(0, clientY - startY);
+        if (Math.abs(clientY - startY) > 4) moved = true;
         card.style.transform = `translateY(${dy}px)`;
     };
     const end = () => {
@@ -1469,6 +1505,10 @@ function attachSheetDrag(card) {
         window.addEventListener('mousemove', mm);
         window.addEventListener('mouseup', mu);
     });
+    // A tap on the slot is a close, not a zero-length drag: it is marked up as
+    // a button, so people press it instead of dragging. Only a real drag
+    // (which sets `moved`) is left to the spring-back above.
+    handle.addEventListener('click', () => { if (!moved) closeHomeOverlay(); });
     // Keyboard / assistive: activating the slot closes the sheet.
     handle.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeHomeOverlay(); }
@@ -1559,17 +1599,24 @@ function openFullEntry(id) {
     }
 }
 
+// Esc / ←→ inside the preview belong to the preview, not to the lattice that
+// happened to open it — the mobile sheet is reached from list rows and work
+// cards, where no lattice is mounted. Bound once at boot; the lattice handler
+// below stands down while the preview is open.
+function bindOverlayKeys() {
+    window.addEventListener('keydown', (e) => {
+        if (!homeOpenId) return;
+        if (e.key === 'Escape') closeHomeOverlay();
+        else if (e.key === 'ArrowRight') navHomeOverlay(1);
+        else if (e.key === 'ArrowLeft') navHomeOverlay(-1);
+    });
+}
+
 function makeHomeKeyHandler() {
     return function onHomeKey(e) {
         // Active whenever a lattice is mounted (homepage or archive grid view).
         if (!latticeGridEl) return;
-
-        if (homeOpenId) {
-            if (e.key === 'Escape') closeHomeOverlay();
-            else if (e.key === 'ArrowRight') navHomeOverlay(1);
-            else if (e.key === 'ArrowLeft') navHomeOverlay(-1);
-            return;
-        }
+        if (homeOpenId) return;   // the preview owns the keyboard — see above
 
         if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
             e.preventDefault();
@@ -1603,6 +1650,10 @@ function cleanupHome() {
     }
     closeHomeOverlay();
     document.body.classList.remove('home-citymap');
+    // Drop the cells with the mount. Left in place they stay in the document
+    // (hidden) as a second set of .cell[data-id] nodes for every later query
+    // to trip over.
+    if (latticeGridEl) latticeGridEl.innerHTML = '';
     latticeGridEl = null;
 }
 
@@ -1610,6 +1661,7 @@ function cleanupHome() {
 
 function hideAllStages() {
     cleanupHome();
+    closeCodePrompt();
     unbindWorkScroll();
     unbindArchiveScroll();
     setTopbar(null);
@@ -1676,7 +1728,7 @@ function updatePreview(row) {
     const cover = row.dataset.cover || row.dataset.preview;
     const isAudio = row.dataset.isAudio === '1';
     if (cover) {
-        previewInner.innerHTML = `<img src="${cover}" alt="" loading="lazy" decoding="async" />`;
+        previewInner.innerHTML = `<img src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async" />`;
     } else if (isAudio) {
         previewInner.innerHTML = `<div class="preview-placeholder">${escapeHtml(row.dataset.id)}<br><small>audio</small></div>`;
     } else {
@@ -1917,13 +1969,18 @@ function renderFeedView(list, opts = {}) {
 
         const meta = document.createElement('div');
         meta.className = 'feed-meta';
+        // The feed entry is where an entry is shown in full, so it carries the
+        // checkout link for anything for sale — there is no separate detail
+        // page to put it on.
+        const buy = buyButtonHTML(p.forSale);
         meta.innerHTML = `
             <div class="feed-tags">
                 <span class="feed-id">${escapeHtml(p.id)}</span>
                 <span class="feed-cat">${escapeHtml(cat)} · ${escapeHtml(year)}</span>
                 ${price}
             </div>
-            <h2 class="feed-title">${escapeHtml(p.title)}</h2>`;
+            <h2 class="feed-title">${escapeHtml(p.title)}</h2>
+            ${buy ? `<div class="feed-buy">${buy}</div>` : ''}`;
         entry.appendChild(meta);
         frag.appendChild(entry);
     });
@@ -2538,17 +2595,19 @@ function renderShop() {
             const fs = p.forSale;
             const priceText = fs && fs.price ? fs.price : cat;
 
-            // Click an object → existing detail route #/p/<id>. BUY (Stripe)
-            // lives on the detail page, unchanged.
-            const item = document.createElement('a');
+            // Click an object → its entry in the archive feed. The BUY link is
+            // a sibling of that link, not nested inside it: an <a> inside an
+            // <a> is invalid markup and the browser would split them apart.
+            const item = document.createElement('div');
             item.className = 's3-item';
-            item.href = `#/p/${encodeURIComponent(p.id)}`;
             item.dataset.id = p.id;
-            item.innerHTML = `<div class="s3-plinth">${shopRoomPlate(p)}</div>`
+            item.innerHTML = `<a class="s3-open" href="#/p/${encodeURIComponent(p.id)}">`
+                + `<div class="s3-plinth">${shopRoomPlate(p)}</div>`
                 + `<div class="s3-cap">`
                 + `<span class="s3-id">${escapeHtml(p.id)}</span>`
                 + `<span class="s3-name">${escapeHtml(p.title)}</span>`
-                + `<span class="s3-price">${escapeHtml(priceText)}</span></div>`;
+                + `<span class="s3-price">${escapeHtml(priceText)}</span></div></a>`
+                + buyButtonHTML(fs, { className: 's3-buy', withNote: false });
             frag.appendChild(item);
         });
         floor.appendChild(frag);
@@ -2623,8 +2682,9 @@ function parseRoute(hash) {
     m = h.match(/^\/p\/(.+)$/);
     if (m) return { type: 'redirect', to: `#/archive/p/${m[1]}` };
 
-    // Unknown route → homepage
-    return { type: 'home' };
+    // Unknown route → homepage. Redirect rather than just rendering it, so the
+    // address bar matches what's on screen (and the nav can highlight it).
+    return { type: 'redirect', to: '#/' };
 }
 
 function applyRoute() {
@@ -2692,6 +2752,7 @@ Promise.all([
         restoreUnlockedSession();
         bindUnlockForm();
         bindCodePrompt();
+        bindOverlayKeys();
         bindCartesianEgg();
         // Re-opening partial locks needs a fetch per encrypted file, so start
         // it now — it runs alongside the first render rather than after it —
