@@ -252,9 +252,10 @@ send a code to.
 node scripts/projects.mjs hide <id>
 ```
 
-Lists the fields that entry has, asks which to hide, then asks for a
-label and a first access code (leave the code blank and it generates a
-strong one). Afterwards the entry keeps its `id`, `module`, `status` and
+Lists the fields that entry has and asks which to hide — answer with
+numbers, or with field names (`media.cover,description`), or `all` —
+then asks for a label and a first access code (leave the code blank and
+it generates a strong one). Afterwards the entry keeps its `id`, `module`, `status` and
 anything you didn't hide; everything else moves into a `private` block,
 and each hidden image is encrypted into `images/private/<random>.enc`
 with **the plaintext original deleted from disk**.
@@ -322,8 +323,8 @@ the code is the only thing protecting them.
   (200,000 iterations) and one salt per code label, which is also what
   keeps unlocking fast when a code opens several entries.
 - The only attack is offline brute-force of the code. `hide` refuses
-  anything under 10 characters; the generated codes are ~82 bits.
-  **Use a strong code or this isn't protection.**
+  anything under 10 characters; a generated code is 16 base32 characters,
+  exactly 80 bits. **Use a strong code or this isn't protection.**
 - `crypto.subtle` requires HTTPS — partial locks won't open over plain
   `http://` except on `localhost`.
 - **Lose every code for an entry and the hidden fields and their photos

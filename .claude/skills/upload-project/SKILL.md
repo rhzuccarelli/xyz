@@ -16,9 +16,13 @@ validates, then **commits to a new branch, pushes, and opens a pull request**
 so the user can review and merge from the GitHub app. Merging into `main`
 publishes the change (Hostinger auto-deploys on push to `main`).
 
-This skill is for *adding* a project. Editing, locking, and deleting stay as the
-existing CLI subcommands (`node scripts/projects.mjs lock|unlock|delete <id>`) —
-point the user at those if asked; don't reimplement them here.
+This skill is for *adding* a project. Editing and deleting stay as the existing
+CLI subcommands (`node scripts/projects.mjs unlock|delete <id>`) — point the
+user at those if asked; don't reimplement them here.
+
+If the user wants any of the new entry kept private — hidden photos, a client
+name behind an access code, a link they can share with one studio — that's the
+**access-codes** skill, not this one. Add the entry here first, then hand off.
 
 ## 1. Gather the fields
 
