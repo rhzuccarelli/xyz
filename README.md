@@ -252,9 +252,10 @@ send a code to.
 node scripts/projects.mjs hide <id>
 ```
 
-Lists the fields that entry has, asks which to hide, then asks for a
-label and a first access code (leave the code blank and it generates a
-strong one). Afterwards the entry keeps its `id`, `module`, `status` and
+Lists the fields that entry has and asks which to hide — answer with
+numbers, or with field names (`media.cover,description`), or `all` —
+then asks for a label and a first access code (leave the code blank and
+it generates a strong one). Afterwards the entry keeps its `id`, `module`, `status` and
 anything you didn't hide; everything else moves into a `private` block,
 and each hidden image is encrypted into `images/private/<random>.enc`
 with **the plaintext original deleted from disk**.
