@@ -349,6 +349,90 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     font-size: var(--size-sm);
 }
 
+/* --- Partially locked entries ---------------------------------------------
+   An entry can hide individual fields behind an access code while still
+   appearing in the archive. Hidden media renders as the locked plate (a data
+   URI built in render.js, so no rule is needed for it); hidden copy renders as
+   a redaction bar. Both open the code prompt when clicked. */
+
+.redacted-text {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border: var(--border-hairline);
+    background: repeating-linear-gradient(
+        45deg,
+        var(--color-muted),
+        var(--color-muted) 3px,
+        var(--color-paper-tint) 3px,
+        var(--color-paper-tint) 6px
+    );
+    color: var(--color-text-mute);
+    font-size: var(--size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+}
+
+.redacted-text:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+/* The locked media plate is an <img>, so the host figure already sizes it
+   wherever it lands. Only the affordance is added here — "lockplate" is the
+   pattern id inside the inlined SVG, which nothing else uses. */
+img[src*="lockplate"] {
+    cursor: pointer;
+}
+
+.code-prompt {
+    position: fixed;
+    z-index: 120;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(340px, calc(100vw - 2 * var(--space-4)));
+    padding: var(--space-4);
+    background: var(--color-muted);
+    border: var(--border-strong);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.14);
+    text-align: center;
+}
+
+.code-prompt[hidden] {
+    display: none;
+}
+
+.code-prompt-label {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-mute);
+    font-size: var(--size-sm);
+}
+
+.code-prompt-close {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-2);
+    background: none;
+    border: 0;
+    padding: var(--space-1);
+    font-size: var(--size-lg);
+    line-height: 1;
+    color: var(--color-text-faint);
+    cursor: pointer;
+}
+
+.code-prompt-close:hover {
+    color: var(--color-primary);
+}
+
+.code-prompt-status {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-mute);
+    font-size: var(--size-sm);
+}
+
 /* PRIVATE badge in the detail view */
 .private-badge {
     display: inline-block;

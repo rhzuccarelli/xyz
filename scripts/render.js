@@ -160,7 +160,7 @@ function restoreUnlockedSession() {
     for (const [id, plaintext] of Object.entries(stored)) applyUnlock(id, plaintext);
 }
 
-async function tryUnlock(passphrase) {
+async function tryUnlockFull(passphrase) {
     const locked = allProjects.filter(p => p.status === 'locked' && p.lock);
     if (!locked.length) return 0;
     const stored = readSessionUnlocks();
@@ -175,11 +175,17 @@ async function tryUnlock(passphrase) {
             // wrong key — keep trying others
         }
     }
-    if (count > 0) {
-        sessionStorage.setItem('unlockedEntries', JSON.stringify(stored));
-        applyRoute();
-    }
+    if (count > 0) sessionStorage.setItem('unlockedEntries', JSON.stringify(stored));
     return count;
+}
+
+// Both lock kinds answer to one prompt: whole-entry passphrases and per-field
+// access codes are tried against the same input.
+async function tryUnlock(code) {
+    const full = await tryUnlockFull(code);
+    const partial = await tryUnlockPrivate(code);
+    if (full + partial > 0) applyRoute();
+    return full + partial;
 }
 
 function bindUnlockForm() {
@@ -215,6 +221,287 @@ function bindUnlockForm() {
 
 // --- End locked entries ---
 
+// --- Partially locked entries (the `private` block) ---
+//
+// A partially-locked entry still renders: it keeps its id, module and title
+// row, and shows placeholders where its hidden fields would be. Typing a valid
+// access code unwraps the entry's content key, decrypts the hidden fields, and
+// fetches + decrypts its media into blob URLs.
+//
+// The wire format and the envelope scheme are documented in scripts/lockbox.mjs.
+
+const LOCKED_TEXT = '[locked]';
+
+// A plate the same shape as a cover — hairline border, diagonal hatch, padlock.
+// Inlined as a data URI so every existing <img> site renders it unchanged.
+const LOCKED_MEDIA_SRC = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">' +
+    // The pattern id doubles as the marker CSS and the click handler look for.
+    '<defs><pattern id="lockplate" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+    '<line x1="0" y1="0" x2="0" y2="9" stroke="#cbcbcb" stroke-width="0.75"/></pattern></defs>' +
+    '<rect x="0.25" y="0.25" width="159.5" height="159.5" fill="#f3f1ec" stroke="#cbcbcb" stroke-width="0.5"/>' +
+    '<rect x="0.25" y="0.25" width="159.5" height="159.5" fill="url(#lockplate)" opacity="0.55"/>' +
+    '<g stroke="#8c8c8c" stroke-width="2" fill="none" stroke-linecap="round">' +
+    '<rect x="66" y="79" width="28" height="21" rx="2"/><path d="M72.5 79v-6.5a7.5 7.5 0 0 1 15 0V79"/></g></svg>'
+);
+
+// PBKDF2 at 200k iterations costs ~150ms, so a code that opens six entries
+// must not derive six times. The CLI gives a label one salt across every entry
+// it opens; this memoises on (code, salt) so each code costs one derivation.
+const kekCache = new Map();
+
+function deriveKek(code, saltB64) {
+    const cacheKey = code + ' ' + saltB64;
+    if (!kekCache.has(cacheKey)) {
+        kekCache.set(cacheKey, (async () => {
+            const material = await crypto.subtle.importKey(
+                'raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']
+            );
+            return crypto.subtle.deriveKey(
+                { name: 'PBKDF2', salt: b64decode(saltB64), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+                material,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['decrypt']
+            );
+        })());
+    }
+    return kekCache.get(cacheKey);
+}
+
+// Try each slot in an entry's key ring. A wrong code fails on the GCM auth tag.
+async function openKeyRing(keys, code) {
+    for (const slot of keys || []) {
+        try {
+            const kek = await deriveKek(code, slot.salt);
+            const raw = await crypto.subtle.decrypt(
+                { name: 'AES-GCM', iv: b64decode(slot.iv) }, kek, b64decode(slot.wrapped)
+            );
+            return new Uint8Array(raw);
+        } catch {
+            // not this slot
+        }
+    }
+    return null;
+}
+
+function importCek(rawKey) {
+    return crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+}
+
+async function decryptUnderCek(ivB64, bytes, cekKey) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64decode(ivB64) }, cekKey, bytes);
+}
+
+function mimeToType(mime) {
+    if (/^video\//.test(mime)) return 'video';
+    if (mime === 'application/pdf') return 'pdf';
+    return 'image';
+}
+
+// Fetch one .enc blob and turn it into an object URL the renderer can use like
+// any other src. Held for the life of the page — an unlocked entry stays
+// unlocked for the session, so there is nothing to revoke until reload.
+async function decryptMediaRef(ref, cekKey) {
+    const res = await fetch(ref.path);
+    if (!res.ok) throw new Error(`could not fetch ${ref.path}`);
+    const plain = await decryptUnderCek(ref.iv, await res.arrayBuffer(), cekKey);
+    return URL.createObjectURL(new Blob([plain], { type: ref.mime }));
+}
+
+// Decrypt everything an entry is hiding and fold it back into the record.
+// Media is decrypted up front rather than per-slide: unlocking is a deliberate
+// act, and the feed renders its images eagerly anyway.
+async function openPrivate(raw, rawKey) {
+    const cekKey = await importCek(rawKey);
+    const plain = JSON.parse(new TextDecoder().decode(
+        await decryptUnderCek(raw.private.iv, b64decode(raw.private.ciphertext), cekKey)
+    ));
+    const pm = raw.private.media || {};
+    const om = plain.media || {};
+    const out = { ...raw, media: { ...(raw.media || {}) } };
+
+    for (const path of raw.private.hidden || []) {
+        if (path === 'media.cover') {
+            out.media.cover = pm.cover ? await decryptMediaRef(pm.cover, cekKey) : null;
+        } else if (path === 'media.audio') {
+            out.media.audio = pm.audio ? await decryptMediaRef(pm.audio, cekKey) : null;
+        } else if (path === 'media.gallery') {
+            // In parallel: a gallery is one fetch + decrypt per photo, and
+            // doing them in series is what a visitor would feel as lag.
+            out.media.gallery = await Promise.all((pm.gallery || []).map(async (ref, i) => ({
+                src: await decryptMediaRef(ref, cekKey),
+                alt: (om.gallery && om.gallery[i] && om.gallery[i].alt) || '',
+                // Blob URLs carry no extension, so the type has to travel with
+                // the item rather than be sniffed from the path.
+                type: mimeToType(ref.mime),
+            })));
+        } else {
+            out[path] = plain[path];
+        }
+    }
+    delete out.private;
+    out._private = true;
+    return out;
+}
+
+function readSessionCeks() {
+    try {
+        return JSON.parse(sessionStorage.getItem('unlockedPrivate') || '{}');
+    } catch {
+        return {};
+    }
+}
+
+// Try a code against every still-locked entry. Stores the unwrapped content
+// key (not the plaintext) so a reload skips the expensive PBKDF2 step.
+async function tryUnlockPrivate(code) {
+    const locked = allProjects.filter(p => p.private);
+    if (!locked.length) return 0;
+    const stored = readSessionCeks();
+    let count = 0;
+    for (const p of locked) {
+        const rawKey = await openKeyRing(p.private.keys, code);
+        if (!rawKey) continue;
+        try {
+            const opened = await openPrivate(p, rawKey);
+            allProjects[allProjects.findIndex(x => x.id === p.id)] = opened;
+            stored[p.id] = btoa(String.fromCharCode(...rawKey));
+            count++;
+        } catch (err) {
+            console.error(`could not open ${p.id}:`, err);
+        }
+    }
+    if (count > 0) {
+        try { sessionStorage.setItem('unlockedPrivate', JSON.stringify(stored)); } catch {}
+    }
+    return count;
+}
+
+async function restorePrivateSession() {
+    const stored = readSessionCeks();
+    let count = 0;
+    for (const [id, keyB64] of Object.entries(stored)) {
+        const i = allProjects.findIndex(p => p.id === id);
+        if (i === -1 || !allProjects[i].private) continue;
+        try {
+            allProjects[i] = await openPrivate(allProjects[i], b64decode(keyB64));
+            count++;
+        } catch {
+            // key no longer opens this entry (rotated or revoked) — stay locked
+        }
+    }
+    return count;
+}
+
+// Swap hidden fields for placeholders. Every render path funnels through
+// normalizeProject or toGridProject, so doing it here covers the grid, the
+// list rows, the preview pane, the feed, the shop and the peek sheet at once.
+function withPlaceholders(raw) {
+    if (!raw || !raw.private) return raw;
+    const pm = raw.private.media || {};
+    const out = { ...raw, media: { ...(raw.media || {}) } };
+    for (const path of raw.private.hidden || []) {
+        if (path === 'media.cover') {
+            out.media.cover = LOCKED_MEDIA_SRC;
+        } else if (path === 'media.gallery') {
+            // Keep the count: "there are six photos here and you can't see
+            // them" is the honest shape of a partially locked entry.
+            out.media.gallery = (pm.gallery || []).map(() => ({
+                src: LOCKED_MEDIA_SRC, alt: 'locked', type: 'image',
+            }));
+        } else if (path === 'media.audio') {
+            out.media.audio = null;
+        } else if (path === 'date' || path === 'tags') {
+            // These render as "—" when absent; a [locked] string would be
+            // sliced into nonsense by the year/tag formatters.
+            out[path] = path === 'tags' ? [] : null;
+        } else {
+            out[path] = LOCKED_TEXT;
+        }
+    }
+    out._locked = true;
+    return out;
+}
+
+// Body copy with the [locked] marker turned into a redaction bar.
+function descriptionHTML(text) {
+    return escapeHtml(text || '')
+        .split(LOCKED_TEXT)
+        .join('<span class="redacted-text" role="img" aria-label="locked">locked</span>');
+}
+
+// A shareable link can carry its code: #/archive/p/003-ENG?k=<code>. The code
+// is stripped from the address bar as soon as it is read, so it does not sit
+// in the URL to be copied onward — but it is still in whatever the link was
+// sent through, and in this browser's history.
+function consumeCodeFromHash() {
+    const h = location.hash || '';
+    const q = h.indexOf('?');
+    if (q === -1) return null;
+    const code = new URLSearchParams(h.slice(q + 1)).get('k');
+    if (!code) return null;
+    history.replaceState(null, '', location.pathname + location.search + h.slice(0, q));
+    return code;
+}
+
+// Clicking any locked placeholder opens a code prompt in place, so a visitor
+// never has to leave the page they are looking at to unlock it.
+function bindCodePrompt() {
+    const box = document.querySelector('.code-prompt');
+    const form = box?.querySelector('.code-prompt-form');
+    const input = box?.querySelector('.code-prompt-input');
+    const status = box?.querySelector('.code-prompt-status');
+    if (!box || !form || !input) return;
+
+    const openPrompt = () => {
+        box.hidden = false;
+        if (status) status.hidden = true;
+        input.value = '';
+        input.focus();
+    };
+    const closePrompt = () => { box.hidden = true; };
+
+    // Anything standing in for a hidden field is a way in: the locked plate,
+    // a redaction bar, or a bare [locked] label (a hidden title in a list row
+    // or grid cell, which has no element of its own to hang a class on).
+    const isLockAffordance = (el) => {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.tagName === 'IMG') return el.getAttribute('src') === LOCKED_MEDIA_SRC;
+        if (el.classList.contains('redacted-text')) return true;
+        return el.textContent.trim() === LOCKED_TEXT;
+    };
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('.code-prompt')) return;
+        if (!isLockAffordance(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openPrompt();
+    }, true);
+
+    box.querySelector('.code-prompt-close')?.addEventListener('click', closePrompt);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); closePrompt(); }
+    }, true);
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = input.value;
+        if (!code) return;
+        if (status) { status.textContent = 'checking…'; status.hidden = false; }
+        const n = await tryUnlock(code);
+        input.value = '';
+        if (n === 0) {
+            if (status) status.textContent = 'no match';
+        } else {
+            closePrompt();
+        }
+    });
+}
+
+// --- End partially locked entries ---
+
 // Classify a media file by its extension. Galleries may hold photos, silent
 // looping clips, or PDFs; the cover is always an image.
 function mediaType(src) {
@@ -245,14 +532,23 @@ function displayDescription(p) {
     const parts = [
         p.description || '',
         p.company ? String(p.company).trim() : '',
-    ];
-    return parts.filter(Boolean).join('\n\n');
+    ].filter(Boolean);
+    // Hiding both description and company would otherwise stack two identical
+    // markers; one redaction bar says it just as well.
+    return parts.filter((s, i) => !(s === LOCKED_TEXT && parts[i - 1] === LOCKED_TEXT)).join('\n\n');
 }
 
-function normalizeProject(p) {
+function normalizeProject(raw) {
+    const p = withPlaceholders(raw);
     const m = p.media || {};
     const gallery = Array.isArray(m.gallery)
-        ? m.gallery.filter(g => g && g.src).map(g => ({ src: g.src, alt: g.alt || p.title || '', type: mediaType(g.src) }))
+        ? m.gallery.filter(g => g && g.src).map(g => ({
+            src: g.src,
+            alt: g.alt || p.title || '',
+            // Decrypted media arrives as a blob URL with no extension, so an
+            // explicit type on the item wins over sniffing the path.
+            type: g.type || mediaType(g.src),
+        }))
         : [];
     return {
         id: p.id,
@@ -267,6 +563,7 @@ function normalizeProject(p) {
         audio: m.audio || null,
         waveIndex: m.waveIndex ?? null,
         isPrivate: !!p._private,
+        isLocked: !!p._locked,
         forSale: p.forSale || null,
         surface: Array.isArray(p.surface) ? p.surface : [],
     };
@@ -335,13 +632,15 @@ function setSidebarMode(mode, project) {
         details?.classList.remove('hidden');
         details.querySelector('.project-title').textContent = `${project.id} — ${project.title}`;
         const moduleEl = details.querySelector('.project-module');
-        const privateBadge = project.isPrivate ? ' · PRIVATE' : '';
+        const privateBadge = project.isPrivate ? ' · PRIVATE'
+            : project.isLocked ? ' · LOCKED' : '';
         moduleEl.textContent = `${project.module}${privateBadge}`;
         const descEl = details.querySelector('.project-description');
+        const body = descriptionHTML(project.description);
         if (project.subtitle) {
-            descEl.innerHTML = `<span class="project-subtitle">${escapeHtml(project.subtitle)}</span>${escapeHtml(project.description || '')}`;
+            descEl.innerHTML = `<span class="project-subtitle">${descriptionHTML(project.subtitle)}</span>${body}`;
         } else {
-            descEl.textContent = project.description || '';
+            descEl.innerHTML = body;
         }
         const buyEl = details.querySelector('.project-buy');
         const fs = project.forSale;
@@ -523,15 +822,19 @@ const MODULE_GLYPH = {
     design: 'bars', art: 'pixels',
 };
 
-function toGridProject(raw) {
+function toGridProject(input) {
+    const raw = withPlaceholders(input);
     const mod = raw.module || '';
     // Overlay description: keep subtitle inline since the overlay renders
     // all copy as one block (no separate subtitle element).
-    const fullDesc = [
+    const parts = [
         raw.subtitle ? String(raw.subtitle).trim() : '',
         raw.description || '',
         raw.company ? String(raw.company).trim() : '',
-    ].filter(Boolean).join('\n\n');
+    ].filter(Boolean);
+    const fullDesc = parts
+        .filter((s, i) => !(s === LOCKED_TEXT && parts[i - 1] === LOCKED_TEXT))
+        .join('\n\n');
     return {
         id: raw.id,
         title: raw.title || '',
@@ -541,6 +844,7 @@ function toGridProject(raw) {
         year: raw.date ? String(raw.date).slice(0, 4) : '—',
         module: mod,
         description: fullDesc,
+        isLocked: !!raw._locked,
     };
 }
 
@@ -1034,7 +1338,7 @@ function homeFocusBy(dir) {
 // --- Grid project preview popup (the modal overlay from the design) ---
 
 function buildOverlayHTML(p) {
-    const desc = p.description ? `<p class="ovl-desc">${escapeHtml(p.description)}</p>` : '';
+    const desc = p.description ? `<p class="ovl-desc">${descriptionHTML(p.description)}</p>` : '';
     return `
         <div class="ovl">
             <div class="ovl-card">
@@ -1060,7 +1364,7 @@ function buildOverlayHTML(p) {
 // no cover SVG), the "esc" and "open full entry" actions are gone — the sheet is
 // dismissed by dragging the slot at the top — and the rest is a simplified card.
 function buildMobileOverlayHTML(p) {
-    const desc = p.description ? `<p class="ovl-desc">${escapeHtml(p.description)}</p>` : '';
+    const desc = p.description ? `<p class="ovl-desc">${descriptionHTML(p.description)}</p>` : '';
     return `
         <div class="ovl ovl--mobile">
             <div class="ovl-card">
@@ -1521,7 +1825,7 @@ function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly 
         } else if (s.type === 'glyph') {
             slide.innerHTML = homeGlyphSvg(MODULE_GLYPH[p.module] || 'wave', p.id, 1.4);
         } else {
-            slide.innerHTML = `<div class="feed-desc"><span class="feed-desc-label">${escapeHtml(s.id)} · NOTES</span><p>${escapeHtml(s.text)}</p></div>`;
+            slide.innerHTML = `<div class="feed-desc"><span class="feed-desc-label">${escapeHtml(s.id)} · NOTES</span><p>${descriptionHTML(s.text)}</p></div>`;
         }
         track.appendChild(slide);
     });
@@ -1682,7 +1986,7 @@ function paintWorkCaption(rawProject) {
         <span class="wc-title">${escapeHtml(p.title)}</span>
         <p class="wc-meta">${escapeHtml(cat)} · ${escapeHtml(year)}</p>
         ${p.subtitle ? `<p class="wc-subtitle">${escapeHtml(p.subtitle)}</p>` : ''}
-        ${p.description ? `<p class="wc-desc">${escapeHtml(p.description)}</p>` : ''}`;
+        ${p.description ? `<p class="wc-desc">${descriptionHTML(p.description)}</p>` : ''}`;
     body.classList.add('is-swapping');
     setTimeout(() => {
         body.innerHTML = html;
@@ -2324,6 +2628,11 @@ function parseRoute(hash) {
 }
 
 function applyRoute() {
+    // A shared link may carry ?k=<code>; read and strip it before routing so
+    // the rest of the router only ever sees a clean hash.
+    const linkCode = consumeCodeFromHash();
+    if (linkCode) tryUnlock(linkCode);
+
     const route = parseRoute(location.hash);
     if (route.type === 'redirect') {
         location.replace(location.pathname + location.search + route.to);
@@ -2382,8 +2691,14 @@ Promise.all([
         sections = sect;
         restoreUnlockedSession();
         bindUnlockForm();
+        bindCodePrompt();
         bindCartesianEgg();
+        // Re-opening partial locks needs a fetch per encrypted file, so start
+        // it now — it runs alongside the first render rather than after it —
+        // but paint the locked state first instead of waiting on it.
+        const reopening = restorePrivateSession();
         applyRoute();
+        reopening.then(n => { if (n) applyRoute(); });
     })
     .catch(err => {
         console.error('Error loading data:', err);

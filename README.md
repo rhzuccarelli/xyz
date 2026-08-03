@@ -172,7 +172,7 @@ The site is a single page with hash routes; refresh and link sharing both work.
 |         | `#/archive/grid` | Grid view of the archive |
 |         | `#/archive/grid/m/<module>` | Filtered grid view |
 |         | `#/p/<id>` | Detail view (shared across all sections) |
-| Aux     | `#/unlock` | Passphrase prompt for locked entries (unlisted) |
+| Aux     | `#/unlock` | Passphrase / access-code prompt for locked entries (unlisted) |
 
 Legacy URLs from before the IA change (`#/m/<module>`, `#/grid`,
 `#/grid/m/<module>`) silently redirect to their `#/archive/...` equivalents.
@@ -226,11 +226,113 @@ passphrase, not from hiding the bytes.
   passphrase is infeasible. **Use a strong passphrase or this isn't
   protection.**
 - Sharing the passphrase = permanent disclosure. There's no revocation.
+  (Partial locks, below, do have revocation — use those if you need it.)
 - `crypto.subtle` (the browser side) requires HTTPS. Every static host
   in the deploy list above serves TLS by default.
 - **Forget the passphrase = the data is gone.** `lock` destroys the
   plaintext. Keep a copy somewhere safe (1Password, a notebook,
   whatever you trust).
+
+## Hiding parts of an entry
+
+A full lock is all-or-nothing and permanent. A **partial lock** hides
+individual fields — the cover, the photos, the client name, the
+description — while the entry keeps appearing in the archive, and it can
+be opened by several independent access codes that you can retire one at
+a time.
+
+Use it when the fact that a project exists is fine to show, but its
+contents aren't: an NDA build you can name but not picture, a commission
+whose client wants no attribution, work you show only to the people you
+send a code to.
+
+**Hide some fields:**
+
+```sh
+node scripts/projects.mjs hide <id>
+```
+
+Lists the fields that entry has, asks which to hide, then asks for a
+label and a first access code (leave the code blank and it generates a
+strong one). Afterwards the entry keeps its `id`, `module`, `status` and
+anything you didn't hide; everything else moves into a `private` block,
+and each hidden image is encrypted into `images/private/<random>.enc`
+with **the plaintext original deleted from disk**.
+
+On the site the entry still shows up in the list, grid and shop. Hidden
+media renders as a hatched plate with a padlock; hidden copy renders as a
+redaction bar. Clicking either opens a code prompt in place.
+
+**Managing codes:**
+
+```sh
+node scripts/projects.mjs codes [<id>]         # who has access to what
+node scripts/projects.mjs grant <id[,id...]>   # add a code
+node scripts/projects.mjs revoke <ids> <label> # retire one code
+node scripts/projects.mjs reveal <id>          # undo the whole thing
+```
+
+`grant` asks for a code that already works before it mints another — you
+have to hold access to hand it out. Give several entries the same label
+and code (`grant 003-ENG,005-ENG`) and one code opens the set.
+
+`revoke` drops a code without touching the others or re-encrypting
+anything. It refuses to remove the last code, since that would lock you
+out permanently.
+
+**Three ways to open one:** click a locked plate on the entry itself;
+visit `#/unlock` (which takes access codes as well as full-lock
+passphrases); or share a link with the code in it —
+`#/archive/p/003-ENG?k=<code>`. The code is stripped from the address bar
+as soon as it's read, but it still exists in whatever you sent the link
+through and in that browser's history — prefer sending the code
+separately if that matters.
+
+**Editing a hidden entry:** `reveal <id>` restores the plaintext fields
+and decrypts the images back to where they came from, so you can edit
+`data/projects.json` normally and then `hide` again. A `hide` → `reveal`
+round trip is byte-for-byte identical, field order included.
+
+### How revocation actually works
+
+Each entry has one random content key. The hidden fields and media are
+encrypted once under it, and that key is wrapped separately for every
+access code. So adding or removing a code rewraps one small blob instead
+of re-encrypting anything — which is what makes independent, revocable
+codes possible at all.
+
+Two consequences worth knowing:
+
+- **Revoking is forward-only by default.** Dropping a code stops future
+  visitors, but anyone who already downloaded `projects.json` and the
+  `.enc` files can still decrypt their copy with the old code. `revoke`
+  offers to rotate the content key, which re-encrypts everything and
+  makes those copies useless. Rotating means every *remaining* code has
+  to be re-issued too, so it isn't the default — the command asks, and
+  tells you which it did.
+- **Anyone who saw the content keeps what they saw.** Screenshots exist.
+  Revocation controls access going forward, not memory.
+
+### Honest security model (partial locks)
+
+Same shape as full locks: the encrypted bytes ship to every visitor, so
+the code is the only thing protecting them.
+
+- AES-GCM 256 throughout. Codes are stretched with PBKDF2-SHA-256
+  (200,000 iterations) and one salt per code label, which is also what
+  keeps unlocking fast when a code opens several entries.
+- The only attack is offline brute-force of the code. `hide` refuses
+  anything under 10 characters; the generated codes are ~82 bits.
+  **Use a strong code or this isn't protection.**
+- `crypto.subtle` requires HTTPS — partial locks won't open over plain
+  `http://` except on `localhost`.
+- **Lose every code for an entry and the hidden fields and their photos
+  are gone.** `hide` deletes the plaintext originals.
+- Large video is a poor fit: an encrypted file has to download and
+  decrypt in full before it plays, with no range-request streaming.
+
+Unlike a full lock, a partially locked entry *may* keep `forSale` and
+`surface` — its existence is meant to be visible.
 
 ## Selling items
 
@@ -324,10 +426,12 @@ version. Net effect: always up-to-date, near-zero extra bandwidth.
 ├── scripts/
 │   ├── render.js               router, all page renderers, view logic
 │   ├── waveform.js             10 procedural waveforms for audio entries
-│   ├── lockbox.mjs             WebCrypto helper (Node side) for lock/unlock
-│   └── projects.mjs            `add` / `import` / `add-image` / `remove-image` / `validate` / `lock` / `unlock`
+│   ├── lockbox.mjs             WebCrypto helpers (Node side): whole-entry locks + partial-lock envelopes
+│   └── projects.mjs            `add` / `import` / `add-image` / `remove-image` / `validate` /
+│                               `lock` / `unlock` / `hide` / `grant` / `revoke` / `reveal` / `codes`
 ├── new-project/
 │   └── index.html              browser form → generates a <ID>.zip for import
 ├── images/                     SVG icons + raster gallery photos
+│   └── private/                encrypted media of partially locked entries (.enc)
 └── sounds/                     MP3s
 ```

@@ -8,9 +8,14 @@
 //   node scripts/projects.mjs remove-image <id>
 //   node scripts/projects.mjs lock <id>
 //   node scripts/projects.mjs unlock <id>
+//   node scripts/projects.mjs hide <id>
+//   node scripts/projects.mjs grant <id[,id...]>
+//   node scripts/projects.mjs revoke <id[,id...]> <label>
+//   node scripts/projects.mjs reveal <id>
+//   node scripts/projects.mjs codes [<id>]
 //   node scripts/projects.mjs delete <id>
 
-import { readFile, writeFile, access, copyFile, mkdir, unlink, readdir } from 'node:fs/promises';
+import { readFile, writeFile, access, copyFile, mkdir, unlink, readdir, rmdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -18,12 +23,18 @@ import { dirname, resolve, relative, isAbsolute, extname } from 'node:path';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { stdin, stdout, argv, exit } from 'node:process';
-import { encrypt, decrypt, isValidLockBlob } from './lockbox.mjs';
+import { randomBytes } from 'node:crypto';
+import {
+  encrypt, decrypt, isValidLockBlob,
+  generateContentKey, encryptBytes, decryptBytes, encryptJson, decryptJson,
+  wrapContentKey, openKeyRing, isValidKeySlot,
+} from './lockbox.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const projectsPath = resolve(root, 'data', 'projects.json');
 const imagesDir = resolve(root, 'images');
+const privateDir = resolve(imagesDir, 'private');
 const soundsDir = resolve(root, 'sounds');
 
 const MODULES = ['design', 'furniture', 'engineering', 'music', 'art'];
@@ -31,6 +42,27 @@ const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.t
 const STATUSES = ['draft', 'published', 'locked'];
 const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'subtitle', 'slug', 'date', 'tags', 'company', 'description', 'media'];
+
+// Fields a partial lock can hide. Media paths are nested; everything else is a
+// top-level key. id / module / status stay plaintext — they are what makes the
+// entry still show up in the archive as "something is here".
+const LOCKABLE_FIELDS = [
+  'title', 'subtitle', 'date', 'tags', 'company', 'description',
+  'media.cover', 'media.gallery', 'media.audio',
+];
+const MEDIA_FIELDS = new Set(['media.cover', 'media.gallery', 'media.audio']);
+
+const MIME_BY_EXT = {
+  '.svg': 'image/svg+xml', '.avif': 'image/avif', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+  '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm',
+  '.ogv': 'video/ogg', '.m4v': 'video/mp4', '.pdf': 'application/pdf',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg',
+};
+
+function mimeOf(relPath) {
+  return MIME_BY_EXT[extname(relPath).toLowerCase()] || 'application/octet-stream';
+}
 
 const MODULE_SUFFIX = {
   design: 'DSG',
@@ -153,6 +185,127 @@ async function runMediaImports(plans) {
   }
 }
 
+// The set of field paths a partial lock has moved into the private block.
+function hiddenSet(p) {
+  const h = p && p.private && p.private.hidden;
+  return new Set(Array.isArray(h) ? h : []);
+}
+
+// Read/clear a possibly-nested field path ("company", "media.cover").
+function getField(obj, path) {
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+
+// Blank out a hidden field in place. Media slots keep their shape (the renderer
+// expects media.cover/gallery/audio to exist); other fields are removed.
+function clearField(obj, path) {
+  if (path === 'media.gallery') { obj.media = obj.media || {}; obj.media.gallery = []; return; }
+  if (path.startsWith('media.')) {
+    obj.media = obj.media || {};
+    obj.media[path.slice('media.'.length)] = null;
+    return;
+  }
+  delete obj[path];
+}
+
+function isBlankField(v) {
+  if (Array.isArray(v)) return v.length === 0;
+  return v === undefined || v === null || v === '';
+}
+
+function validatePrivate(p, where, hidden) {
+  const errors = [];
+  const pv = p && p.private;
+  if (pv === undefined) return errors;
+
+  if (!pv || typeof pv !== 'object' || Array.isArray(pv)) {
+    errors.push(`${where}: "private" must be an object`);
+    return errors;
+  }
+  if (p.status === 'locked') {
+    errors.push(`${where}: a fully locked entry cannot also have a "private" block`);
+    return errors;
+  }
+  if (!Array.isArray(pv.hidden) || pv.hidden.length === 0) {
+    errors.push(`${where}: private.hidden must be a non-empty array of field paths`);
+  } else {
+    for (const path of pv.hidden) {
+      if (!LOCKABLE_FIELDS.includes(path)) {
+        errors.push(`${where}: private.hidden entry "${path}" not in ${LOCKABLE_FIELDS.join(', ')}`);
+        continue;
+      }
+      // A hidden field must actually be gone from the plaintext, or the lock
+      // is decorative — the value would still ship to every visitor.
+      if (!isBlankField(getField(p, path), path)) {
+        errors.push(`${where}: "${path}" is hidden but still present in plaintext`);
+      }
+    }
+  }
+  for (const k of ['iv', 'ciphertext']) {
+    if (typeof pv[k] !== 'string' || !pv[k].length) {
+      errors.push(`${where}: private.${k} missing or empty`);
+    }
+  }
+  // No key ring means nobody — including you — can ever open it again.
+  if (!Array.isArray(pv.keys) || pv.keys.length === 0) {
+    errors.push(`${where}: private.keys is empty — the entry could never be opened again`);
+  } else {
+    const labels = new Set();
+    pv.keys.forEach((slot, si) => {
+      if (!isValidKeySlot(slot)) {
+        errors.push(`${where}: private.keys[${si}] is missing label/salt/iv/wrapped or has non-base64 values`);
+        return;
+      }
+      if (labels.has(slot.label)) {
+        errors.push(`${where}: duplicate access-code label "${slot.label}"`);
+      }
+      labels.add(slot.label);
+    });
+  }
+
+  const pm = pv.media || {};
+  for (const path of ['media.cover', 'media.audio']) {
+    const key = path.slice('media.'.length);
+    const isHidden = hidden.has(path);
+    if (isHidden && pm[key] == null) {
+      errors.push(`${where}: "${path}" is hidden but private.media.${key} is missing`);
+    }
+    if (!isHidden && pm[key] != null) {
+      errors.push(`${where}: private.media.${key} is set but "${path}" is not in private.hidden`);
+    }
+    if (pm[key] != null) errors.push(...validateEncRef(pm[key], `${where}: private.media.${key}`));
+  }
+  if (hidden.has('media.gallery')) {
+    if (!Array.isArray(pm.gallery) || pm.gallery.length === 0) {
+      errors.push(`${where}: "media.gallery" is hidden but private.media.gallery is empty`);
+    } else {
+      pm.gallery.forEach((ref, gi) => {
+        errors.push(...validateEncRef(ref, `${where}: private.media.gallery[${gi}]`));
+      });
+    }
+  } else if (Array.isArray(pm.gallery) && pm.gallery.length) {
+    errors.push(`${where}: private.media.gallery is set but "media.gallery" is not in private.hidden`);
+  }
+  return errors;
+}
+
+// One encrypted media file: { path, iv, mime }. The path must sit inside
+// images/private/ so the encrypted blobs never mix with the public media.
+function validateEncRef(ref, where) {
+  const errors = [];
+  if (!ref || typeof ref !== 'object') {
+    errors.push(`${where}: must be an object with path/iv/mime`);
+    return errors;
+  }
+  for (const k of ['path', 'iv', 'mime']) {
+    if (typeof ref[k] !== 'string' || !ref[k].length) errors.push(`${where}.${k} missing or empty`);
+  }
+  if (typeof ref.path === 'string' && !ref.path.startsWith('images/private/')) {
+    errors.push(`${where}.path must live under images/private/`);
+  }
+  return errors;
+}
+
 function validateEntry(p, idx, ids, slugs) {
   const errors = [];
   const where = `[${idx}] ${p && p.id ? p.id : '(no id)'}`;
@@ -192,12 +345,15 @@ function validateEntry(p, idx, ids, slugs) {
     return errors;
   }
 
-  // Plaintext entries (draft / published)
+  // Plaintext entries (draft / published), including partially-locked ones
+  const hidden = hiddenSet(p);
   for (const k of ['id', 'title', 'module', 'status', 'media']) {
+    if (hidden.has(k)) continue;   // moved into the private block on purpose
     if (p[k] === undefined || p[k] === null || p[k] === '') {
       errors.push(`${where}: missing required field "${k}"`);
     }
   }
+  errors.push(...validatePrivate(p, where, hidden));
   if (p.slug) {
     if (slugs.has(p.slug)) errors.push(`${where}: duplicate slug "${p.slug}"`);
     slugs.add(p.slug);
@@ -273,6 +429,14 @@ async function validateMediaPaths(projects) {
     if (m.audio) paths.push(m.audio);
     if (Array.isArray(m.gallery)) {
       for (const g of m.gallery) if (g && g.src) paths.push(g.src);
+    }
+    // Encrypted media for partially-locked entries. The plaintext originals
+    // are gone from disk; these .enc blobs are what the browser fetches.
+    const pm = (p.private && p.private.media) || {};
+    if (pm.cover) paths.push(pm.cover.path);
+    if (pm.audio) paths.push(pm.audio.path);
+    if (Array.isArray(pm.gallery)) {
+      for (const ref of pm.gallery) if (ref && ref.path) paths.push(ref.path);
     }
     for (const rel of paths) {
       if (!(await fileExists(rel))) missing.push(`[${p.id}] missing on disk: ${rel}`);
@@ -481,6 +645,9 @@ async function cmdAddImage(id) {
   if (p.status === 'locked') {
     throw new Error(`entry "${id}" is locked — run \`unlock ${id}\` first`);
   }
+  if (hiddenSet(p).has('media.gallery')) {
+    throw new Error(`entry "${id}" has a hidden gallery — run \`reveal ${id}\` first`);
+  }
 
   p.media = p.media || {};
   const gallery = Array.isArray(p.media.gallery) ? p.media.gallery : [];
@@ -546,6 +713,9 @@ async function cmdRemoveImage(id) {
   const p = projects[i];
   if (p.status === 'locked') {
     throw new Error(`entry "${id}" is locked — run \`unlock ${id}\` first`);
+  }
+  if (hiddenSet(p).has('media.gallery')) {
+    throw new Error(`entry "${id}" has a hidden gallery — run \`reveal ${id}\` first`);
   }
 
   const gallery = Array.isArray(p.media && p.media.gallery) ? p.media.gallery : [];
@@ -620,6 +790,9 @@ async function cmdLock(id) {
   if (i === -1) throw new Error(`no entry with id "${id}"`);
   const p = projects[i];
   if (p.status === 'locked') throw new Error(`entry "${id}" is already locked`);
+  if (p.private) {
+    throw new Error(`entry "${id}" has hidden fields — run \`reveal ${id}\` first (a full lock would orphan its encrypted media)`);
+  }
 
   const { ask, close } = makePrompter();
   try {
@@ -671,6 +844,441 @@ async function cmdUnlock(id) {
     close();
     throw err;
   }
+}
+
+// --- Partial locks -------------------------------------------------------
+// `hide` moves chosen fields of a published entry behind one or more access
+// codes; the entry keeps rendering in the archive with placeholders in place of
+// what it is hiding. `grant` / `revoke` manage the codes, `reveal` undoes the
+// whole thing. See the envelope-encryption notes in scripts/lockbox.mjs.
+
+function randomEncName() {
+  return `images/private/${randomBytes(16).toString('hex')}.enc`;
+}
+
+// Codes generated for the user (rotation) — unambiguous alphabet, no
+// look-alike characters, ~82 bits of entropy at 16 characters.
+function generateCode() {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = randomBytes(16);
+  return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+}
+
+// One salt per access-code label, shared across every entry that label opens,
+// so the browser derives one key per code instead of one per entry.
+function findSaltForLabel(projects, label) {
+  for (const p of projects) {
+    for (const slot of (p.private && p.private.keys) || []) {
+      if (slot.label === label) return slot.salt;
+    }
+  }
+  return null;
+}
+
+function pathStillUsed(projects, rel) {
+  return projects.some(p => {
+    const m = p.media || {};
+    if (m.cover === rel || m.audio === rel) return true;
+    return Array.isArray(m.gallery) && m.gallery.some(g => g && g.src === rel);
+  });
+}
+
+// Rebuild an entry with its original top-level key order, so revealing a hidden
+// field puts it back where it was and the JSON diff stays clean.
+function reorderEntry(entry, order) {
+  if (!Array.isArray(order)) return entry;
+  const out = {};
+  for (const k of order) if (entry[k] !== undefined) out[k] = entry[k];
+  for (const k of Object.keys(entry)) if (out[k] === undefined) out[k] = entry[k];
+  return out;
+}
+
+async function saveValidated(projects, what) {
+  const ids = new Set(), slugs = new Set(), errs = [];
+  projects.forEach((p, i) => errs.push(...validateEntry(p, i, ids, slugs)));
+  if (errs.length) {
+    console.error(`validation errors after ${what} (NOT saved):`);
+    for (const e of errs) console.error('  - ' + e);
+    exit(1);
+  }
+  await saveProjects(projects);
+}
+
+function requireEntry(projects, id) {
+  const i = projects.findIndex(p => p.id === id);
+  if (i === -1) throw new Error(`no entry with id "${id}"`);
+  return i;
+}
+
+function parseIds(arg) {
+  const ids = String(arg || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!ids.length) throw new Error('no project id given');
+  return ids;
+}
+
+// Ask for a code twice and refuse anything short enough to brute-force. The
+// encrypted bytes ship to every visitor, so the code is the only defence.
+async function askNewCode(ask, label) {
+  const c1 = await ask(`access code for "${label}" (>= 10 chars, blank to generate one):`);
+  if (!c1) {
+    const generated = generateCode();
+    console.log(`  generated code for "${label}": ${generated}`);
+    return generated;
+  }
+  if (c1.length < 10) throw new Error('access code too short (>= 10 chars) — refusing');
+  const c2 = await ask('confirm access code:');
+  if (c1 !== c2) throw new Error('access codes do not match');
+  return c1;
+}
+
+async function cmdHide(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs hide <id>');
+  const projects = await loadProjects();
+  const i = requireEntry(projects, id);
+  const p = projects[i];
+  if (p.status === 'locked') throw new Error(`entry "${id}" is fully locked — run \`unlock ${id}\` first`);
+  if (p.private) throw new Error(`entry "${id}" already has hidden fields — run \`reveal ${id}\` first, or \`grant\` to add a code`);
+
+  // Only offer fields this entry actually has something in.
+  const available = LOCKABLE_FIELDS.filter(path => !isBlankField(getField(p, path), path));
+  if (!available.length) throw new Error(`entry "${id}" has no fields worth hiding`);
+
+  console.log(`\n${id} — ${p.title || ''}`);
+  console.log('fields you can hide:');
+  available.forEach((path, n) => {
+    const v = getField(p, path);
+    const preview = path === 'media.gallery' ? `${v.length} item(s)`
+      : Array.isArray(v) ? v.join(', ')
+      : String(v).replace(/\s+/g, ' ').slice(0, 60);
+    console.log(`  ${n + 1}. ${path}  —  ${preview}`);
+  });
+
+  const { ask, close } = makePrompter();
+  try {
+    const pick = await ask('hide which (comma-separated numbers, or "all"):');
+    let chosen;
+    if (pick.trim().toLowerCase() === 'all') {
+      chosen = available.slice();
+    } else {
+      const nums = pick.split(',').map(s => parseInt(s.trim(), 10));
+      if (nums.some(n => !Number.isFinite(n) || n < 1 || n > available.length)) {
+        throw new Error('invalid selection');
+      }
+      chosen = [...new Set(nums)].map(n => available[n - 1]);
+    }
+    if (!chosen.length) throw new Error('nothing selected');
+
+    const label = await ask('label for the first access code (e.g. a client name):', 'default');
+    const code = await askNewCode(ask, label);
+    close();
+
+    const cek = generateContentKey();
+    const plain = { __order: Object.keys(p) };
+
+    // Encrypt each hidden media file into images/private/<random>.enc and
+    // remember where it came from so `reveal` can put it back.
+    const encMedia = { cover: null, gallery: [], audio: null };
+    const originals = {};
+    const toDelete = [];
+    if (chosen.some(c => MEDIA_FIELDS.has(c))) await mkdir(privateDir, { recursive: true });
+
+    for (const path of chosen) {
+      if (!MEDIA_FIELDS.has(path)) continue;
+      const key = path.slice('media.'.length);
+      if (key === 'gallery') {
+        originals.gallery = [];
+        for (const g of p.media.gallery) {
+          const ref = await encryptMediaFile(g.src, cek);
+          encMedia.gallery.push(ref);
+          originals.gallery.push({ src: g.src, alt: g.alt || '' });
+          toDelete.push(g.src);
+          console.log(`  encrypted ${g.src} -> ${ref.path}`);
+        }
+      } else {
+        const rel = p.media[key];
+        const ref = await encryptMediaFile(rel, cek);
+        encMedia[key] = ref;
+        originals[key] = rel;
+        toDelete.push(rel);
+        console.log(`  encrypted ${rel} -> ${ref.path}`);
+      }
+    }
+    if (Object.keys(originals).length) plain.media = originals;
+    for (const path of chosen) {
+      if (!MEDIA_FIELDS.has(path)) plain[path] = getField(p, path);
+    }
+
+    const { iv, ciphertext } = await encryptJson(plain, cek);
+    const slot = await wrapContentKey(cek, code, label, findSaltForLabel(projects, label));
+
+    for (const path of chosen) clearField(p, path);
+    p.private = { hidden: chosen, iv, ciphertext, media: encMedia, keys: [slot] };
+
+    await saveValidated(projects, 'hiding fields');
+    console.log(`\nhid ${chosen.length} field(s) on ${id}: ${chosen.join(', ')}`);
+
+    // Only now remove the plaintext originals — and only if nothing else
+    // still points at them.
+    for (const rel of toDelete) {
+      if (pathStillUsed(projects, rel)) {
+        console.log(`  kept ${rel} on disk (still referenced elsewhere)`);
+        continue;
+      }
+      try {
+        await unlink(resolve(root, rel));
+        console.log(`  deleted plaintext ${rel}`);
+      } catch (err) {
+        if (err.code === 'ENOENT') console.warn(`  (already gone) ${rel}`);
+        else console.warn(`  could not delete ${rel}: ${err.message}`);
+      }
+    }
+    console.log(`\naccess code label: "${label}". The code itself is NOT stored anywhere.`);
+    console.log('lose every code for this entry and the hidden fields and their files are gone.');
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+async function encryptMediaFile(rel, cek) {
+  const bytes = await readFile(resolve(root, rel));
+  const { iv, data } = await encryptBytes(bytes, cek);
+  const encRel = randomEncName();
+  await writeFile(resolve(root, encRel), data);
+  return { path: encRel, iv, mime: mimeOf(rel) };
+}
+
+// Recover an entry's content key from any code the user can supply.
+async function openEntry(p, code) {
+  if (!p.private) throw new Error(`entry "${p.id}" has no hidden fields`);
+  const cek = await openKeyRing(p.private.keys, code);
+  if (!cek) throw new Error(`that code does not open "${p.id}"`);
+  return cek;
+}
+
+async function cmdGrant(idArg) {
+  if (!idArg) throw new Error('usage: node scripts/projects.mjs grant <id[,id...]>');
+  const ids = parseIds(idArg);
+  const projects = await loadProjects();
+  const targets = ids.map(id => {
+    const p = projects[requireEntry(projects, id)];
+    if (!p.private) throw new Error(`entry "${id}" has no hidden fields — run \`hide ${id}\` first`);
+    return p;
+  });
+
+  const { ask, close } = makePrompter();
+  try {
+    console.log(`\ngranting access to: ${ids.join(', ')}`);
+    const existing = await ask('an access code that already opens these entries:');
+    // Prove the caller holds a working code before minting another one.
+    const keys = [];
+    for (const p of targets) keys.push(await openEntry(p, existing));
+
+    const label = await ask('label for the new access code:');
+    if (!label) throw new Error('a label is required');
+    for (const p of targets) {
+      if ((p.private.keys || []).some(s => s.label === label)) {
+        throw new Error(`"${p.id}" already has a code labelled "${label}" — revoke it first`);
+      }
+    }
+    const code = await askNewCode(ask, label);
+    close();
+
+    const salt = findSaltForLabel(projects, label);
+    for (let n = 0; n < targets.length; n++) {
+      targets[n].private.keys.push(await wrapContentKey(keys[n], code, label, salt));
+    }
+    await saveValidated(projects, 'granting access');
+    console.log(`\ngranted "${label}" access to ${ids.length} entr${ids.length === 1 ? 'y' : 'ies'}`);
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+async function cmdRevoke(idArg, label) {
+  if (!idArg || !label) throw new Error('usage: node scripts/projects.mjs revoke <id[,id...]> <label>');
+  const ids = parseIds(idArg);
+  const projects = await loadProjects();
+  const targets = ids.map(id => {
+    const p = projects[requireEntry(projects, id)];
+    if (!p.private) throw new Error(`entry "${id}" has no hidden fields`);
+    if (!(p.private.keys || []).some(s => s.label === label)) {
+      throw new Error(`"${id}" has no access code labelled "${label}"`);
+    }
+    if (p.private.keys.length === 1) {
+      throw new Error(`"${label}" is the only code for "${id}" — revoking it would lock you out permanently. Grant another code first.`);
+    }
+    return p;
+  });
+
+  const { ask, close } = makePrompter();
+  try {
+    const answer = await ask(`Revoke "${label}" from ${ids.join(', ')}? Type "yes" to confirm:`);
+    if (answer.trim().toLowerCase() !== 'yes') { close(); console.log('Aborted.'); exit(0); }
+
+    // Dropping the slot stops future visitors. Anyone who already downloaded
+    // projects.json and the .enc files can still decrypt their copy with the
+    // old code — rotating the content key is what makes that copy useless.
+    console.log('\nRotating re-encrypts everything under a fresh key, so copies already');
+    console.log('downloaded with the old code stop working. It also means every remaining');
+    console.log('code has to be re-issued.');
+    const rotate = (await ask('rotate the content key? [y/N]:', 'n')).trim().toLowerCase().startsWith('y');
+
+    let newCodes = [];
+    if (rotate) {
+      const existing = await ask('an access code that still opens these entries:');
+      const oldKeys = [];
+      for (const p of targets) oldKeys.push(await openEntry(p, existing));
+
+      const survivors = [...new Set(
+        targets.flatMap(p => p.private.keys.map(s => s.label).filter(l => l !== label))
+      )];
+      console.log(`\nremaining labels: ${survivors.join(', ')}`);
+      const codeByLabel = {};
+      for (const l of survivors) codeByLabel[l] = await askNewCode(ask, l);
+      close();
+
+      const saltByLabel = {};
+      for (let n = 0; n < targets.length; n++) {
+        await rotateEntry(targets[n], oldKeys[n], codeByLabel, saltByLabel);
+      }
+      newCodes = survivors.map(l => `  ${l}: ${codeByLabel[l]}`);
+    } else {
+      close();
+      for (const p of targets) {
+        p.private.keys = p.private.keys.filter(s => s.label !== label);
+      }
+    }
+
+    await saveValidated(projects, 'revoking access');
+    console.log(`\nrevoked "${label}" from ${ids.length} entr${ids.length === 1 ? 'y' : 'ies'}`);
+    if (rotate) {
+      console.log('content key rotated — re-issue these codes:');
+      for (const line of newCodes) console.log(line);
+    } else {
+      console.log(`NOTE: anyone who already saved the encrypted files can still open them`);
+      console.log(`      with the old "${label}" code. Re-run with rotation to close that off.`);
+    }
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+// Re-encrypt an entry's hidden fields and media under a fresh content key, then
+// rewrap it for each surviving label under its new code. saltByLabel is shared
+// across the whole rotation so a label keeps one salt (and so one PBKDF2
+// derivation in the browser) across every entry it opens.
+async function rotateEntry(p, oldCek, codeByLabel, saltByLabel) {
+  const plain = await decryptJson({ iv: p.private.iv, ciphertext: p.private.ciphertext }, oldCek);
+  const cek = generateContentKey();
+
+  const pm = p.private.media || {};
+  const reencrypt = async (ref) => {
+    const bytes = await decryptBytes(ref.iv, await readFile(resolve(root, ref.path)), oldCek);
+    const { iv, data } = await encryptBytes(bytes, cek);
+    const next = randomEncName();
+    await writeFile(resolve(root, next), data);
+    await unlink(resolve(root, ref.path)).catch(() => {});
+    return { path: next, iv, mime: ref.mime };
+  };
+  if (pm.cover) pm.cover = await reencrypt(pm.cover);
+  if (pm.audio) pm.audio = await reencrypt(pm.audio);
+  if (Array.isArray(pm.gallery)) {
+    for (let g = 0; g < pm.gallery.length; g++) pm.gallery[g] = await reencrypt(pm.gallery[g]);
+  }
+
+  const { iv, ciphertext } = await encryptJson(plain, cek);
+  p.private.iv = iv;
+  p.private.ciphertext = ciphertext;
+
+  // Fresh salts throughout: the old ones belong to codes that no longer exist.
+  const keys = [];
+  for (const l of Object.keys(codeByLabel)) {
+    if (!p.private.keys.some(s => s.label === l)) continue;
+    const slot = await wrapContentKey(cek, codeByLabel[l], l, saltByLabel[l] || null);
+    saltByLabel[l] = slot.salt;
+    keys.push(slot);
+  }
+  p.private.keys = keys;
+}
+
+async function cmdReveal(id) {
+  if (!id) throw new Error('usage: node scripts/projects.mjs reveal <id>');
+  const projects = await loadProjects();
+  const i = requireEntry(projects, id);
+  const p = projects[i];
+  if (!p.private) throw new Error(`entry "${id}" has no hidden fields`);
+
+  const { ask, close } = makePrompter();
+  try {
+    const code = await ask('access code:');
+    close();
+    const cek = await openEntry(p, code);
+    const plain = await decryptJson({ iv: p.private.iv, ciphertext: p.private.ciphertext }, cek);
+
+    // Decrypt each .enc back to the path it came from, then drop the blob.
+    const pm = p.private.media || {};
+    const restore = async (ref, rel) => {
+      const bytes = await decryptBytes(ref.iv, await readFile(resolve(root, ref.path)), cek);
+      await writeFile(resolve(root, rel), bytes);
+      await unlink(resolve(root, ref.path)).catch(() => {});
+      console.log(`  restored ${rel}`);
+    };
+    const om = plain.media || {};
+    if (pm.cover && om.cover) { await restore(pm.cover, om.cover); p.media.cover = om.cover; }
+    if (pm.audio && om.audio) { await restore(pm.audio, om.audio); p.media.audio = om.audio; }
+    if (Array.isArray(pm.gallery) && Array.isArray(om.gallery)) {
+      for (let g = 0; g < pm.gallery.length; g++) {
+        await restore(pm.gallery[g], om.gallery[g].src);
+      }
+      p.media.gallery = om.gallery.map(g => ({ src: g.src, alt: g.alt || '' }));
+    }
+    for (const path of p.private.hidden) {
+      if (!MEDIA_FIELDS.has(path)) p[path] = plain[path];
+    }
+
+    const order = plain.__order;
+    delete p.private;
+    projects[i] = reorderEntry(p, order);
+
+    await saveValidated(projects, 'revealing fields');
+    console.log(`\nrevealed ${id} — plaintext restored`);
+
+    // Clean up images/private/ if this was the last partially-locked entry.
+    if (!projects.some(x => x.private)) {
+      try {
+        if ((await readdir(privateDir)).length === 0) await rmdir(privateDir);
+      } catch {
+        // never created, already gone, or not empty — nothing to tidy
+      }
+    }
+  } catch (err) {
+    close();
+    throw err;
+  }
+}
+
+async function cmdCodes(id) {
+  const projects = await loadProjects();
+  const list = id ? [projects[requireEntry(projects, id)]] : projects;
+  const withPrivate = list.filter(p => p.private);
+  if (!withPrivate.length) {
+    console.log(id ? `${id} has no hidden fields.` : 'No entries have hidden fields.');
+    return;
+  }
+  const byLabel = new Map();
+  for (const p of withPrivate) {
+    console.log(`\n${p.id} — ${p.title || '(title hidden)'}`);
+    console.log(`  hidden: ${p.private.hidden.join(', ')}`);
+    console.log(`  codes:  ${p.private.keys.map(s => s.label).join(', ')}`);
+    for (const s of p.private.keys) {
+      byLabel.set(s.label, (byLabel.get(s.label) || []).concat(p.id));
+    }
+  }
+  console.log('\nby label:');
+  for (const [label, ids] of byLabel) console.log(`  ${label} -> ${ids.join(', ')}`);
 }
 
 async function cmdImport(zipPath) {
@@ -810,6 +1418,13 @@ async function cmdDelete(id) {
       for (const g of p.media.gallery) if (g && g.src) mediaPaths.push(g.src);
     }
   }
+  // Encrypted media of a partially-locked entry goes with it.
+  const pm = (p.private && p.private.media) || {};
+  if (pm.cover) mediaPaths.push(pm.cover.path);
+  if (pm.audio) mediaPaths.push(pm.audio.path);
+  if (Array.isArray(pm.gallery)) {
+    for (const ref of pm.gallery) if (ref && ref.path) mediaPaths.push(ref.path);
+  }
 
   // Require the user to type the id back to prevent accidents.
   const { ask, close } = makePrompter();
@@ -858,9 +1473,15 @@ try {
   else if (cmd === 'remove-image') await cmdRemoveImage(argv[3]);
   else if (cmd === 'lock') await cmdLock(argv[3]);
   else if (cmd === 'unlock') await cmdUnlock(argv[3]);
+  else if (cmd === 'hide') await cmdHide(argv[3]);
+  else if (cmd === 'grant') await cmdGrant(argv[3]);
+  else if (cmd === 'revoke') await cmdRevoke(argv[3], argv[4]);
+  else if (cmd === 'reveal') await cmdReveal(argv[3]);
+  else if (cmd === 'codes') await cmdCodes(argv[3]);
   else if (cmd === 'delete' || cmd === 'remove') await cmdDelete(argv[3]);
   else {
-    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|add-image <id>|remove-image <id>|lock <id>|unlock <id>|delete <id>]');
+    console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|add-image <id>|remove-image <id>|');
+    console.error('       lock <id>|unlock <id>|hide <id>|grant <ids>|revoke <ids> <label>|reveal <id>|codes [<id>]|delete <id>]');
     exit(2);
   }
 } catch (err) {
