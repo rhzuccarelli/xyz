@@ -856,12 +856,13 @@ function randomEncName() {
   return `images/private/${randomBytes(16).toString('hex')}.enc`;
 }
 
-// Codes generated for the user (rotation) — unambiguous alphabet, no
-// look-alike characters, ~82 bits of entropy at 16 characters.
+// Codes generated for the user (hide / rotation). Crockford's base32 alphabet:
+// no i, l, o or u, so 0/1 can't be misread and nothing spells anything. Being
+// exactly 32 symbols matters — masking a random byte with & 31 is uniform,
+// where % 31 would quietly favour the first eight symbols. 16 chars = 80 bits.
 function generateCode() {
-  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
-  const bytes = randomBytes(16);
-  return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+  const alphabet = '0123456789abcdefghjkmnpqrstvwxyz';
+  return Array.from(randomBytes(16), b => alphabet[b & 31]).join('');
 }
 
 // One salt per access-code label, shared across every entry that label opens,
