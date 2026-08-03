@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Flat mullion grid with a hard edge and a single bird">
+  <title>Flat mullion grid with a hard edge and a single bird</title>
+  <g style="fill:none;stroke:#26241f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">
+    <path d="M0 0L0 512"/>
+    <path d="M17 0L17 512"/>
+    <path d="M34 0L34 512"/>
+    <path d="M51 0L51 512"/>
+    <path d="M68 0L68 512"/>
+    <path d="M85 0L85 512"/>
+    <path d="M102 0L102 512"/>
+    <path d="M119 0L119 512"/>
+    <path d="M136 0L136 512"/>
+    <path d="M153 0L153 512"/>
+    <path d="M170 0L170 512"/>
+    <path d="M187 0L187 512"/>
+    <path d="M204 0L204 512"/>
+    <path d="M221 0L221 512"/>
+    <path d="M238 0L238 512"/>
+    <path d="M255 0L255 512"/>
+    <path d="M272 0L272 512"/>
+    <path d="M0 4L272 4"/>
+    <path d="M0 34L272 34"/>
+    <path d="M0 64L272 64"/>
+    <path d="M0 94L272 94"/>
+    <path d="M0 124L272 124"/>
+    <path d="M0 154L272 154"/>
+    <path d="M0 184L272 184"/>
+    <path d="M0 214L272 214"/>
+    <path d="M0 244L272 244"/>
+    <path d="M0 274L272 274"/>
+    <path d="M0 304L272 304"/>
+    <path d="M0 334L272 334"/>
+    <path d="M0 364L272 364"/>
+    <path d="M0 394L272 394"/>
+    <path d="M0 424L272 424"/>
+    <path d="M0 454L272 454"/>
+    <path d="M0 484L272 484"/>
+  </g>
+  <g style="fill:none;stroke:#26241f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round">
+    <path d="M272 0L272 512"/>
+  </g>
+  <path d="M356 337C350 334 342.2 331 333 334C341.74 337 349 340 356 343C363 340 370.26 337 379 334C369.8 331 362 334 356 337Z" style="fill:#26241f;stroke:none"/>
+</svg>
