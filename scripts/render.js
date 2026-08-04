@@ -25,6 +25,28 @@ const viewToggle = indexSection.querySelector('.view-toggle');
 const archiveNotice = indexSection.querySelector('.archive-notice');
 const mainEl = document.querySelector('.main-content');
 
+// The static #home markup (mobile lattice). The desktop "Continuous Plate"
+// (renderPlate) overwrites #home with its own field + furniture, so we keep the
+// original to restore for the mobile path and when leaving the plate.
+const HOME_STATIC_HTML = homeSection.innerHTML;
+
+// --- Continuous Plate state (desktop #/) ---
+// The merged landing + work page: the 15×9 field with the island as its lit
+// subset, the work feed directly beneath in one scroller, and the archive as an
+// in-page flood of the surrounding sea. All view state is derived from
+// scrollTop; archiveOpen is the one explicit boolean.
+let plateActive       = false;
+let plateArchiveOpen  = false;
+let plateFeedIds      = new Set(); // project ids that have a work band to jump to
+let plateFocusId      = null;      // keyboard-focused island icon
+let plateOrder        = [];        // island icon ids in reading order (traversal)
+let plateRafPending   = false;
+let plateSettleTimer  = null;
+let plateScrollHandler = null;
+let plateClickHandler  = null;
+let plateKeyHandler    = null;
+let plateOverHandler   = null;
+
 // Desktop scrolls .main-content; the mobile layer (mobile.css, ≤640px) sets it
 // to overflow: visible so the document scrolls instead. Programmatic scrolling
 // and scroll math go through these helpers so both scrollers work.
@@ -1577,10 +1599,12 @@ function scrollToFeedEntry(id, smooth = true) {
         const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
         window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior: smooth ? 'smooth' : 'auto' });
     } else {
-        // Desktop scroller: land the ribbon just below the sticky topbar — the
-        // same offset scroll-snap uses (scroll-padding-top), so it's a snap point.
+        // Desktop scroller: measure from live rects — the feed is its own
+        // positioning context, so el.offsetTop is measured against the feed
+        // rather than the scroller and lands ~900px off.
         const pad = parseFloat(getComputedStyle(mainEl).scrollPaddingTop) || 0;
-        scrollMainTo(Math.max(0, el.offsetTop - pad), smooth);
+        const delta = el.getBoundingClientRect().top - mainEl.getBoundingClientRect().top;
+        scrollMainTo(Math.max(0, mainEl.scrollTop + delta - pad), smooth);
     }
     return true;
 }
@@ -1661,6 +1685,7 @@ function cleanupHome() {
 
 function hideAllStages() {
     cleanupHome();
+    plateCleanup();
     closeCodePrompt();
     unbindWorkScroll();
     unbindArchiveScroll();
@@ -2228,7 +2253,501 @@ function updateViewToggle(view, filter, visible) {
 
 // --- Page renderers ---
 
+// ============================================================
+//  Continuous Plate — merged landing + work (desktop #/)
+//  The landing lattice sits at the top of the work feed in one
+//  continuous scroller. The full 15×9 field always exists; the
+//  island is its lit subset and the surrounding "sea" folds away,
+//  flooding back in when the archive is opened. All state is a
+//  function of scrollTop; archiveOpen is the one explicit boolean.
+// ============================================================
+
+// The island silhouette (HOME_MASK, 11×7) offset into the 15×9 field so it
+// lands centred. The 92 surrounding cells are the sea.
+const PLATE_COLS = 15;
+const PLATE_ROWS = 9;
+const PLATE_OFF_C = 2;
+const PLATE_OFF_R = 1;
+const PLATE_CELL = 87.33; // px — the fixed grid cell (matches the archive grid)
+
+// The plate's #home markup: the island field + the map furniture that dresses
+// the lattice frame (dims, scale bar, keyboard shortcuts, and the archive
+// header that fades in when the sea floods).
+const PLATE_HOME_HTML = `
+    <div class="plate-island lattice-wrap">
+        <div class="grid"></div>
+    </div>
+    <div class="map-furniture plate-furniture" aria-hidden="true">
+        <div class="mm-coords"></div>
+        <div class="mm-scale">
+            <div class="mm-scale-bar">
+                <span class="seg on"></span><span class="seg"></span><span class="seg on"></span><span class="seg"></span>
+            </div>
+            <div class="mm-scale-labels"><span>0</span><span>4 cells</span></div>
+        </div>
+        <div class="plate-shortcuts">
+            <span class="ps-item"><span class="a-kbd">←→</span>step</span>
+            <span class="ps-item"><span class="a-kbd">↑↓</span>traverse</span>
+            <span class="ps-item"><span class="a-kbd">↵</span>open</span>
+            <span class="ps-item"><span class="a-kbd">esc</span>close</span>
+        </div>
+        <div class="plate-arch-note">
+            <span class="pan-title">ARCHIVE</span>
+            <span class="plate-arch-count"></span>
+            <button type="button" class="plate-arch-close"><span class="a-kbd">esc</span>close</button>
+        </div>
+    </div>`;
+
+// Deterministic tween of a scroll property — native smooth scrolling silently
+// no-ops in some embedded/transformed contexts (as buildFeedCarousel documents).
+function plateTween(el, prop, to, onDone) {
+    const done = () => { if (onDone) onDone(); };
+    const max = prop === 'scrollTop' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+    const target = Math.max(0, Math.min(to, max));
+    const from = el[prop];
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || from === target) {
+        el[prop] = target; done(); return;
+    }
+    const dur = prop === 'scrollTop' ? 520 : 280;
+    const t0 = performance.now();
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    let ticked = false;
+    const frame = (now) => {
+        ticked = true;
+        const t = Math.min((now - t0) / dur, 1);
+        el[prop] = from + (target - from) * ease(t);
+        if (t < 1) requestAnimationFrame(frame); else done();
+    };
+    requestAnimationFrame(frame);
+    setTimeout(() => { if (!ticked) { el[prop] = target; done(); } }, 140);
+}
+
+// Scatter the landing projects (2-cell icon+label units) onto the island, drop
+// the three nav links into remaining land cells, and lay real archive records
+// onto sea pairs. Seeded so the map recomposes differently per load.
+function plateBuildFieldData(landingItems, navLinks, seaItems, seed) {
+    const rng = mul32(seed);
+    const mask = HOME_MASK;
+    const land = (r, c) => {
+        const mr = r - PLATE_OFF_R, mc = c - PLATE_OFF_C;
+        return mr >= 0 && mr < mask.length && mc >= 0 && mc < mask[0].length && mask[mr][mc] === '#';
+    };
+    const shuffle = (arr) => {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+        return a;
+    };
+    const k = (r, c) => r + ',' + c;
+    const all = [];
+    for (let r = 0; r < PLATE_ROWS; r++) for (let c = 0; c < PLATE_COLS; c++) all.push({ r, c });
+    const occ = new Set();
+    const map = {};
+    let arch = { r: 4, c: 7 };
+
+    const pairs = shuffle(all.filter(s => land(s.r, s.c) && land(s.r + 1, s.c)));
+    landingItems.forEach(p => {
+        const s = pairs.find(s => !occ.has(k(s.r, s.c)) && !occ.has(k(s.r + 1, s.c)));
+        if (!s) return;
+        occ.add(k(s.r, s.c)); occ.add(k(s.r + 1, s.c));
+        map[k(s.r, s.c)] = { kind: 'icon', p };
+        map[k(s.r + 1, s.c)] = { kind: 'label', p };
+    });
+    const free = shuffle(all.filter(s => land(s.r, s.c) && !occ.has(k(s.r, s.c))));
+    navLinks.forEach((l, i) => {
+        const s = free[i * 3];
+        if (!s) return;
+        occ.add(k(s.r, s.c));
+        map[k(s.r, s.c)] = { kind: 'link', l };
+        if (l.tag === 'AR') arch = s;
+    });
+    // Real archive records fill the sea: same two-cell unit as the island, so
+    // they hover-reveal identically. Records with a work band jump like the
+    // island cells; the rest are inert.
+    const seaPairs = shuffle(all.filter(s =>
+        !land(s.r, s.c) && !land(s.r + 1, s.c) && s.r + 1 < PLATE_ROWS
+    ));
+    seaItems.forEach(p => {
+        const s = seaPairs.find(s => !occ.has(k(s.r, s.c)) && !occ.has(k(s.r + 1, s.c)));
+        if (!s) return;
+        occ.add(k(s.r, s.c)); occ.add(k(s.r + 1, s.c));
+        map[k(s.r, s.c)] = { kind: 'icon', p };
+        map[k(s.r + 1, s.c)] = { kind: 'label', p };
+    });
+
+    const cells = [];
+    for (let r = 0; r < PLATE_ROWS; r++) {
+        for (let c = 0; c < PLATE_COLS; c++) {
+            const isLand = land(r, c);
+            const d = map[k(r, c)] || null;
+            const kind = d ? d.kind : (isLand ? 'empty' : 'sea');
+            cells.push({
+                r, c, isLand, kind, d,
+                ord: Math.round(Math.hypot(r - (3 + PLATE_OFF_R), (c - (5 + PLATE_OFF_C)) * 0.7)),
+                aord: Math.round(Math.hypot(r - arch.r, (c - arch.c) * 0.7)),
+                edgeTop: isLand && !land(r - 1, c),
+                edgeLeft: isLand && !land(r, c - 1),
+            });
+        }
+    }
+    return { cells, arch };
+}
+
+function plateCellEl(cell) {
+    const { d, kind, isLand } = cell;
+    let el;
+    if (kind === 'link') {
+        el = document.createElement('a');
+        el.className = 'cell link';
+        el.href = d.l.href;
+        el.dataset.link = d.l.tag;
+        el.innerHTML =
+            `<div class="link-inner"><span class="link-tag">${escapeHtml(d.l.tag)}</span>` +
+            `<span class="link-word">${escapeHtml(d.l.word)}</span></div><span class="link-arrow">↗</span>`;
+    } else if (kind === 'icon') {
+        const p = d.p;
+        el = document.createElement('div');
+        el.className = 'cell icon';
+        el.dataset.id = p.id;
+        el.dataset.kind = 'icon';
+        if (plateFeedIds.has(p.id)) { el.classList.add('jumps'); el.setAttribute('role', 'button'); }
+        el.innerHTML = `<div class="icon-inner"><div class="glyph">${homeFigure(p)}</div>` +
+            `<span class="idx">${escapeHtml(p.id)}</span></div>`;
+    } else if (kind === 'label') {
+        const p = d.p;
+        el = document.createElement('div');
+        el.className = 'cell label';
+        el.dataset.id = p.id;
+        el.dataset.kind = 'label';
+        if (plateFeedIds.has(p.id)) el.classList.add('jumps');
+        el.innerHTML = `<div class="label-inner"><span class="l-id">${escapeHtml(p.id)}</span>` +
+            `<span class="l-title">${escapeHtml(p.title)}</span>` +
+            `<span class="l-meta">${escapeHtml(p.cat)} · ${escapeHtml(p.year)}</span></div>`;
+    } else {
+        el = document.createElement('div');
+        el.className = 'cell empty';
+    }
+    if (!isLand) el.classList.add('sea');
+    if (cell.edgeTop) el.classList.add('edge-top');
+    if (cell.edgeLeft) el.classList.add('edge-left');
+    el.dataset.ord = cell.ord;
+    el.dataset.aord = cell.aord;
+    return el;
+}
+
+function plateGrid() { return homeSection.querySelector('.grid'); }
+
+function plateRenderField(data) {
+    const grid = plateGrid();
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    data.cells.forEach(cell => frag.appendChild(plateCellEl(cell)));
+    grid.appendChild(frag);
+    plateOrder = data.cells
+        .filter(c => c.kind === 'icon' && c.isLand)
+        .map(c => c.d.p.id);
+}
+
+// Hover (or keyboard focus): light both cells of a unit and reveal its label.
+function plateSetHot(id) {
+    const grid = plateGrid();
+    if (!grid) return;
+    grid.querySelectorAll('.cell.hot').forEach(c => c.classList.remove('hot'));
+    grid.querySelectorAll('.label-inner.show').forEach(l => l.classList.remove('show'));
+    if (!id) return;
+    const sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    grid.querySelectorAll(`.cell[data-id="${sel}"]`).forEach(c => {
+        c.classList.add('hot');
+        const li = c.querySelector('.label-inner');
+        if (li) li.classList.add('show');
+    });
+}
+
+// Scroll the feed to a project's band. Measured from live rects (the feed is
+// its own positioning context, so offsetTop lands ~900px off).
+function plateJump(id) {
+    const sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    const entry = feedEl.querySelector(`.feed-entry[data-id="${sel}"]`);
+    if (!entry) return;
+    const delta = entry.getBoundingClientRect().top - mainEl.getBoundingClientRect().top;
+    plateTween(mainEl, 'scrollTop', mainEl.scrollTop + delta, () => platePaint());
+}
+
+// Scroll from the landing down into the feed (WORK nav / lattice WK cell).
+function plateGotoFeed() {
+    plateTween(mainEl, 'scrollTop', homeSection.offsetHeight, () => platePaint());
+}
+
+// Flood or drain the sea. The cascade radiates from the ARCHIVE cell, so the
+// expansion visibly starts where you clicked; closing runs outside-in.
+function plateArchive(on, instant) {
+    if (plateArchiveOpen === on && !instant) return;
+    plateArchiveOpen = on;
+    const grid = plateGrid();
+    if (!grid) return;
+    const sea = Array.from(grid.querySelectorAll('.cell.sea'));
+    let maxOrd = 0;
+    sea.forEach(c => { maxOrd = Math.max(maxOrd, Number(c.dataset.aord) || 0); });
+    sea.forEach(c => {
+        const kk = Number(c.dataset.aord) || 0;
+        const step = on ? kk : (maxOrd - kk);
+        c.style.transitionDelay = instant ? '0ms' : (step * 42) + 'ms';
+        c.style.opacity = on ? '1' : '0';
+        c.style.transform = on ? 'perspective(900px) rotateX(0deg)' : 'perspective(900px) rotateX(-92deg)';
+        c.style.pointerEvents = on ? 'auto' : 'none';
+    });
+    // Zoom to fit: the open field must fill the viewport, never overflow it.
+    const island = homeSection.querySelector('.plate-island');
+    if (island) {
+        const gw = PLATE_COLS * PLATE_CELL, gh = PLATE_ROWS * PLATE_CELL;
+        const s = Math.min(1, (mainEl.clientWidth - 52) / gw, (mainEl.clientHeight - 64) / gh);
+        island.style.transform = on ? 'scale(' + s.toFixed(4) + ')' : 'none';
+    }
+    const dims = homeSection.querySelector('.mm-coords');
+    if (dims) dims.textContent = on
+        ? (PLATE_COLS + ' × ' + PLATE_ROWS + ' cells')
+        : (HOME_MASK[0].length + ' × ' + HOME_MASK.length + ' cells');
+    // The archive owns the viewport while open: lock the scroller.
+    mainEl.style.overflowY = on ? 'hidden' : '';
+    document.body.classList.toggle('plate-archive', on);
+}
+
+// Scroll-driven paint: cell bloom, sidebar slide, nav fade, active band +
+// caption + locator (reused), and the "you are here" wash.
+function platePaint() {
+    if (!plateActive) return;
+    const grid = plateGrid();
+    if (!grid) return;
+    const H = homeSection.offsetHeight || mainEl.clientHeight;
+    const y = mainEl.scrollTop;
+
+    // Re-composition: island cells bloom back from the centre outwards on the
+    // way up, dissolve inward on the way down.
+    const p = Math.min(1, y / (H * 0.62));
+    const t = 1 - p;
+    grid.querySelectorAll('.cell:not(.sea)').forEach(c => {
+        const kk = Number(c.dataset.ord) || 0;
+        const l = Math.max(0, Math.min(1, (t - kk * 0.055) / 0.5));
+        c.style.opacity = String(l);
+        c.style.transform = 'translateY(' + ((1 - l) * 14).toFixed(2) + 'px)';
+    });
+
+    const inFeed = y > H * 0.5;
+    document.body.classList.toggle('plate-feed', inFeed);
+    // Pull the sidebar row in by its own rendered width (a negative margin, so
+    // nothing paints across the scroller's clipped left edge).
+    const side = document.querySelector('.sidebar');
+    if (side) {
+        const sw = side.offsetWidth || 231;
+        side.style.marginLeft = inFeed ? '0px' : (-sw) + 'px';
+    }
+
+    // Active band → caption + locator + band borders + scroll hint (reused).
+    updateWorkActive();
+
+    // "You are here" wash on the active island icon cell only.
+    const id = workActiveId;
+    grid.querySelectorAll('.cell.icon').forEach(c => {
+        c.classList.toggle('is-here', inFeed && c.dataset.id === id);
+    });
+}
+
+// Keyboard traversal over the island icons; Enter opens (jumps).
+function plateFocusMove(dir) {
+    if (!plateOrder.length) return;
+    let i = plateOrder.indexOf(plateFocusId);
+    if (i < 0) i = 0;
+    else if (dir === 1) i = (i + 1) % plateOrder.length;
+    else i = (i - 1 + plateOrder.length) % plateOrder.length;
+    plateFocusId = plateOrder[i];
+    plateSetHot(plateFocusId);
+}
+
+function plateBindEvents() {
+    plateScrollHandler = () => {
+        if (!plateRafPending) {
+            plateRafPending = true;
+            requestAnimationFrame(() => { plateRafPending = false; platePaint(); });
+        }
+        // The active entry is only truly knowable at rest, so fire a final
+        // repaint after scrolling settles — otherwise the caption and locator
+        // keep whatever the last in-flight frame reported and lag one entry.
+        clearTimeout(plateSettleTimer);
+        plateSettleTimer = setTimeout(platePaint, 120);
+    };
+    mainEl.addEventListener('scroll', plateScrollHandler, { passive: true });
+
+    plateClickHandler = (ev) => {
+        if (!plateActive) return;
+        if (ev.__plateHandled) return;
+        ev.__plateHandled = true;
+        const t = ev.target;
+        if (!t || !t.closest) return;
+
+        // Sidebar "↑ back to landing".
+        if (t.closest('.archive-top')) { plateTween(mainEl, 'scrollTop', 0, () => platePaint()); return; }
+        // Archive header close chip.
+        if (t.closest('.plate-arch-close')) { plateArchive(false); return; }
+
+        // Topbar nav: WORK scrolls to the feed, ARCHIVE floods (after returning
+        // to the top so the cascade plays on screen); everything else navigates.
+        const tbA = t.closest('.tb-nav a');
+        if (tbA) {
+            const href = tbA.getAttribute('href') || '';
+            if (/\/work\/?$/.test(href)) { ev.preventDefault(); plateGotoFeed(); return; }
+            if (/\/archive\/?$/.test(href)) { ev.preventDefault(); plateTween(mainEl, 'scrollTop', 0, () => plateArchive(true)); return; }
+            return;
+        }
+
+        // Lattice nav cells.
+        const linkCell = t.closest('.cell.link');
+        if (linkCell) {
+            const tag = linkCell.dataset.link;
+            if (tag === 'WK') { ev.preventDefault(); plateGotoFeed(); return; }
+            if (tag === 'AR') { ev.preventDefault(); plateArchive(!plateArchiveOpen); return; }
+            return; // SH navigates to #/own
+        }
+
+        // A project cell (island or a published archive record) → its band.
+        const cell = t.closest('.cell[data-id]');
+        if (cell && plateFeedIds.has(cell.dataset.id)) {
+            if (plateArchiveOpen) plateArchive(false);
+            plateJump(cell.dataset.id);
+        }
+    };
+    document.addEventListener('click', plateClickHandler);
+
+    plateKeyHandler = (ev) => {
+        if (!plateActive) return;
+        if (ev.key === 'Escape') {
+            if (plateArchiveOpen) { plateArchive(false); return; }
+            plateFocusId = null; plateSetHot(null); return;
+        }
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); plateFocusMove(1); }
+        else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); plateFocusMove(-1); }
+        else if (ev.key === 'Enter' && plateFocusId && plateFeedIds.has(plateFocusId)) {
+            if (plateArchiveOpen) plateArchive(false);
+            plateJump(plateFocusId);
+        }
+    };
+    window.addEventListener('keydown', plateKeyHandler);
+
+    plateOverHandler = (ev) => {
+        if (!plateActive) return;
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        const cell = t.closest('.cell[data-id]');
+        plateSetHot(cell && cell.dataset.id ? cell.dataset.id : null);
+    };
+    document.addEventListener('mouseover', plateOverHandler);
+}
+
+function plateCleanup() {
+    document.body.classList.remove('plate', 'plate-feed', 'plate-archive');
+    mainEl.style.overflowY = '';
+    const side = document.querySelector('.sidebar');
+    if (side) { side.style.marginLeft = ''; side.style.opacity = ''; }
+    clearTimeout(plateSettleTimer);
+    if (plateScrollHandler) { mainEl.removeEventListener('scroll', plateScrollHandler); plateScrollHandler = null; }
+    if (plateClickHandler) { document.removeEventListener('click', plateClickHandler); plateClickHandler = null; }
+    if (plateKeyHandler) { window.removeEventListener('keydown', plateKeyHandler); plateKeyHandler = null; }
+    if (plateOverHandler) { document.removeEventListener('mouseover', plateOverHandler); plateOverHandler = null; }
+    plateActive = false;
+    plateArchiveOpen = false;
+    plateFocusId = null;
+    // Restore the static (mobile) #home markup for any later render.
+    if (homeSection.innerHTML !== HOME_STATIC_HTML) homeSection.innerHTML = HOME_STATIC_HTML;
+}
+
+// Desktop merged plate: lattice (#home) + work feed (#index .feed) in one
+// scroller, with the archive folded into the same page.
+function renderPlate() {
+    stopAllAudio();
+    hideAllStages(); // runs plateCleanup + unbindWorkScroll + unmountLocator
+    document.body.classList.add('plate');
+    homeSection.hidden = false;
+    indexSection.hidden = false;
+    setActiveSection('home');
+    setSidebarMode('landing', null);
+    setTopbar('home');
+    // The plate always shows WORK's Engineering / Product sublinks (setTopbar
+    // folds every non-active group, so open it back up after).
+    document.querySelector('.tb-group[data-tb="work"]')?.classList.add('is-open');
+
+    // Feed = every work/* entry (pinned first, then date desc). The lattice
+    // shows the curated landing subset, so the feed is the longer list.
+    const workRaw = publishedProjects()
+        .filter(p => Array.isArray(p.surface) && p.surface.some(s => s.startsWith('work/')))
+        .sort((a, b) => {
+            const oa = a.order ?? Infinity, ob = b.order ?? Infinity;
+            if (oa !== ob) return oa - ob;
+            return String(b.date || '').localeCompare(String(a.date || ''));
+        });
+    plateFeedIds = new Set(workRaw.map(p => p.id));
+
+    const landingItems = surfaceFilteredProjects('landing').map(toGridProject);
+    const landingIds = new Set(landingItems.map(p => p.id));
+    // The sea shows the rest of the archive — published entries not on the
+    // island — so opening the archive reads as "see everything at once".
+    const seaItems = publishedProjects()
+        .filter(p => !landingIds.has(p.id))
+        .map(toGridProject);
+    const navLinks = NAV_LINKS.map(l => ({ tag: l.tag, word: l.word, href: l.href }));
+
+    // Build the field.
+    homeSection.innerHTML = PLATE_HOME_HTML;
+    const fieldData = plateBuildFieldData(landingItems, navLinks, seaItems, HOME_SEED);
+    plateRenderField(fieldData);
+    const cnt = homeSection.querySelector('.plate-arch-count');
+    if (cnt) cnt.textContent = `${landingItems.length} published · ${seaItems.length} ${seaItems.length === 1 ? 'record' : 'records'}`;
+    const dims = homeSection.querySelector('.mm-coords');
+    if (dims) dims.textContent = `${HOME_MASK[0].length} × ${HOME_MASK.length} cells`;
+
+    // Build the feed into the shared feed element, then hide the rest of the
+    // #index chrome so only the bands show beneath the lattice.
+    renderFeedView(workRaw, { workFeed: true, hideCover: true, hideDesc: true, append: true, emptyText: 'No work entries yet.' });
+    projectList.hidden = true;
+    projectSection.hidden = true;
+    shopGridEl.hidden = true;
+    viewToggle.hidden = true;
+    if (archiveNotice) archiveNotice.hidden = true;
+
+    // Scroll hint on the first band.
+    const firstEntry = feedEl.querySelector('.feed-entry');
+    if (firstEntry && workRaw.length) {
+        const hint = document.createElement('p');
+        hint.className = 'work-scroll-hint';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = '↓ scroll';
+        firstEntry.appendChild(hint);
+    }
+
+    // Sidebar blocks (ride inside the sliding sidebar): NOW VIEWING caption,
+    // INDEX locator, "↑ back to landing".
+    const cap = document.querySelector('.work-caption');
+    if (cap) cap.classList.add('is-visible');
+    if (workRaw.length) mountLocator(workRaw);
+    const back = document.querySelector('.archive-top');
+    if (back) { back.hidden = false; back.classList.add('is-visible'); back.textContent = '↑ back to landing'; }
+
+    plateActive = true;
+    plateArchiveOpen = false;
+    plateFocusId = null;
+    workActiveId = null;
+    plateBindEvents();
+
+    // Fold the sea, then settle the derived state once layout is measured.
+    plateArchive(false, true);
+    pageScrollTo({ top: 0 });
+    requestAnimationFrame(() => { platePaint(); requestAnimationFrame(platePaint); });
+    setTimeout(platePaint, 160);
+}
+
 function renderHomepage() {
+    // Desktop gets the merged Continuous Plate; mobile keeps its card stack
+    // (mobile.css is out of scope) — restore the static #home markup for it.
+    if (!isMobile()) { renderPlate(); return; }
+    if (homeSection.innerHTML !== HOME_STATIC_HTML) homeSection.innerHTML = HOME_STATIC_HTML;
+
     stopAllAudio();
     hideAllStages(); // also calls cleanupHome
     homeSection.hidden = false;

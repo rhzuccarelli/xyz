@@ -28,6 +28,14 @@
         min-height: 100svh;
     }
 
+    /* Desktop wraps the sidebar + main scroller in .layout-body (a flex row
+       beneath the full-width topbar). On mobile that row collapses so the
+       sidebar and main-content flatten back into .layout's column flow, where
+       their order:0 / order:1 stacking (sidebar as the top bar) still applies. */
+    .layout-body {
+        display: contents;
+    }
+
     .main-content {
         order: 1;
         overflow: visible;

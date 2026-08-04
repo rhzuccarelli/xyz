@@ -13,6 +13,42 @@
 </head>
 <body>
 <div class="layout">
+    <!-- Full-width page bar: spans the whole viewport, a sibling ABOVE the
+         sidebar row (not inside the scroller). Brand rides left and always
+         shows; the nav rides right and fades in as you scroll into the feed
+         (driven by render.js on the merged plate; always lit elsewhere).
+         Hidden on mobile (the sidebar is the bar there). -->
+    <header class="topbar" aria-label="page navigation">
+        <span class="tb-brand">
+            <span class="tb-name"><a href="#/" class="tb-home-link">ZUCCARELLI</a><button type="button" class="brand-egg" aria-label="plot cartesian grid" aria-pressed="false" title="plot a grid">.XYZ</button></span>
+            <span class="tb-version">v2026.07</span>
+            <span class="tb-clock" aria-hidden="true"></span>
+        </span>
+        <nav class="tb-nav">
+            <span class="tb-group" data-tb="work">
+                <a href="#/work" class="tb-top">WORK</a>
+                <span class="tb-sublinks">
+                    <a href="#/work/engineering" class="tb-sub">Engineering</a>
+                    <a href="#/work/product" class="tb-sub">Product</a>
+                </span>
+            </span>
+            <a href="#/own" class="tb-top" data-tb="own">SHOP</a>
+            <span class="tb-group" data-tb="archive">
+                <a href="#/archive" class="tb-top">ARCHIVE</a>
+                <span class="tb-sublinks">
+                    <span class="tb-modlabel">XY-</span>
+                    <a href="#/archive/m/design" class="module-filter tb-sub" data-module="design">Design</a>
+                    <a href="#/archive/m/furniture" class="module-filter tb-sub" data-module="furniture">Furniture</a>
+                    <a href="#/archive/m/engineering" class="module-filter tb-sub" data-module="engineering">Engineering</a>
+                    <span class="tb-modlabel">-YZ</span>
+                    <a href="#/archive/m/music" class="module-filter tb-sub" data-module="music">Music</a>
+                    <a href="#/archive/m/art" class="module-filter tb-sub" data-module="art">Art</a>
+                </span>
+            </span>
+        </nav>
+    </header>
+
+    <div class="layout-body">
     <aside class="sidebar">
         <ul>
             <li>
@@ -96,41 +132,6 @@
     </aside>
 
     <main class="main-content">
-        <!-- Sticky page bar. Variant chosen by body[data-topnav]; nav uses
-             classes only (no IDs / no .menu-toggle) so the inline accordion
-             script never binds it. Hidden on mobile (sidebar is the bar there). -->
-        <header class="topbar" aria-label="page navigation">
-            <div class="tb-row tb-nav-row">
-                <nav class="tb-nav">
-                    <span class="tb-group" data-tb="work">
-                        <a href="#/work" class="tb-top">WORK</a>
-                        <span class="tb-sublinks">
-                            <a href="#/work/engineering" class="tb-sub">Engineering</a>
-                            <a href="#/work/product" class="tb-sub">Product</a>
-                        </span>
-                    </span>
-                    <a href="#/own" class="tb-top" data-tb="own">SHOP</a>
-                    <span class="tb-group" data-tb="archive">
-                        <a href="#/archive" class="tb-top">ARCHIVE</a>
-                        <span class="tb-sublinks">
-                            <span class="tb-modlabel">XY-</span>
-                            <a href="#/archive/m/design" class="module-filter tb-sub" data-module="design">Design</a>
-                            <a href="#/archive/m/furniture" class="module-filter tb-sub" data-module="furniture">Furniture</a>
-                            <a href="#/archive/m/engineering" class="module-filter tb-sub" data-module="engineering">Engineering</a>
-                            <span class="tb-modlabel">-YZ</span>
-                            <a href="#/archive/m/music" class="module-filter tb-sub" data-module="music">Music</a>
-                            <a href="#/archive/m/art" class="module-filter tb-sub" data-module="art">Art</a>
-                        </span>
-                    </span>
-                </nav>
-            </div>
-            <div class="tb-row tb-status-row">
-                <span class="tb-name"><a href="#/" class="tb-home-link">ZUCCARELLI</a><button type="button" class="brand-egg" aria-label="plot cartesian grid" aria-pressed="false" title="plot a grid">.XYZ</button></span>
-                <span class="tb-version">v2026.07</span>
-                <span class="tb-clock" aria-hidden="true"></span>
-            </div>
-        </header>
-
         <section id="home" hidden data-screen-label="home">
             <div class="home-centered">
 <div class="home-grid-col">
@@ -218,6 +219,7 @@
             </div>
         </section>
     </main>
+    </div><!-- .layout-body -->
 
 </div>
 
