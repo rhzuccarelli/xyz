@@ -107,7 +107,15 @@ input:focus-visible {
 
 .layout {
     display: flex;
+    flex-direction: column;
     height: 100vh;
+}
+
+/* The row beneath the full-width topbar: sidebar + main scroller. */
+.layout-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
 }
 
 .sidebar {
@@ -1391,72 +1399,42 @@ body[data-section="archive"] .project-plane.lattice-wrap {
    body[data-topnav]. Suppressed on mobile (mobile.css) where the
    sidebar already acts as the top bar.
    ============================================================ */
+/* Full-width bar: a sibling ABOVE the sidebar row (not inside the scroller), so
+   it spans the whole viewport edge to edge. Brand rides left and always shows;
+   the nav rides right. One baseline row — no sticky, no bleed hacks. */
 .topbar {
     display: none;
-    position: sticky;
-    top: 0;
+    flex: 0 0 auto;
+    align-items: baseline;
+    gap: var(--space-4);
     z-index: 30;
     background: var(--color-muted);
     border-bottom: var(--border-hairline);
     padding: var(--space-3) var(--space-4);
-    margin: 0 0 var(--space-4);
     font-family: var(--font-mono);
 }
 
 body[data-topnav] .topbar {
-    display: block;
+    display: flex;
 }
 
-/* Desktop only (the topbar doesn't exist on mobile). The sticky bar must pin
-   to the very top of the scrollport, so the scroller needs no top padding
-   (otherwise `top: 0` sticks to the padding edge and the bar floats lower —
-   the Work vs Archive mismatch). And the sidebar's ZUCCARELLI.XYZ aligns with
-   the topbar's nav row by sharing the bar's top inset. */
+/* The bar is outside the scroller now, so nothing hides behind it — no
+   scroll-padding for a bar height. Keep a gentle snap on the feed routes. */
 @media (min-width: 641px) {
-    body[data-topnav] .main-content {
-        padding-top: 0;
-    }
-    body[data-topnav] .sidebar {
-        padding-top: var(--space-3);
-    }
-    /* Feed projects snap with their ribbon flush against the sticky bar: the
-       snap target's top lands exactly on the bar's bottom edge (no gap), so the
-       full-height band touches the bar at the top and the screen at the bottom.
-       Proximity keeps free scrolling gentle. */
     body[data-section="work"] .main-content,
     body[data-section="archive"] .main-content {
         scroll-snap-type: y proximity;
-        scroll-padding-top: var(--topbar-h);
+        scroll-padding-top: 0;
     }
 }
 
-/* Archive keeps horizontal padding, so bleed the bar out over the sides to
-   span full width like Work. Top margin stays 0 → flush, identical to Work. */
-body[data-section="archive"] .topbar {
-    margin: 0 calc(-1 * var(--space-4)) var(--space-4);
-}
-
-/* Work: drop the bar's bottom margin so the first ribbon — shown at page-top
-   before any snap — sits flush against the bar, matching the snapped entries. */
-body[data-section="work"] .topbar {
-    margin-bottom: 0;
-}
-
-body[data-section="home"] .topbar {
-    margin: 0;
-}
-
-.tb-row {
+/* Brand cluster: name · version · live clock, always visible on the left. */
+.tb-brand {
     display: flex;
     align-items: baseline;
     gap: var(--space-4);
-    flex-wrap: wrap;
+    font-size: var(--size-sm);
 }
-
-/* Variant switch: nav row for work/archive, status row for home. */
-.tb-status-row { display: none; }
-body[data-topnav="home"] .tb-nav-row { display: none; }
-body[data-topnav="home"] .tb-status-row { display: flex; }
 
 /* Easter-egg toggle: the ".XYZ" of the ZUCCARELLI.XYZ name plots the
    cartesian grid. Inherits the name's type so it reads as part of the word,
@@ -3830,4 +3808,178 @@ body.cartesian { cursor: crosshair; }
 
 @media (prefers-reduced-motion: reduce) {
     body.cartesian .cartesian-grid { animation: none; }
+}
+
+/* ============================================================
+   Continuous Plate — merged landing + work (desktop #/)
+   The landing lattice sits at the top of the work feed in one
+   continuous scroller. The full 15×9 field always exists; the
+   island is its lit subset and the surrounding "sea" folds away,
+   flooding back in when the archive opens. Scoped to body.plate
+   (set by renderPlate); mobile keeps its card stack untouched.
+   ============================================================ */
+
+/* The scroller carries no padding of its own — the lattice section pads
+   itself and the feed bands run full-bleed. */
+body.plate .main-content { padding: 0; }
+
+/* Lattice section: exactly one scroller-height tall, island centred with
+   "water" (empty grid) on each side; the feed follows directly below. */
+body.plate #home {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 32px 20px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+/* The island wrapper scales to fit when the archive floods the field. */
+.plate #home .plate-island {
+    padding: 0;
+    width: auto;
+    flex: 0 0 auto;
+    transition: transform 0.4s ease, opacity 0.4s ease;
+}
+
+/* The full 15×9 field: fixed cells, always present. The coastline is drawn
+   per-cell, so the container carries no outer top/left rule. */
+.plate #home .grid {
+    display: grid;
+    grid-template-columns: repeat(15, 87.33px);
+    width: 1309.95px;
+    margin: 0 auto;
+    border-top: none;
+    border-left: none;
+}
+
+/* Every cell is a flip target; island cells bloom (opacity + translateY),
+   sea cells flip about their top edge. */
+.plate #home .cell {
+    backface-visibility: hidden;
+    transition: background 0.3s ease, opacity 0.4s ease, transform 0.4s ease;
+}
+.plate #home .cell.edge-top { border-top: 1px solid var(--line); }
+.plate #home .cell.edge-left { border-left: 1px solid var(--line); }
+
+/* Only cells with a work band read as clickable. */
+.plate #home .cell.icon { cursor: default; }
+.plate #home .cell.icon.jumps,
+.plate #home .cell.label.jumps { cursor: pointer; }
+
+/* "You are here" wash on the active island icon (icon cell only, so it never
+   fights the hover wash on the label cell). */
+.plate #home .cell.icon.is-here { background: rgba(47, 95, 219, 0.10); }
+
+/* Sea cells: folded away at rest (a real 3D flip), flooding in on archive.
+   Opacity — not visibility — so the hairline borders vanish with the cell. */
+.plate #home .cell.sea {
+    opacity: 0;
+    pointer-events: none;
+    transform: perspective(900px) rotateX(-92deg);
+    transform-origin: center top;
+    transition: opacity 0.34s ease, transform 0.46s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---- Map furniture: dims + scale bar (bottom-left), keyboard shortcuts
+   (bottom-right), and the archive header (top-left). ---- */
+.plate #home .map-furniture { display: block; }
+
+.plate #home .plate-shortcuts {
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(38, 36, 31, 0.46);
+}
+.plate #home .plate-shortcuts .ps-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.plate #home .plate-arch-note {
+    position: absolute;
+    left: 26px;
+    top: 26px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: rgba(38, 36, 31, 0.46);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+.plate.plate-archive #home .plate-arch-note {
+    opacity: 1;
+    pointer-events: auto;
+    transition-delay: 260ms;
+}
+.plate #home .plate-arch-note .pan-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #26241f;
+}
+.plate #home .plate-arch-close {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: inherit;
+    letter-spacing: inherit;
+    color: rgba(38, 36, 31, 0.46);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* ---- Feed bands: fixed 844px, full-bleed, 56px rhythm. ---- */
+.plate .feed--work {
+    gap: 56px;
+    margin: 0 0 32px;
+    background: var(--color-muted);
+}
+.plate .feed--work .feed-figure { height: 844px; }
+
+/* ---- Sidebar: hidden at the landing, slides in from the left in the feed.
+   Carries only the locator / back / caption / © (nav lives in the topbar). ---- */
+/* The old homepage hid the sidebar entirely (data-section="home"); the plate
+   brings it back as the sliding rail. Feed fills the full width (drop #index's
+   centred max-width). */
+body.plate .sidebar {
+    display: flex;
+    opacity: 0;
+    overflow: hidden;
+    margin-left: calc(-1 * var(--width-sidebar));
+    transition: opacity 0.4s ease, margin-left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+body.plate #index {
+    max-width: none;
+    margin: 0;
+}
+body.plate.plate-feed .sidebar { opacity: 1; }
+body.plate .sidebar > ul,
+body.plate #home-shortcuts,
+body.plate .sidebar .project-details { display: none; }
+.plate .sidebar .note-block:has(.copyright) { margin-top: auto; }
+
+/* ---- Topbar nav: fades in as you scroll into the feed. ---- */
+.plate .tb-nav {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+.plate.plate-feed .tb-nav {
+    opacity: 1;
+    pointer-events: auto;
 }
