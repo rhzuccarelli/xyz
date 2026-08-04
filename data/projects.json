@@ -186,9 +186,8 @@
     "status": "published",
     "order": null,
     "company": "ADDWERK/LEITAT",
-    "description": "A protective helmet for the enxaneta — the child who climbs to crown a Catalan human tower. A generative lattice structure absorbs impact while keeping the shell light and ventilated, 3D-printed in TPU via Multi Jet Fusion for flexibility and a precise anatomical fit.",
     "media": {
-      "cover": null,
+      "cover": "images/006-ENG.svg",
       "gallery": [],
       "audio": null,
       "waveIndex": null
@@ -199,26 +198,22 @@
     ],
     "private": {
       "hidden": [
-        "media.cover",
+        "description",
         "media.gallery"
       ],
-      "iv": "UYoiboed9XWrjMNp",
-      "ciphertext": "xqzbBDYTXO7T6xIMwAeiASsImJL0j5XQjyK7GRR3los6yaTt5Ajo4GzF8bMq7r0T5L4UJtWAzLQ+ub1CwMNAdGwtGsd/+ACrKknJEGx9eycyv/lrXsAzdAfJhgTfAIP7dnUhTlTErO5pW30xkwadJzJDVrTAou0OzybUwj8JzWpjQEChTvMzfo7HSBR1grYBf4kQazzZ3F1syShKwrdacu08ZDStmLXruZGGBVFMzFjv19k0mhKvQhobe/f4y8Bi+len50KG7Gygk5HN7IzEVuJp/SOjNBhfdfM7uUcytqb+J8ohWnc8KHaIySUZurOBIRY40rBnNZZsk0HGKerXVsuoT+1m3SMZmz7tWYzTcAQWaG8=",
+      "iv": "tGAYpMd/zp77x5YX",
+      "ciphertext": "S3hL7nCNEgeBz2oELAI8HlmE9XLcW+YzE/lfulOpa8tlCNGzspTkuZ8LWsGtGRyZXXh5ULRjkPUBtwt/pMf0xdtwFWQ+p9TyrQhAP+d15A610p0w1AwlFQ5CNaOLND0X+VD0vpYwft1GdRpvEMl6U+nhUm9E+ekwoT3XF8/SH/z4QlQAD+2X2pNk/niuDJWZeagoCmdhyjq/Mxnn0elo+IMNtzdJm2QaFD0h7vMF/3WezTl7xFI98INMSfB/2nYWc60t0s5iyRFvOBdC4IxLcK+VoOk/nelCnBG3VZ8/uMX85AkPXsIpSFwtBhsQ7m+c28XyLn8PYHinQEDBG3zad6jkbkC6Kab7GCc0oV17m7uhHKhX8RpqNisIV8QCmXFISf3iStCPc3wsOLfmEM9AmV0LKcUmKCWdMGinvBz20ZpzvjRqZGeWJ86fNxWH8mj2O/Igq8aY62t43F4BM5KYYD8Hkl64fA861IgVuyUyqEQKkyvPdcgKJCMmELFdHyv2Bji5aJw4Dq6UbC5TIVfUZ1Z8na8M2UC+jo0ZLTtIj85zrrAuxD286CnFdfFu26WsJ8Z7zUCeK7/HfUd28vjKabZiv5kKG6RNa1Ng9UabHA6mXqrAg3iYM6U0zjjJ9x/l3Om0gAowUBp5E2u4HOZS4JpwlVTtBlmlE960UeNyLHm7M9Zq8FjjBUvvRLSnhzosxkPxMgc=",
       "media": {
-        "cover": {
-          "path": "images/private/f96e9002feceb1357af03e1e205f4c21.enc",
-          "iv": "4l4J/PvgE+zYgiBR",
-          "mime": "image/svg+xml"
-        },
+        "cover": null,
         "gallery": [
           {
-            "path": "images/private/bb37c05444eb51bdc2bdb3081acebcd4.enc",
-            "iv": "emfIafN1ERaiIJH4",
+            "path": "images/private/0bead497b172c2911db0285cc074752e.enc",
+            "iv": "jsf8fhVMIAPAatNK",
             "mime": "image/avif"
           },
           {
-            "path": "images/private/b4be554dfc37d0669eea186c4091af4a.enc",
-            "iv": "JpY+ZsoFbtO2311l",
+            "path": "images/private/e1de516a10f114e9b809141d4cbf5af1.enc",
+            "iv": "16bDir4k629exikU",
             "mime": "image/avif"
           }
         ],
@@ -227,9 +222,9 @@
       "keys": [
         {
           "label": "master",
-          "salt": "G/x4SL8EZsAudszZM+UYeg==",
-          "iv": "yOiHMXwi6V8NX95T",
-          "wrapped": "lxtLhMfIaTWGwzZrOoN5mS+fzev0KrICBfjaak3YWKazpRlzrNc0lnWBmmMOVflP"
+          "salt": "oLgPOspthLbcKnx4NCH35Q==",
+          "iv": "gr0A30ebMqg7Jbpf",
+          "wrapped": "nGQLKwpoDkJmUwLstzeys/Lgpu2q9ZfO2nWx5CBkfFENfncuWy2aiyw4Q0ZKjD8g"
         }
       ]
     }
