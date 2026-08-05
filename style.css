@@ -3882,14 +3882,14 @@ body.plate #home {
     transition: opacity 0.34s ease, transform 0.46s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* ---- Map furniture: dims + scale bar (bottom-left), keyboard shortcuts
-   (bottom-right), and the archive header (top-left). ---- */
+/* ---- Map furniture: keyboard shortcuts (top-right) and the archive
+   header (top-left). ---- */
 .plate #home .map-furniture { display: block; }
 
 .plate #home .plate-shortcuts {
     position: absolute;
     right: 26px;
-    bottom: 24px;
+    top: 24px;
     display: flex;
     align-items: center;
     gap: 10px;

@@ -2271,20 +2271,13 @@ const PLATE_OFF_R = 1;
 const PLATE_CELL = 87.33; // px — the fixed grid cell (matches the archive grid)
 
 // The plate's #home markup: the island field + the map furniture that dresses
-// the lattice frame (dims, scale bar, keyboard shortcuts, and the archive
-// header that fades in when the sea floods).
+// the lattice frame (keyboard shortcuts, and the archive header that fades in
+// when the sea floods).
 const PLATE_HOME_HTML = `
     <div class="plate-island lattice-wrap">
         <div class="grid"></div>
     </div>
     <div class="map-furniture plate-furniture" aria-hidden="true">
-        <div class="mm-coords"></div>
-        <div class="mm-scale">
-            <div class="mm-scale-bar">
-                <span class="seg on"></span><span class="seg"></span><span class="seg on"></span><span class="seg"></span>
-            </div>
-            <div class="mm-scale-labels"><span>0</span><span>4 cells</span></div>
-        </div>
         <div class="plate-shortcuts">
             <span class="ps-item"><span class="a-kbd">←→</span>step</span>
             <span class="ps-item"><span class="a-kbd">↑↓</span>traverse</span>
