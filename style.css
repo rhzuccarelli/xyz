@@ -1566,29 +1566,35 @@ body[data-topnav="archive"] [data-tb="archive"] > .tb-top {
 }
 
 /* ------------------------------------------------------------------
-   Work / Archive sidebar re-stack (desktop). The live description
-   rides at the TOP. The INDEX locator, back-to-grid and © drop to
-   the BOTTOM. Reordered with flex `order` so home / detail / shop
-   keep their default stacking; mobile is owned by mobile.css.
-   ------------------------------------------------------------------ */
+   Work / Archive / Plate sidebar re-stack (desktop). The live
+   description rides at the TOP. The INDEX locator, back-to-grid and ©
+   drop to the BOTTOM. Reordered with flex `order` so detail / shop
+   keep their default stacking; mobile is owned by mobile.css. The
+   Continuous Plate (#/) runs under data-section="home", so it's
+   included here too — otherwise it falls back to DOM order and shows
+   the INDEX locator above the description. */
 @media (min-width: 641px) {
     body[data-section="work"] .sidebar .work-caption,
-    body[data-section="archive"] .sidebar .work-caption {
+    body[data-section="archive"] .sidebar .work-caption,
+    body[data-section="home"] .sidebar .work-caption {
         order: 1;
         margin-top: 0;
     }
     /* Bottom cluster: INDEX → back-to-grid → ©. margin-top:auto pushes it down. */
     body[data-section="work"] .sidebar .locator,
-    body[data-section="archive"] .sidebar .locator {
+    body[data-section="archive"] .sidebar .locator,
+    body[data-section="home"] .sidebar .locator {
         order: 11;
         margin-top: auto;
     }
     body[data-section="work"] .sidebar .archive-top,
-    body[data-section="archive"] .sidebar .archive-top {
+    body[data-section="archive"] .sidebar .archive-top,
+    body[data-section="home"] .sidebar .archive-top {
         order: 12;
     }
     body[data-section="work"] .sidebar .note-block:has(.copyright),
-    body[data-section="archive"] .sidebar .note-block:has(.copyright) {
+    body[data-section="archive"] .sidebar .note-block:has(.copyright),
+    body[data-section="home"] .sidebar .note-block:has(.copyright) {
         order: 13;
         margin-top: 0;
     }
