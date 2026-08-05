@@ -32,16 +32,18 @@ defaults and confirm.
 **Required**
 
 - `module` — one of `design`, `furniture`, `engineering`, `music`, `art`.
-- `title` — display title.
+- `title` — display title. **Hard cap: ≤ 15 characters.**
 
 **Optional**
 
-- `subtitle` — short tagline shown above the description.
+- `subtitle` — short tagline shown above the description. **Hard cap: ≤ 30
+  characters.**
 - `date` — `YYYY` or `YYYY-MM` (blank = none).
 - `tags` — list of free-form strings.
 - `status` — `published` (default) or `draft`. Drafts are hidden from the site.
 - `company` — client/customer credit line (blank = none).
-- `description` — plain text; `\n` inserts a line break.
+- `description` — plain text; `\n` inserts a line break. **Hard cap: ≤ 400
+  characters** (count the final text; a `\n` line break counts as one character).
 - Media file paths (must exist on disk, anywhere — absolute, `~/…`, or
   repo-relative):
   - `cover` — thumbnail image. **If the user has no cover**, offer to generate
@@ -108,9 +110,9 @@ Before locking in the wording, help the user sharpen it — don't just take
 dictation. Skim 2–3 existing entries in `data/projects.json` first to
 calibrate the house voice:
 
-- **Titles** are short, concrete, Title Case noun phrases (`Plant Pot
-  Companion`, `Pipe Inspection Camera`, `Modular Housing`) — what the thing
-  is, not a marketing tagline.
+- **Titles** are short, concrete, Title Case noun phrases (`Modular Housing`,
+  `Curtain Wall`, `Enxaneta Helmet`) — what the thing is, not a marketing
+  tagline.
 - **Subtitles** are 2–5 word taglines naming the core mechanism or theme
   (`Crop-vision system`), not a restatement of the title.
 - **Descriptions** are 2–4 tight, present-tense sentences naming specific
@@ -118,11 +120,28 @@ calibrate the house voice:
   impressive it is. A trailing `company` credit stays a separate field, not
   baked into the text.
 
+**Length limits are hard — enforce them, don't just aim for them:**
+
+| Field | Max length |
+| --- | --- |
+| `title` | 15 characters |
+| `subtitle` | 30 characters |
+| `description` | 400 characters |
+
+Count the characters of the final text before locking it in (for the
+description, count what actually gets stored — a `\n` line break is one
+character). If the user's supplied wording is over the cap, don't quietly
+truncate it: tighten the phrasing so it still reads well within the limit, and
+confirm the trimmed version with them. These caps are why titles and subtitles
+stay terse; treat anything longer as a draft to sharpen, not a value to accept.
+
 For whatever the user gives you — even a rough draft or just a one-line idea
 — offer 2–3 alternative phrasings in that voice, each with a one-line
 rationale, for the title, subtitle, and description. This is advisory: let
-the user pick one, mix pieces, edit further, or keep their original wording.
-Don't move on until they've confirmed final text for all three.
+the user pick one, mix pieces, edit further, or keep their original wording —
+but every option you offer, and the final text they confirm, must be within
+the length caps above. Don't move on until they've confirmed final text for
+all three.
 
 ## Generate a cover when none is at hand
 
@@ -225,7 +244,7 @@ answers, includes `waveIndex`):
 printf '%s\n' \
   'music' \
   '' \
-  'Kava (post tropical)' \
+  'Kava Dub' \
   'Post-tropical dub' \
   '' \
   '2024-06' \
@@ -295,6 +314,11 @@ node scripts/projects.mjs validate
 
 This checks the schema, unique ids/slugs, and that every referenced media file
 exists on disk. If it reports issues, fix them and re-run until it prints `ok`.
+
+`validate` does **not** check the length caps — those are the skill's
+responsibility. Before committing, re-confirm the new entry's `title`
+(≤ 15 chars), `subtitle` (≤ 30 chars), and `description` (≤ 400 chars) are
+within the limits from step 2; trim and re-validate if any is over.
 
 ## 6. Commit to a branch, push, and open a PR
 
