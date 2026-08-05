@@ -417,11 +417,31 @@ body[data-section="detail"]  .sb-section[data-section="archive"] .archive-subnav
     color: var(--color-primary);
 }
 
-/* The locked media plate is an <img>, so the host figure already sizes it
-   wherever it lands. Only the affordance is added here — "lockplate" is the
-   pattern id inside the inlined SVG, which nothing else uses. */
+/* The locked media plate. The <img> itself is blank (render.js); everything
+   you see is painted here, because a plate drawn inside the SVG is stretched
+   with the image box — the hatch came out at a different pitch and angle in
+   every frame it landed in, and the padlock scaled up to a signboard on a feed
+   slide. As a background it keeps one pitch and one lock size at any size.
+
+   The hatch is the redaction bar's weave (.redacted-text), taken down to a
+   hairline for the larger area: 45°, 6px pitch, ink at 6%. "lockplate" is the
+   id inside the inlined SVG, which nothing else uses. */
 img[src*="lockplate"] {
     cursor: pointer;
+    background-color: var(--color-paper-tint);
+    background-image:
+        /* A small, thin padlock — fixed size, so it stays a mark rather than
+           becoming the picture. */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 29' fill='none' stroke='%2326241f' stroke-opacity='0.42' stroke-width='1'%3E%3Crect x='0.5' y='11.5' width='23' height='17' rx='1.5'/%3E%3Cpath d='M5.5 11.5V7a6.5 6.5 0 0 1 13 0v4.5'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(
+            45deg,
+            transparent 0 5px,
+            rgba(22, 20, 16, 0.06) 5px 6px
+        );
+    background-position: center, 0 0;
+    background-size: min(26px, 20%) auto, auto;
+    background-repeat: no-repeat, repeat;
+    box-shadow: inset 0 0 0 0.5px rgba(22, 20, 16, 0.12);
 }
 
 .code-prompt {
@@ -1494,6 +1514,32 @@ body[data-topnav] .topbar {
 .brand-egg:hover,
 .brand-egg[aria-pressed="true"] {
     color: var(--color-accent);
+}
+
+/* Archive read-out: what the flooded field is holding, printed in the bar
+   beside the brand. It replaced a note that floated over the top-left of the
+   field — on any laptop-height window the grid reaches that corner and the two
+   printed over each other. Nothing in the bar can collide with the grid. */
+.tb-arch {
+    display: none;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--size-xs);
+}
+body.plate-archive .tb-arch { display: inline-flex; }
+.tb-arch-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--size-sm);
+    letter-spacing: 0.04em;
+    color: var(--color-primary);
+}
+.tb-arch-count { color: var(--color-text-faint); }
+.tb-arch-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-faint);
 }
 
 .tb-nav {
@@ -2617,6 +2663,39 @@ body[data-section="home"] #home-shortcuts {
 .lattice-wrap .cell.link:hover .link-word,
 .lattice-wrap .cell.link:hover .link-arrow { color: var(--grid-accent); }
 .lattice-wrap .cell.link:hover .link-arrow { transform: translate(2px, -2px); }
+
+/* The ARCHIVE tile is the door both ways: while the field is flooded it reads
+   "✕ close", so the way out is the square you came in through instead of a
+   caption floating somewhere over the grid. */
+.cell.link .link-word-close,
+.cell.link .link-arrow-close { display: none; }
+body.plate-archive .cell.link[data-link="AR"] .link-word:not(.link-word-close),
+body.plate-archive .cell.link[data-link="AR"] .link-arrow:not(.link-arrow-close) {
+    display: none;
+}
+body.plate-archive .cell.link[data-link="AR"] .link-word-close {
+    display: block;
+    color: var(--grid-accent);
+}
+body.plate-archive .cell.link[data-link="AR"] .link-arrow-close {
+    display: block;
+    /* ✕ sits a shade smaller than the ↗ it replaces — same weight on the page. */
+    font-size: 11px;
+    color: var(--grid-accent);
+}
+/* Lit while it holds the field open, so the tile reads as the pressed control
+   it now is rather than one more door. */
+body.plate-archive .lattice-wrap .cell.link[data-link="AR"] {
+    background: color-mix(in srgb, var(--grid-accent) 8%, transparent);
+}
+/* The lit state out-specifies the shared :hover wash, so the tile states its
+   own — and the ✕ turns into the gesture it stands for. */
+body.plate-archive .lattice-wrap .cell.link[data-link="AR"]:hover {
+    background: color-mix(in srgb, var(--grid-accent) 16%, transparent);
+}
+body.plate-archive .lattice-wrap .cell.link[data-link="AR"]:hover .link-arrow-close {
+    transform: rotate(90deg);
+}
 
 /* ---- Homepage column (grid + caption stacked) ---- */
 .home-grid-col {
@@ -4096,8 +4175,7 @@ body.plate #home {
     transition: opacity 0.34s ease, transform 0.46s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* ---- Map furniture: keyboard shortcuts (top-right) and the archive
-   header (top-left). ---- */
+/* ---- Map furniture: the keyboard shortcuts legend (top-right). ---- */
 .plate #home .map-furniture { display: block; }
 
 .plate #home .plate-shortcuts {
@@ -4112,56 +4190,18 @@ body.plate #home {
     color: rgba(38, 36, 31, 0.46);
     transition: opacity 0.3s ease;
 }
-/* The archive header carries its own esc·close chip — don't print a second one
-   across the top of the same screen. */
+/* Flooded, the field reaches the corner this legend sits in — so it goes,
+   faster than the first sea cells arrive under it. (The archive's own read-out
+   rides in the topbar, clear of the grid entirely.) */
 .plate.plate-archive #home .plate-shortcuts {
     opacity: 0;
     pointer-events: none;
+    transition-duration: 0.14s;
 }
 .plate #home .plate-shortcuts .ps-item {
     display: flex;
     align-items: center;
     gap: 5px;
-}
-
-.plate #home .plate-arch-note {
-    position: absolute;
-    left: 26px;
-    top: 26px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: 9px;
-    letter-spacing: 0.14em;
-    color: rgba(38, 36, 31, 0.46);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.4s ease;
-}
-.plate.plate-archive #home .plate-arch-note {
-    opacity: 1;
-    pointer-events: auto;
-    transition-delay: 260ms;
-}
-.plate #home .plate-arch-note .pan-title {
-    font-family: var(--font-display);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: #26241f;
-}
-.plate #home .plate-arch-close {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font: inherit;
-    letter-spacing: inherit;
-    color: rgba(38, 36, 31, 0.46);
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
 }
 
 /* ---- Feed bands: fixed 844px, full-bleed, 56px rhythm. ---- */

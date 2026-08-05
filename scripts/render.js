@@ -64,6 +64,25 @@ function pageScrollTo(opts) {
     if (docScrolls()) window.scrollTo(opts);
     else mainEl.scrollTo(opts);
 }
+// Park at the top with no animation. The scrollers carry `scroll-behavior:
+// smooth`, so both scrollTo() and a bare `scrollTop = 0` glide there — which
+// means a page that mounts at the top paints several frames still reading as
+// "scrolled down". Only an explicit 'instant' overrides the stylesheet.
+function pageJumpTop() {
+    pageScrollTo({ top: 0, left: 0, behavior: 'instant' });
+}
+
+// Let an element take its new state without animating into it — for the frame
+// where a route change gives it a different resting style, not for anything the
+// visitor did. Restored on the frame *after* the browser has committed the
+// jump, so the transition is back in place for the next real change.
+function suppressTransitionOnce(el) {
+    if (!el) return;
+    el.style.transition = 'none';
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => { el.style.transition = ''; });
+    });
+}
 
 // The mobile layer (mobile.css, ≤640px) forks a few flows: Work and Archive
 // read as index lists whose rows open a bottom-sheet "peek" overlay instead of
@@ -259,17 +278,20 @@ function bindUnlockForm() {
 
 const LOCKED_TEXT = '[locked]';
 
-// A plate the same shape as a cover — hairline border, diagonal hatch, padlock.
-// Inlined as a data URI so every existing <img> site renders it unchanged.
+// The stand-in for a hidden cover or gallery item. It is an <img> src so every
+// existing render site (grid cell, feed slide, preview pane, peek sheet, shop
+// card) takes it unchanged — but the image itself is deliberately blank: the
+// plate is painted by CSS on `img[src*="lockplate"]` instead.
+//
+// Drawing it inside the SVG meant the artwork was stretched to whatever box it
+// landed in — a 160-square hatch pulled across an 1143 × 857 feed slide came
+// out with a different pitch and angle on every entry, and the padlock grew to
+// a 200px sign. Painted in CSS the hatch keeps one pitch and the lock one size
+// wherever the plate lands. The `lockplate` id stays as the marker the CSS and
+// the click handler both key on.
 const LOCKED_MEDIA_SRC = 'data:image/svg+xml,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">' +
-    // The pattern id doubles as the marker CSS and the click handler look for.
-    '<defs><pattern id="lockplate" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
-    '<line x1="0" y1="0" x2="0" y2="9" stroke="#cbcbcb" stroke-width="0.75"/></pattern></defs>' +
-    '<rect x="0.25" y="0.25" width="159.5" height="159.5" fill="#f3f1ec" stroke="#cbcbcb" stroke-width="0.5"/>' +
-    '<rect x="0.25" y="0.25" width="159.5" height="159.5" fill="url(#lockplate)" opacity="0.55"/>' +
-    '<g stroke="#8c8c8c" stroke-width="2" fill="none" stroke-linecap="round">' +
-    '<rect x="66" y="79" width="28" height="21" rx="2"/><path d="M72.5 79v-6.5a7.5 7.5 0 0 1 15 0V79"/></g></svg>'
+    '<rect id="lockplate" width="160" height="160" fill="none"/></svg>'
 );
 
 // PBKDF2 at 200k iterations costs ~150ms, so a code that opens six entries
@@ -2302,11 +2324,6 @@ const PLATE_HOME_HTML = `
             <span class="ps-item"><span class="a-kbd">↵</span>open</span>
             <span class="ps-item"><span class="a-kbd">esc</span>close</span>
         </div>
-        <div class="plate-arch-note">
-            <span class="pan-title">ARCHIVE</span>
-            <span class="plate-arch-count"></span>
-            <button type="button" class="plate-arch-close"><span class="a-kbd">esc</span>close</button>
-        </div>
     </div>`;
 
 // Deterministic tween of a scroll property — native smooth scrolling silently
@@ -2415,9 +2432,17 @@ function plateCellEl(cell) {
         el.className = 'cell link';
         el.href = d.l.href;
         el.dataset.link = d.l.tag;
+        // The ARCHIVE tile is also the way back out: flooded, it swaps its word
+        // for "close" and its ↗ for an ✕ (CSS, off body.plate-archive), so the
+        // door you came through is the door you leave by — no chrome floating
+        // over the field to say so.
+        const isArch = d.l.tag === 'AR';
         el.innerHTML =
             `<div class="link-inner"><span class="link-tag">${escapeHtml(d.l.tag)}</span>` +
-            `<span class="link-word">${escapeHtml(d.l.word)}</span></div><span class="link-arrow">↗</span>`;
+            `<span class="link-word">${escapeHtml(d.l.word)}</span>` +
+            (isArch ? '<span class="link-word link-word-close">CLOSE</span>' : '') +
+            `</div><span class="link-arrow">↗</span>` +
+            (isArch ? '<span class="link-arrow link-arrow-close">✕</span>' : '');
     } else if (kind === 'icon') {
         const p = d.p;
         el = document.createElement('div');
@@ -2507,8 +2532,7 @@ function plateArchive(on, instant) {
     // partial offset while the sea rises to meet it — and park the scroller at
     // the top, since flooding locks it (any offset would strand rows off-screen).
     if (on) {
-        if (mainEl.scrollTop) mainEl.scrollTop = 0;
-        if (window.scrollY) window.scrollTo(0, 0);
+        pageJumpTop();
         grid.querySelectorAll('.cell:not(.sea)').forEach(c => {
             c.style.opacity = '';
             c.style.transform = '';
@@ -2539,6 +2563,13 @@ function plateArchive(on, instant) {
     if (dims) dims.textContent = on
         ? (PLATE_COLS + ' × ' + PLATE_ROWS + ' cells')
         : (HOME_MASK[0].length + ' × ' + HOME_MASK.length + ' cells');
+    // The ARCHIVE tile carries the close affordance while the field is open —
+    // it needs to say so to a screen reader too.
+    const archCell = grid.querySelector('.cell.link[data-link="AR"]');
+    if (archCell) {
+        archCell.setAttribute('aria-label', on ? 'Close the archive' : 'Open the archive');
+        archCell.title = on ? 'close the archive (esc)' : 'open the archive';
+    }
     // The archive owns the viewport while open: lock the scroller.
     mainEl.style.overflowY = on ? 'hidden' : '';
     document.body.classList.toggle('plate-archive', on);
@@ -2637,8 +2668,6 @@ function plateBindEvents() {
 
         // Sidebar "↑ back to landing".
         if (t.closest('.archive-top')) { plateTween(mainEl, 'scrollTop', 0, () => platePaint()); return; }
-        // Archive header close chip.
-        if (t.closest('.plate-arch-close')) { plateArchive(false); return; }
 
         // Topbar nav: WORK scrolls to the feed, ARCHIVE floods (after returning
         // to the top so the cascade plays on screen); everything else navigates.
@@ -2733,7 +2762,17 @@ function plateCleanup() {
 function renderPlate() {
     stopAllAudio();
     hideAllStages(); // runs plateCleanup + unbindWorkScroll + unmountLocator
+    // The scroller keeps the offset of the route we came from. Land at the top
+    // before anything paints, or the first frames of the plate read as "in the
+    // feed": the sidebar slides in and the bar unfolds WORK's sublinks over a
+    // page the visitor asked to see the *grid* of ("↑ back to grid" out of an
+    // archive entry is exactly that trip).
+    pageJumpTop();
     document.body.classList.add('plate');
+    // …and the bar's nav is lit on every route the plate can be reached from,
+    // so let it *be* hidden here rather than fade out — a 350ms fade is long
+    // enough to read WORK, Engineering, Product on the way past.
+    suppressTransitionOnce(document.querySelector('.tb-nav'));
     homeSection.hidden = false;
     indexSection.hidden = false;
     setActiveSection('home');
@@ -2767,7 +2806,7 @@ function renderPlate() {
     homeSection.innerHTML = PLATE_HOME_HTML;
     const fieldData = plateBuildFieldData(landingItems, navLinks, seaItems, HOME_SEED);
     plateRenderField(fieldData);
-    const cnt = homeSection.querySelector('.plate-arch-count');
+    const cnt = document.querySelector('.tb-arch-count');
     if (cnt) cnt.textContent = `${landingItems.length} published · ${seaItems.length} ${seaItems.length === 1 ? 'record' : 'records'}`;
     const dims = homeSection.querySelector('.mm-coords');
     if (dims) dims.textContent = `${HOME_MASK[0].length} × ${HOME_MASK.length} cells`;
