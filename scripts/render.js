@@ -2605,11 +2605,19 @@ function plateBindEvents() {
             return; // SH navigates to #/own
         }
 
-        // A project cell (island or a published archive record) → its band.
+        // A project cell. While the archive is flooded open, every project —
+        // work or archive-only — opens in the full archive scrolled to its
+        // entry (the plate feed below only holds work bands, so archive-only
+        // records have nothing to jump to on the plate itself). On the normal
+        // home plate, work entries jump down to their band in the feed.
         const cell = t.closest('.cell[data-id]');
-        if (cell && plateFeedIds.has(cell.dataset.id)) {
-            if (plateArchiveOpen) plateArchive(false);
-            plateJump(cell.dataset.id);
+        if (cell) {
+            const id = cell.dataset.id;
+            if (plateArchiveOpen) {
+                location.hash = `#/archive/p/${encodeURIComponent(id)}`;
+            } else if (plateFeedIds.has(id)) {
+                plateJump(id);
+            }
         }
     };
     document.addEventListener('click', plateClickHandler);
@@ -2622,9 +2630,12 @@ function plateBindEvents() {
         }
         if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); plateFocusMove(1); }
         else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); plateFocusMove(-1); }
-        else if (ev.key === 'Enter' && plateFocusId && plateFeedIds.has(plateFocusId)) {
-            if (plateArchiveOpen) plateArchive(false);
-            plateJump(plateFocusId);
+        else if (ev.key === 'Enter' && plateFocusId) {
+            if (plateArchiveOpen) {
+                location.hash = `#/archive/p/${encodeURIComponent(plateFocusId)}`;
+            } else if (plateFeedIds.has(plateFocusId)) {
+                plateJump(plateFocusId);
+            }
         }
     };
     window.addEventListener('keydown', plateKeyHandler);
