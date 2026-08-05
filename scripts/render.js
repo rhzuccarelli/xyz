@@ -38,6 +38,7 @@ const HOME_STATIC_HTML = homeSection.innerHTML;
 let plateActive       = false;
 let plateArchiveOpen  = false;
 let plateFeedIds      = new Set(); // project ids that have a work band to jump to
+let plateFloodOnEnter = false;     // "back to grid" from the archive: land flooded
 let plateFocusId      = null;      // keyboard-focused island icon
 let plateOrder        = [];        // island icon ids in reading order (traversal)
 let plateRafPending   = false;
@@ -725,6 +726,18 @@ function setTopbar(mode) {
     document.querySelectorAll('.tb-group').forEach(g => {
         g.classList.toggle('is-open', g.dataset.tb === mode);
     });
+
+    // The bar's one cross-section move: back up to the grid — flooded if the
+    // visitor came down through the archive, so they land where they left.
+    const tbBack = document.querySelector('.tb-back');
+    if (tbBack) {
+        tbBack.onclick = (ev) => {
+            ev.preventDefault();
+            if (plateActive) { pageScrollTo({ top: 0, behavior: 'smooth' }); return; }
+            plateFloodOnEnter = (mode === 'archive');
+            location.hash = '#/';
+        };
+    }
     if (mode) {
         // The bar's height varies (Work fits one line; Archive's module filters
         // can wrap at narrower widths). Publish the real height as --topbar-h so
@@ -2384,6 +2397,10 @@ function plateBuildFieldData(landingItems, navLinks, seaItems, seed) {
                 aord: Math.round(Math.hypot(r - arch.r, (c - arch.c) * 0.7)),
                 edgeTop: isLand && !land(r - 1, c),
                 edgeLeft: isLand && !land(r, c - 1),
+                // Sea cells touching the coast drop the shared hairline (the
+                // island draws it), so the flooded field has no doubled lines.
+                coastB: !isLand && land(r + 1, c),
+                coastR: !isLand && land(r, c + 1),
             });
         }
     }
@@ -2419,7 +2436,9 @@ function plateCellEl(cell) {
         if (plateFeedIds.has(p.id)) el.classList.add('jumps');
         el.innerHTML = `<div class="label-inner"><span class="l-id">${escapeHtml(p.id)}</span>` +
             `<span class="l-title">${escapeHtml(p.title)}</span>` +
-            `<span class="l-meta">${escapeHtml(p.cat)} · ${escapeHtml(p.year)}</span></div>`;
+            // The discipline is already the id's suffix (005-ENG) — printing it
+            // again cost the tile a line it doesn't have room for.
+            `<span class="l-meta">${escapeHtml(p.year)}</span></div>`;
     } else {
         el = document.createElement('div');
         el.className = 'cell empty';
@@ -2427,6 +2446,8 @@ function plateCellEl(cell) {
     if (!isLand) el.classList.add('sea');
     if (cell.edgeTop) el.classList.add('edge-top');
     if (cell.edgeLeft) el.classList.add('edge-left');
+    if (cell.coastB) el.classList.add('coast-b');
+    if (cell.coastR) el.classList.add('coast-r');
     el.dataset.ord = cell.ord;
     el.dataset.aord = cell.aord;
     return el;
@@ -2482,6 +2503,17 @@ function plateArchive(on, instant) {
     plateArchiveOpen = on;
     const grid = plateGrid();
     if (!grid) return;
+    // Opening: clear the scroll recomposition first, so no island cell keeps a
+    // partial offset while the sea rises to meet it — and park the scroller at
+    // the top, since flooding locks it (any offset would strand rows off-screen).
+    if (on) {
+        if (mainEl.scrollTop) mainEl.scrollTop = 0;
+        if (window.scrollY) window.scrollTo(0, 0);
+        grid.querySelectorAll('.cell:not(.sea)').forEach(c => {
+            c.style.opacity = '';
+            c.style.transform = '';
+        });
+    }
     const sea = Array.from(grid.querySelectorAll('.cell.sea'));
     let maxOrd = 0;
     sea.forEach(c => { maxOrd = Math.max(maxOrd, Number(c.dataset.aord) || 0); });
@@ -2496,7 +2528,10 @@ function plateArchive(on, instant) {
     // Zoom to fit: the open field must fill the viewport, never overflow it.
     const island = homeSection.querySelector('.plate-island');
     if (island) {
-        const gw = PLATE_COLS * PLATE_CELL, gh = PLATE_ROWS * PLATE_CELL;
+        // Measure the live field: the cell is responsive now, so the fixed
+        // PLATE_CELL would over-report the footprint on narrow viewports.
+        const gw = grid.offsetWidth || PLATE_COLS * PLATE_CELL;
+        const gh = grid.offsetHeight || PLATE_ROWS * PLATE_CELL;
         const s = Math.min(1, (mainEl.clientWidth - 52) / gw, (mainEl.clientHeight - 64) / gh);
         island.style.transform = on ? 'scale(' + s.toFixed(4) + ')' : 'none';
     }
@@ -2522,12 +2557,31 @@ function platePaint() {
     // way up, dissolve inward on the way down.
     const p = Math.min(1, y / (H * 0.62));
     const t = 1 - p;
-    grid.querySelectorAll('.cell:not(.sea)').forEach(c => {
-        const kk = Number(c.dataset.ord) || 0;
-        const l = Math.max(0, Math.min(1, (t - kk * 0.055) / 0.5));
-        c.style.opacity = String(l);
-        c.style.transform = 'translateY(' + ((1 - l) * 14).toFixed(2) + 'px)';
-    });
+    // Flooded, the field is one settled plane: any residual recomposition offset
+    // would leave island cells sitting half a step off the sea's hairlines.
+    if (plateArchiveOpen) {
+        grid.querySelectorAll('.cell:not(.sea)').forEach(c => {
+            c.style.opacity = '';
+            c.style.transform = '';
+        });
+    } else {
+        grid.querySelectorAll('.cell:not(.sea)').forEach(c => {
+            const kk = Number(c.dataset.ord) || 0;
+            const l = Math.max(0, Math.min(1, (t - kk * 0.055) / 0.5));
+            c.style.opacity = String(l);
+            // Whole pixels only — fractional offsets blur the hairlines and read
+            // as cells drifting out of the grid.
+            c.style.transform = 'translateY(' + Math.round((1 - l) * 14) + 'px)';
+        });
+    }
+
+    // The island's zoom-to-fit belongs to the flooded state only: at rest it must
+    // be exactly 1, or a scale left over from a flood makes the grid come back
+    // smaller than it went away.
+    const island = homeSection.querySelector('.plate-island');
+    if (island && !plateArchiveOpen && island.style.transform !== 'none') {
+        island.style.transform = 'none';
+    }
 
     const inFeed = y > H * 0.5;
     document.body.classList.toggle('plate-feed', inFeed);
@@ -2601,7 +2655,14 @@ function plateBindEvents() {
         if (linkCell) {
             const tag = linkCell.dataset.link;
             if (tag === 'WK') { ev.preventDefault(); plateGotoFeed(); return; }
-            if (tag === 'AR') { ev.preventDefault(); plateArchive(!plateArchiveOpen); return; }
+            if (tag === 'AR') {
+                ev.preventDefault();
+                // Same path as the topbar link: return to the top first, or the
+                // flood locks the scroller with the field half off-screen.
+                if (plateArchiveOpen) { plateArchive(false); return; }
+                plateTween(mainEl, 'scrollTop', 0, () => plateArchive(true));
+                return;
+            }
             return; // SH navigates to #/own
         }
 
@@ -2735,8 +2796,6 @@ function renderPlate() {
     const cap = document.querySelector('.work-caption');
     if (cap) cap.classList.add('is-visible');
     if (workRaw.length) mountLocator(workRaw);
-    const back = document.querySelector('.archive-top');
-    if (back) { back.hidden = false; back.classList.add('is-visible'); back.textContent = '↑ back to landing'; }
 
     plateActive = true;
     plateArchiveOpen = false;
@@ -2749,6 +2808,11 @@ function renderPlate() {
     pageScrollTo({ top: 0 });
     requestAnimationFrame(() => { platePaint(); requestAnimationFrame(platePaint); });
     setTimeout(platePaint, 160);
+
+    if (plateFloodOnEnter) {
+        plateFloodOnEnter = false;
+        setTimeout(() => plateArchive(true), 200);
+    }
 }
 
 function renderHomepage() {
@@ -2936,6 +3000,24 @@ let archiveScrollBound = false;
 function onArchiveScroll() {
     updateArchiveCaption();
 }
+
+// Overscroll up = back out to the landing grid, still flooded. The archive's own
+// grid at the top of this page is the old, duplicated view of the same thing;
+// pulling up past it hands the visitor back to the plate they came from.
+let archiveUpAccum = 0;
+let archiveUpLeaving = false;
+function onArchiveOverscrollUp(ev) {
+    if (archiveUpLeaving) return;
+    const top = (mainEl.scrollTop || 0) < 2 && (window.scrollY || 0) < 2;
+    if (!top || ev.deltaY >= 0) { archiveUpAccum = 0; return; }
+    archiveUpAccum += -ev.deltaY;
+    if (archiveUpAccum < 140) return;
+    archiveUpAccum = 0;
+    archiveUpLeaving = true;
+    plateFloodOnEnter = true;
+    location.hash = '#/';
+    setTimeout(() => { archiveUpLeaving = false; }, 600);
+}
 // The sidebar feed widgets (NOW VIEWING caption, INDEX locator) and the
 // "back to grid" button belong to the feed, not the grid — reveal them all
 // together once the viewport centre has entered the feed region below the grid.
@@ -2955,12 +3037,17 @@ function bindArchiveScroll() {
     // Both scrollers: only the live one fires (document on mobile).
     mainEl.addEventListener('scroll', onArchiveScroll, { passive: true });
     window.addEventListener('scroll', onArchiveScroll, { passive: true });
+    mainEl.addEventListener('wheel', onArchiveOverscrollUp, { passive: true });
+    window.addEventListener('wheel', onArchiveOverscrollUp, { passive: true });
     archiveScrollBound = true;
 }
 function unbindArchiveScroll() {
     if (!archiveScrollBound) return;
     mainEl.removeEventListener('scroll', onArchiveScroll);
     window.removeEventListener('scroll', onArchiveScroll);
+    mainEl.removeEventListener('wheel', onArchiveOverscrollUp);
+    window.removeEventListener('wheel', onArchiveOverscrollUp);
+    archiveUpAccum = 0;
     archiveScrollBound = false;
 }
 function setupArchiveTopButton() {
@@ -2968,6 +3055,8 @@ function setupArchiveTopButton() {
     if (!btn) return;
     btn.hidden = false;
     btn.classList.remove('is-visible');
+    // The plate relabels this button "back to landing"; the archive owns "grid".
+    btn.textContent = '↑ back to grid';
     btn.onclick = () => pageScrollTo({ top: 0, behavior: 'smooth' });
 }
 
