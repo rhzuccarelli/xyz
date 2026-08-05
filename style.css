@@ -1941,6 +1941,81 @@ body[data-section="own"] .tb-clock { color: #8a8377; }
     letter-spacing: 0.04em;
 }
 
+/* ------------------------------------------------------------
+   Shop "coming soon" door popup — the brass doorway motif from
+   the room, floated as a small modal over any page.
+   ------------------------------------------------------------ */
+.shop-pop {
+    --brass: #d8b46a;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+}
+.shop-pop[hidden] { display: none; }
+.shop-pop.is-open { opacity: 1; }
+
+.shop-pop-scrim {
+    position: absolute;
+    inset: 0;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background: rgba(20, 18, 14, 0.6);
+    backdrop-filter: blur(6px);
+}
+
+.shop-pop-panel {
+    position: relative;
+    z-index: 1;
+    width: min(360px, 90vw);
+    box-sizing: border-box;
+    padding: 46px 34px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 26px;
+    background: linear-gradient(180deg, #2a2620, #1b1813);
+    border: 0.5px solid rgba(216, 180, 106, 0.35);
+    color: #ece7dd;
+    font-family: var(--font-mono);
+    transform: translateY(8px);
+    transition: transform 0.28s ease;
+}
+.shop-pop.is-open .shop-pop-panel { transform: translateY(0); }
+
+.shop-pop-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    background: none;
+    border: none;
+    color: #8a8377;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--transition-fast);
+}
+.shop-pop-close:hover { color: var(--brass); }
+
+.shop-pop-door .s3-door-frame {
+    width: 96px;
+    height: 140px;
+}
+.shop-pop-msg {
+    margin: 0;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.7;
+    letter-spacing: 0.06em;
+    color: #cfc8ba;
+}
+
 /* The floor, revealed behind the door. */
 .s3-inner {
     position: absolute;

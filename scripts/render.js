@@ -1563,6 +1563,10 @@ function closeHomeOverlay() {
 // homepage); renderArchive consumes it once the archive feed has rendered.
 let pendingFeedScroll = null;
 
+// Set when a direct #/shop or #/own URL is opened: applyRoute folds the route
+// back to home and pops the shop "coming soon" door once home has rendered.
+let pendingShopPopup = false;
+
 // Scroll .main-content to a position. CSS scroll-snap silently cancels JS
 // smooth scrolling, so for a smooth tween we lift snap for the duration and
 // restore it on arrival — the target is itself a snap point, so the position
@@ -2237,6 +2241,7 @@ function setSectionHeader(header) {
 }
 
 function updateViewToggle(view, filter, visible) {
+    if (!viewToggle) return;      // toggle markup removed with the list view
     if (!visible) {
         viewToggle.hidden = true;
         return;
@@ -2701,7 +2706,7 @@ function renderPlate() {
     projectList.hidden = true;
     projectSection.hidden = true;
     shopGridEl.hidden = true;
-    viewToggle.hidden = true;
+    if (viewToggle) viewToggle.hidden = true;
     if (archiveNotice) archiveNotice.hidden = true;
 
     // Scroll hint on the first band.
@@ -2965,37 +2970,29 @@ function renderArchive(filter, view, scrollTo) {
     setSectionHeader(null);
     setArchiveNotice(filter);
 
-    if (view === 'grid') renderGridView(filter);
-    else renderListView({ filter, openOverlay: isMobile() });
+    renderGridView(filter);
 
-    // Mobile mirrors Work: list or grid (grid/index toggle kept), tapping a row
-    // or grid cell unrolls the peek sheet — no inline ribbon feed below.
+    // Mobile: the grid mirrors Work — tapping a cell unrolls the peek sheet
+    // (there's no inline ribbon feed below on mobile). mountLattice already
+    // seeded homeProjects so the sheet's prev/next work.
     if (isMobile()) {
-        const projects = filteredProjects(filter);
-        // Grid view seeds homeProjects via mountLattice; list view seeds it here
-        // so the sheet's prev/next work in both.
-        if (view !== 'grid') homeProjects = projects.map(toGridProject);
-        updateViewToggle(view, filter, true);
+        updateViewToggle(null, filter, false);
         // Deep-link straight to a project (#/archive/p/<id>) opens its sheet.
         if (scrollTo) openOverlayById(scrollTo);
         pageScrollTo({ top: 0 });
         return;
     }
 
-    // The full feed of every project lives on the same page, below the
-    // index/grid — same ribbon style as Work. Clicking a project opens the
-    // preview popup, whose "open full entry" scrolls down to its entry here.
+    // The full feed of every project lives on the same page, below the grid —
+    // same ribbon style as Work. Clicking a grid cell scrolls straight down to
+    // its entry here (see buildHomeCell's archive click handler).
     const projects = filteredProjects(filter);
     renderFeedView(projects, {
         workFeed: true, hideCover: true, hideDesc: true, append: true,
         emptyText: 'No entries yet.',
     });
 
-    // Grid view mounts the lattice (which seeds homeProjects for the popup's
-    // prev/next); the list view doesn't, so seed it here so they work too.
-    if (view !== 'grid') homeProjects = projects.map(toGridProject);
-
-    updateViewToggle(view, filter, true);
+    updateViewToggle(null, filter, false);
     setupArchiveTopButton();
     bindArchiveScroll();
 
@@ -3061,6 +3058,55 @@ function bindShopRoomDoor(room) {
     // onclick (not addEventListener) so re-entering the route doesn't stack handlers.
     if (enter) enter.onclick = (e) => { e.preventDefault(); open(); };
     if (door) door.onclick = () => open();
+}
+
+// --- Shop "coming soon" door popup ---
+// The shop room is shelved for now: every SHOP entry point pops this small
+// dialog instead — the same brass doorway motif as the room, with a line about
+// the workshop still running. Kept as a modal so it can float over any page.
+function openShopPopup() {
+    const pop = document.getElementById('shop-pop');
+    if (!pop) return;
+    pop.hidden = false;
+    // Next frame so the transition plays from the hidden state.
+    requestAnimationFrame(() => pop.classList.add('is-open'));
+    document.body.style.overflow = 'hidden';
+    const closer = pop.querySelector('.shop-pop-close');
+    if (closer) closer.focus();
+}
+
+function closeShopPopup() {
+    const pop = document.getElementById('shop-pop');
+    if (!pop) return;
+    pop.classList.remove('is-open');
+    document.body.style.overflow = '';
+    // Wait out the fade before hiding so it animates away.
+    const hide = () => { pop.hidden = true; };
+    pop.addEventListener('transitionend', hide, { once: true });
+    setTimeout(hide, 400);
+}
+
+// One capture-phase listener catches every SHOP link — topbar, sidebar, and the
+// homepage lattice "SH" cell all point at #/own — and pops the door instead of
+// navigating. Capturing + stopPropagation keeps the Continuous Plate's own
+// click handler from also firing.
+function bindShopPopup() {
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest && e.target.closest('a[href="#/own"], a[href="#/shop"]');
+        if (!a) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openShopPopup();
+    }, true);
+
+    const pop = document.getElementById('shop-pop');
+    if (!pop) return;
+    pop.querySelectorAll('[data-shop-close]').forEach(el => {
+        el.addEventListener('click', closeShopPopup);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !pop.hidden) closeShopPopup();
+    });
 }
 
 // S3 "The Room": the shop is a warm, dim space you step into — a threshold you
@@ -3162,24 +3208,21 @@ function parseRoute(hash) {
     m = h.match(/^\/own\/(furniture|editions)\/?$/);
     if (m) return { type: 'redirect', to: '#/own' };
 
-    // Archive routes
-    if (h === '/archive' || h === '/archive/') return { type: 'archive', view: 'index', filter: 'all' };
-    m = h.match(/^\/archive\/grid\/m\/([\w-]+)\/?$/);
+    // Archive routes — a single grid view with the full feed below it. The old
+    // separate list/index view was removed; any lingering /list URL folds back
+    // into the grid so old links keep working.
+    if (h === '/archive' || h === '/archive/') return { type: 'archive', view: 'grid', filter: 'all' };
+    m = h.match(/^\/archive\/(?:grid|list)\/m\/([\w-]+)\/?$/);
     if (m) return { type: 'archive', view: 'grid', filter: m[1] };
-    if (h === '/archive/grid' || h === '/archive/grid/') return { type: 'archive', view: 'grid', filter: 'all' };
-    // Explicit list (index) view — its own URL so the INDEX toggle isn't bounced
-    // back to grid by the "default to grid" redirect in applyRoute.
-    m = h.match(/^\/archive\/list\/m\/([\w-]+)\/?$/);
-    if (m) return { type: 'archive', view: 'index', filter: m[1] };
-    if (h === '/archive/list' || h === '/archive/list/') return { type: 'archive', view: 'index', filter: 'all' };
+    if (/^\/archive\/(?:grid|list)\/?$/.test(h)) return { type: 'archive', view: 'grid', filter: 'all' };
     m = h.match(/^\/archive\/m\/([\w-]+)\/?$/);
-    if (m) return { type: 'archive', view: 'index', filter: m[1] };
+    if (m) return { type: 'archive', view: 'grid', filter: m[1] };
 
     // Deep-scroll to a project within the archive feed. Both #/archive/p/{id}
-    // and last iteration's #/archive/feed/p/{id} land here; the feed now lives
-    // on the archive page itself, so this just renders archive and scrolls.
+    // and last iteration's #/archive/feed/p/{id} land here; the feed lives on
+    // the archive page itself, so this just renders the grid and scrolls down.
     m = h.match(/^\/archive\/(?:feed\/)?p\/(.+?)\/?$/);
-    if (m) return { type: 'archive', view: (currentView === 'grid' ? 'grid' : 'index'), filter: 'all', scrollTo: decodeURIComponent(m[1]) };
+    if (m) return { type: 'archive', view: 'grid', filter: 'all', scrollTo: decodeURIComponent(m[1]) };
     if (h === '/archive/feed' || h === '/archive/feed/') return { type: 'redirect', to: '#/archive' };
 
     // Legacy redirects: old archive URLs without the /archive prefix
@@ -3210,20 +3253,21 @@ function applyRoute() {
         location.replace(location.pathname + location.search + route.to);
         return;
     }
-    // Honor the persisted view (index/grid) when entering archive without an
-    // explicit /grid segment in the URL.
-    if (route.type === 'archive' && route.view === 'index' && currentView === 'grid'
-        && /^#?\/archive(\/m\/[\w-]+)?\/?$/.test(location.hash)) {
-        const mod = route.filter && route.filter !== 'all' ? `/m/${route.filter}` : '';
-        location.replace(location.pathname + location.search + `#/archive/grid${mod}`);
-        return;
-    }
     // Clear the archive filter whenever we leave the archive context
     if (route.type !== 'archive') {
         currentFilter = 'all';
     }
+    if (route.type === 'shop') {
+        // The shop is gated behind a "coming soon" door for now. Fold the route
+        // back to home (so the gate isn't sticky on refresh / back) and pop the
+        // door dialog over the home page once it has rendered.
+        pendingShopPopup = true;
+        location.replace(location.pathname + location.search + '#/');
+        return;
+    }
     if (route.type === 'home') {
         renderHomepage();
+        if (pendingShopPopup) { pendingShopPopup = false; openShopPopup(); }
     } else if (route.type === 'work') {
         renderWorkSection(route.slug);
     } else if (route.type === 'archive') {
@@ -3232,8 +3276,6 @@ function applyRoute() {
         renderArchive(route.filter, route.view, route.scrollTo);
     } else if (route.type === 'unlock') {
         renderUnlock();
-    } else if (route.type === 'shop') {
-        renderShop();
     }
     markActiveSidebarLink(location.hash || '#/', currentFilter);
 }
@@ -3266,13 +3308,25 @@ Promise.all([
         bindCodePrompt();
         bindOverlayKeys();
         bindCartesianEgg();
+        bindShopPopup();
         // Re-opening partial locks needs a fetch per encrypted file, so start
         // it now — it runs alongside the first render rather than after it —
         // but paint the locked state first instead of waiting on it.
         const reopening = restorePrivateSession();
         applyRoute();
+        revealApp();
         reopening.then(n => { if (n) applyRoute(); });
     })
     .catch(err => {
         console.error('Error loading data:', err);
+        revealApp();   // never leave the page stuck behind the boot veil
     });
+
+// The layout is held invisible until the first render completes (the .booting
+// class set inline in <head>) so visitors never see the bare, unstyled sidebar
+// menu flash before the grid paints. Reveal on the next frame, after paint.
+function revealApp() {
+    requestAnimationFrame(() => document.documentElement.classList.remove('booting'));
+}
+// Safety net: reveal no matter what, in case the data fetch hangs.
+setTimeout(() => document.documentElement.classList.remove('booting'), 2500);
