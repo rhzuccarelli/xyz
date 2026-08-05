@@ -198,10 +198,40 @@ input:focus-visible {
    stuck there even if the column scrolls. */
 body[data-topnav] .sidebar .note-block:has(.copyright) {
     margin-top: auto;
-    position: sticky;
-    bottom: 0;
     background: var(--color-muted);
     padding-top: var(--space-3);
+}
+
+/* One name per screen: the topbar already carries ZUCCARELLI.XYZ, so the
+   sidebar brand would print the same word a line below it. */
+@media (min-width: 641px) {
+    body[data-topnav] .sidebar > ul > li:first-child {
+        display: none;
+    }
+    /* Hairline economy. With the brand gone the caption is the rail's first
+       block, and its rule would sit just under the topbar's own hairline and
+       read as one thick line; at the bottom, the cluster takes a single rule
+       at its top (the locator) instead of one per row. */
+    body[data-topnav] .sidebar .work-caption,
+    body[data-topnav] .sidebar .archive-top {
+        border-top: none;
+    }
+    /* The © closes the rail with the same hairline that opens the index. */
+    body[data-topnav] .sidebar .note-block:has(.copyright) {
+        border-top: var(--border-hairline);
+        padding-top: var(--space-3);
+    }
+    /* It closes the flow rather than floating over it — a tall description
+       would otherwise run underneath an opaque, pinned footer. */
+    body[data-topnav] .sidebar .work-caption {
+        padding-bottom: var(--space-4);
+    }
+    /* The © used to be held down by the nav list above it. With the brand gone
+       it needs its own push whenever the bottom cluster's locator is absent
+       (the locator already carries margin-top:auto when it is there). */
+    body[data-topnav] .sidebar:not(:has(.locator.is-visible)) .note-block:has(.copyright) {
+        margin-top: auto;
+    }
 }
 
 .menu-desc {
@@ -1276,6 +1306,18 @@ body[data-section="archive"] .project-plane.lattice-wrap {
     margin-top: var(--space-4);
 }
 
+/* With the brand gone from the rail the caption is its first block, so the two
+   stacked space-4s left a deep gap under the topbar. */
+body[data-topnav] .work-caption {
+    padding-top: 0;
+    margin-top: var(--space-2);
+}
+
+/* The topbar now carries “↑ back to grid” — the rail doesn't repeat it. */
+.archive-top {
+    display: none !important;
+}
+
 .work-caption.is-visible {
     display: block;
 }
@@ -1531,6 +1573,31 @@ body[data-topnav] .topbar {
 body[data-topnav="work"] [data-tb="work"] > .tb-top,
 body[data-topnav="archive"] [data-tb="archive"] > .tb-top {
     color: var(--color-primary);
+}
+
+/* One section at a time: inside Work the bar carries Work and its sublinks,
+   inside the Archive the archive and its modules — plus the way back to the
+   grid, which is the only cross-section move the bar needs to offer. */
+body[data-topnav="work"] .tb-group[data-tb="archive"],
+body[data-topnav="archive"] .tb-group[data-tb="work"],
+body[data-topnav="own"] .tb-group,
+body.plate .tb-group[data-tb="archive"] {
+    display: none;
+}
+
+.tb-back {
+    font-family: var(--font-mono);
+    font-size: var(--size-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-text-mute);
+    text-decoration: none;
+    display: none;
+}
+body[data-topnav="work"] .tb-back,
+body[data-topnav="archive"] .tb-back,
+body[data-topnav="own"] .tb-back,
+body.plate.plate-feed .tb-back {
+    display: inline-block;
 }
 
 .tb-modlabel {
@@ -2353,7 +2420,8 @@ body[data-section="home"] #home-shortcuts {
     position: relative;
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
-    transition: background 0.3s ease;
+    /* Same curve as the glyph scale below, so a hover reads as one movement. */
+    transition: background 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .lattice-wrap .cell.icon {
@@ -2376,7 +2444,7 @@ body[data-section="home"] #home-shortcuts {
     align-items: center;
     justify-content: center;
     padding: 16%;
-    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .lattice-wrap .glyph {
@@ -2422,14 +2490,24 @@ body[data-section="home"] #home-shortcuts {
 }
 
 /* labels (labelMode: hover — shown only when the project is hot) */
+.lattice-wrap .cell.label {
+    /* The cell is the type's container: on a short viewport it shrinks below the
+       height three lines of furniture need, so the id and year step aside and
+       the title keeps the tile. */
+    container-type: size;
+}
+
 .lattice-wrap .label-inner {
     position: absolute;
     inset: 0;
-    padding: 9px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
     gap: 3px;
     opacity: 1;
+    /* The tile is a fixed square, so a long title must be contained rather than
+       spill past the hairline. */
+    overflow: hidden;
     transition: opacity 0.25s ease;
 }
 
@@ -2441,18 +2519,29 @@ body[data-section="home"] #home-shortcuts {
     font-size: 9.5px;
     letter-spacing: 0.08em;
     color: var(--muted);
+    flex: none;
 }
 
 .lattice-wrap .l-title {
-    font-size: clamp(10px, 1.05vw, 12.5px);
-    line-height: 1.25;
+    /* Takes the space the id and year leave, then truncates: three lines at
+       11.5px is the most a cell can hold, and long single words hyphenate
+       instead of running through the edge. */
+    flex: 1 1 auto;
+    min-height: 0;
+    font-size: clamp(10px, 1.05vw, 11.5px);
+    line-height: 1.22;
     font-weight: 500;
     color: var(--ink);
     text-wrap: pretty;
+    overflow: hidden;
+    hyphens: auto;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
 .lattice-wrap .l-meta {
-    margin-top: auto;
+    flex: none;
     font-size: 9px;
     letter-spacing: 0.07em;
     color: var(--muted);
@@ -2466,6 +2555,18 @@ body[data-section="home"] #home-shortcuts {
 
 .lattice-wrap .cell.label.hot .l-meta {
     opacity: 1;
+}
+
+@container (max-height: 66px) {
+    .lattice-wrap .label-inner { padding: 7px; }
+    .lattice-wrap .l-id,
+    .lattice-wrap .l-meta { display: none; }
+    /* Three tighter lines fit the whole name where two would have ellipsed it. */
+    .lattice-wrap .l-title {
+        font-size: 9.5px;
+        line-height: 1.12;
+        -webkit-line-clamp: 3;
+    }
 }
 
 /* ---- Section nav tiles (links in the lattice) ---- */
@@ -2492,12 +2593,15 @@ body[data-section="home"] #home-shortcuts {
     color: var(--muted);
 }
 .cell.link .link-word {
-    font-family: var(--font-display);
-    font-size: clamp(14px, 1.6vw, 19px);
-    font-weight: 500;
+    /* Same voice as the topbar brand: mono, 11.33px, 0.04em, lowercase — the
+       door words are wayfinding furniture, not headings. */
+    font-family: var(--font-mono);
+    font-size: 11.33px;
+    font-weight: 600;
     line-height: 1;
     color: var(--ink);
-    letter-spacing: -0.01em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 .cell.link .link-arrow {
     position: absolute;
@@ -3910,10 +4014,15 @@ body.plate #home {
     display: flex;
     align-items: center;
     justify-content: center;
+    /* Exactly one slot tall, never more: the field's two surplus sea rows are
+       allowed to overflow symmetrically (they're folded away at rest) so the
+       lit island stays optically centred instead of being pushed low. */
+    height: 100%;
     min-height: 100%;
     padding: 32px 20px;
     box-sizing: border-box;
     position: relative;
+    overflow: hidden;
 }
 
 /* The island wrapper scales to fit when the archive floods the field. */
@@ -3927,9 +4036,19 @@ body.plate #home {
 /* The full 15×9 field: fixed cells, always present. The coastline is drawn
    per-cell, so the container carries no outer top/left rule. */
 .plate #home .grid {
+    /* The cell is bounded so the island — the lit 11×7 subset — always fits the
+       viewport. At the fixed 1310px the field overflowed on anything under a
+       wide desktop, which pushed the island low and made it read off-centre. */
+    --pcell: min(
+        96px,
+        calc((100vw - 40px) / 11),
+        /* 9 rows, not 7: the two surplus sea rows have to fit too, or the
+           section outgrows its slot and the island can no longer centre. */
+        calc((100svh - var(--topbar-h) - 44px) / 9)
+    );
     display: grid;
-    grid-template-columns: repeat(15, 87.33px);
-    width: 1309.95px;
+    grid-template-columns: repeat(15, var(--pcell));
+    width: calc(var(--pcell) * 15);
     margin: 0 auto;
     border-top: none;
     border-left: none;
@@ -3939,10 +4058,24 @@ body.plate #home {
    sea cells flip about their top edge. */
 .plate #home .cell {
     backface-visibility: hidden;
-    transition: background 0.3s ease, opacity 0.4s ease, transform 0.4s ease;
+    transition: background 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+                opacity 0.4s ease, transform 0.4s ease;
 }
 .plate #home .cell.edge-top { border-top: 1px solid var(--line); }
 .plate #home .cell.edge-left { border-left: 1px solid var(--line); }
+
+/* Where the sea meets the coast, the island cell already draws that hairline —
+   the sea cell drops its own so the flooded field never shows a doubled
+   (2px-reading) line along the shore. */
+.plate #home .cell.sea.coast-b { border-bottom: none; }
+.plate #home .cell.sea.coast-r { border-right: none; }
+
+/* Flooded, the field's outer top/left edge is sea, which draws neither — the
+   container supplies the two rules that close the frame. */
+.plate.plate-archive #home .grid {
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+}
 
 /* Only cells with a work band read as clickable. */
 .plate #home .cell.icon { cursor: default; }
@@ -3977,6 +4110,13 @@ body.plate #home {
     font-family: var(--font-mono);
     font-size: 10px;
     color: rgba(38, 36, 31, 0.46);
+    transition: opacity 0.3s ease;
+}
+/* The archive header carries its own esc·close chip — don't print a second one
+   across the top of the same screen. */
+.plate.plate-archive #home .plate-shortcuts {
+    opacity: 0;
+    pointer-events: none;
 }
 .plate #home .plate-shortcuts .ps-item {
     display: flex;
@@ -4063,4 +4203,11 @@ body.plate .sidebar .project-details { display: none; }
 .plate.plate-feed .tb-nav {
     opacity: 1;
     pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plate #home .cell,
+    .plate #home .cell.sea,
+    .plate #home .plate-island,
+    .plate #home .plate-shortcuts { transition: none; }
 }
