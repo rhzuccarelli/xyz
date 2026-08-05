@@ -166,26 +166,29 @@ The site is a single page with hash routes; refresh and link sharing both work.
 | Middle  | `#/work` | Work landing (Engineering / Product) |
 |         | `#/work/engineering` | Curated list filtered by `surface ⊇ ["work/engineering"]` |
 |         | `#/work/product` | Curated list filtered by `"work/product"` |
-|         | `#/own` (alias `#/shop`) | The shop — a room of lit plinths, one per object |
-| Depth   | `#/archive` | Full archive — grid or index, plus the feed below |
-|         | `#/archive/list` | Archive, index (list) view |
-|         | `#/archive/grid` | Archive, grid view |
+|         | `#/own` (alias `#/shop`) | Pops the shop "coming soon" door dialog over the home page |
+| Depth   | `#/archive` | Full archive — the grid, plus the feed below it |
+|         | `#/archive/grid` | Same as `#/archive` |
 |         | `#/archive/m/<module>` | Archive filtered by module |
-|         | `#/archive/list/m/<module>` | Filtered index view |
 |         | `#/archive/grid/m/<module>` | Filtered grid view |
 |         | `#/archive/p/<id>` | Archive, scrolled to that entry in the feed |
 | Aux     | `#/unlock` | Passphrase / access-code prompt for locked entries (unlisted) |
 
-`#/archive` with no explicit `/list` or `/grid` segment follows whichever view
-you last used (remembered in `sessionStorage`).
+The archive is a single grid view with the full feed below it; the old separate
+index (list) view was removed. Any lingering `#/archive/list…` URL folds back
+into the grid.
+
+The shop room is shelved for now: every SHOP link (topbar, sidebar, and the
+homepage lattice cell) pops a small "coming soon" door dialog instead of opening
+the room, and a direct `#/own` / `#/shop` URL folds back to `#/` and pops the
+same dialog.
 
 There is no separate detail page: every entry is rendered in full in the feed
-that sits below the grid/index, and clicking a grid cell, an index row or a
-locator cell scrolls down to it. Legacy URLs redirect to their current
-equivalents — `#/p/<id>` → `#/archive/p/<id>`, `#/m/<module>`, `#/grid`,
-`#/grid/m/<module>` → their `#/archive/...` forms, and the old shop sub-pages
-(`#/own/furniture`, `#/own/editions`) → the single `#/own` shop. Anything
-unrecognised redirects to `#/`.
+that sits below the grid, and clicking a grid cell or a locator cell scrolls
+down to it. Legacy URLs redirect to their current equivalents — `#/p/<id>` →
+`#/archive/p/<id>`, `#/m/<module>`, `#/grid`, `#/grid/m/<module>` → their
+`#/archive/...` forms, and the old shop sub-pages (`#/own/furniture`,
+`#/own/editions`) → `#/own`. Anything unrecognised redirects to `#/`.
 
 In an entry's ribbon: `←` / `→` (or the arrow buttons, trackpad, touch) step
 through cover, notes and photos. On the homepage lattice `↑` `↓` `←` `→`

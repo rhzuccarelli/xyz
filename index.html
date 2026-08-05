@@ -10,6 +10,15 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="mobile.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <!-- Boot veil: hold the layout invisible until the first render paints, so
+         the bare sidebar menu never flashes before the grid appears. render.js
+         removes .booting once it has rendered; the JS-only class keeps no-JS
+         visitors from being stuck behind it. -->
+    <style>
+        html.booting .layout { opacity: 0; }
+        .layout { opacity: 1; transition: opacity 0.3s ease; }
+    </style>
+    <script>document.documentElement.classList.add('booting');</script>
 </head>
 <body>
 <div class="layout">
@@ -166,11 +175,6 @@
                 <p class="section-blurb"></p>
                 <p class="section-contact" hidden></p>
             </div>
-            <div class="view-toggle" role="tablist" aria-label="view mode">
-                <a href="#/archive" class="view-toggle-link" data-view="index">INDEX</a>
-                <span class="view-toggle-sep">/</span>
-                <a href="#/archive/grid" class="view-toggle-link" data-view="grid">GRID</a>
-            </div>
             <div class="archive-notice" hidden></div>
             <div class="project-list" hidden>
                 <div class="project-rows"></div>
@@ -238,6 +242,19 @@
 
 <!-- Grid project preview popup (landing page) -->
 <div class="ovl-shell" id="home-overlay" role="dialog" aria-modal="true" aria-label="Project preview" hidden></div>
+
+<!-- Shop "coming soon" door popup: the SHOP link pops this instead of opening
+     the shelved room. Same brass doorway motif, one line of copy. -->
+<div class="shop-pop" id="shop-pop" role="dialog" aria-modal="true" aria-label="Shop" hidden>
+    <button type="button" class="shop-pop-scrim" data-shop-close aria-label="Close"></button>
+    <div class="shop-pop-panel">
+        <button type="button" class="shop-pop-close" data-shop-close aria-label="Close">&times;</button>
+        <div class="shop-pop-door">
+            <div class="s3-door-frame"><span class="knob"></span></div>
+        </div>
+        <p class="shop-pop-msg">The room is bare for now.<br />The workshop is not.</p>
+    </div>
+</div>
 
 <!-- Access-code prompt for partially locked entries. Opens in place when a
      locked placeholder is clicked, so you never leave the page to unlock it. -->
