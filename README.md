@@ -1,32 +1,18 @@
 # xyz
 
 A static archive of design, engineering, furniture, music and photography
-projects. The site is **one page**.
+projects, organised in three layers:
 
-A 15 × 9 field of cells sits at the top of the scroller; a feed of project
-bands runs directly beneath it. The nav does not navigate — it lights more or
-less of the same field:
-
-- **Highlights** — a small blob of cells in the centre. The curated set.
-- **Work** — a larger island around it. Client work and collaborations.
-- **Archive** — the full 15 × 9 rectangle. Everything.
-
-Each scope is geometrically a superset of the one before it, so switching
-scope reads as territory growing outward from one centre rather than a page
-change. Project markers are placed once against the full field and never move;
-the island grows around them.
-
-Scope and sub-filter live in the URL hash, so refresh, deep links and the back
-button all work — see [Routes](#routes).
-
-Phones get the same three scopes as the views the site has always used there:
-a lattice for Highlights and Archive, image cards for Work, both opening a
-peek sheet. The field is a desktop instrument — at phone width its cells would
-be 22px across.
+- **Surface** — a homepage with three doors (Work · Own · Archive). Anyone
+  lands here and self-selects.
+- **Middle** — `#/work` for collaborations (Engineering, Product), `#/own`
+  for the shop: a room of lit plinths, one per object you can buy. Curated views.
+- **Depth** — `#/archive` is the full unfiltered archive (list/grid,
+  modules, detail). All paths eventually lead here.
 
 Vanilla HTML/CSS/JS — no build step, no framework. The site itself has no
-runtime dependencies; `adm-zip` and `sharp` are CLI-only dependencies used by
-the media commands.
+runtime dependencies; `adm-zip` is an optional CLI-only dependency used only
+by the `import` command.
 
 ## Run locally
 
@@ -136,7 +122,8 @@ Each entry in `data/projects.json` looks like:
     "gallery": [
       { "src": "images/something-01.avif", "alt": "alt text" }
     ],
-    "audio": "sounds/track.mp3"
+    "audio": "sounds/track.mp3",
+    "waveIndex": 7
   }
 }
 ```
@@ -144,71 +131,68 @@ Each entry in `data/projects.json` looks like:
 | field | required | notes |
 | --- | --- | --- |
 | `id` | yes | `NNN-<MOD>`. Module codes: `DSG`, `FUR`, `ENG`, `MUS`, `ART`. NNN is a zero-padded global sequence shared across all modules. |
-| `slug` | no | Human-readable URL fragment. Not currently used for routing (bands are addressed by `id`), but kept so links can be made from it later. |
+| `slug` | no | URL fragment for the detail view; falls back to `id`. |
 | `title` | yes | Display title. |
 | `subtitle` | no | Optional second title / tagline. Rendered as a lead line above the description. |
 | `date` | no | ISO string (`YYYY` or `YYYY-MM`) or `null`. |
 | `module` | yes | One of: `design`, `furniture`, `engineering`, `music`, `art`. |
-| `tags` | no | Free-form array of strings. Stored, not currently rendered. |
+| `tags` | no | Free-form array of strings. Shown in the list view. |
 | `status` | yes | `"published"` or `"draft"`. Drafts are hidden from the site. |
 | `order` | no | Optional integer for manual pinning (lower = earlier). |
 | `company` | no | Company / customer the project was made for. Rendered as a trailing line below the description. |
 | `description` | no | Plain text. Use `\n` for line breaks. |
 | `media.cover` | no | SVG or raster; used as the thumbnail in the list & grid. |
-| `media.gallery` | no | Array of `{ src, alt }`. The photos are the first panels of the entry's band, in order. `.pdf` items are stored but not shown. |
-| `media.audio` | no | Path to an audio file. Carried in the data and by the CLI (including the lock / hide round trip); the site does not currently play it. |
-| `surface` | no | Which **scopes** beyond the Archive the entry belongs to. Allowed values: `"landing"` (Highlights), `"work/engineering"`, `"work/product"`. An entry can carry more than one. Absent / empty → Archive only. |
+| `media.gallery` | no | Array of `{ src, alt }`; opens as a carousel in the detail view. |
+| `media.audio` | no | Path to an audio file. Presence flips the entry to "audio" rendering. |
+| `media.waveIndex` | when audio present | Index (0–9) into `scripts/waveform.js` waveform set. |
+| `surface` | no | Array of middle-page slugs the entry should appear on. Allowed values: `"work/engineering"`, `"work/product"`, `"own/furniture"`, `"own/editions"`. An entry can appear on multiple. Absent / empty → archive-only. |
 | `forSale` | no | `{ url, price?, note? }` — see [Selling items](#selling-items). |
 
-`surface` is also what decides where a marker sits on the field: `landing`
-entries are placed in the innermost ring, `work/*` entries in the ring around
-it, everything else outside both.
+Type (image vs audio) is derived from `media.audio` — you don't set it explicitly.
 
-## Site copy
+## Section copy
 
-`data/sections.json` holds the version string in the bar and the label + blurb
-for each scope. Edit it to change site-level copy without touching code; the
-renderer loads it alongside `projects.json`.
-
-```json
-{
-  "version": "v2026.08",
-  "scopes": {
-    "archive": { "label": "Archive", "blurb": "everything, unfiltered" }
-  }
-}
-```
-
-The sub-filter chips are **not** listed here — they are derived from the
-catalogue, so a new module or work discipline appears in the bar as soon as an
-entry uses it.
+The homepage name/tagline and the intro/blurb/contact for each middle-layer
+page live in `data/sections.json`. Edit it to change site-level copy
+without touching code. Renderer hot-loads it alongside `projects.json`.
 
 ## Routes
 
-One page, hash routes. The hash carries the scope and its sub-filter, so
-refresh and link sharing both work.
+The site is a single page with hash routes; refresh and link sharing both work.
 
-| route | what it lights |
-| --- | --- |
-| `#/` | Highlights — the curated set |
-| `#/work` | Work — every client entry |
-| `#/work/engineering`, `#/work/product` | Work, narrowed to one discipline |
-| `#/archive` | Archive — everything |
-| `#/archive/m/<module>` | Archive, narrowed to one module |
-| `#/archive/p/<id>` | Archive, scrolled to that entry's band |
-| `#/unlock` | Passphrase / access-code prompt (unlisted) |
+| layer | route | view |
+| --- | --- | --- |
+| Surface | `#/` | Homepage — three doors |
+| Middle  | `#/work` | Work landing (Engineering / Product) |
+|         | `#/work/engineering` | Curated list filtered by `surface ⊇ ["work/engineering"]` |
+|         | `#/work/product` | Curated list filtered by `"work/product"` |
+|         | `#/own` (alias `#/shop`) | Pops the shop "coming soon" door dialog over the home page |
+| Depth   | `#/archive` | Full archive — the grid, plus the feed below it |
+|         | `#/archive/grid` | Same as `#/archive` |
+|         | `#/archive/m/<module>` | Archive filtered by module |
+|         | `#/archive/grid/m/<module>` | Filtered grid view |
+|         | `#/archive/p/<id>` | Archive, scrolled to that entry in the feed |
+| Aux     | `#/unlock` | Passphrase / access-code prompt for locked entries (unlisted) |
 
-Sub-filters are toggles: the active chip links back to the whole scope.
+The archive is a single grid view with the full feed below it; the old separate
+index (list) view was removed. Any lingering `#/archive/list…` URL folds back
+into the grid.
 
-Legacy URLs from the earlier three-layer site fold into their scope
-equivalent — `#/p/<id>` → `#/archive/p/<id>`, `#/m/<mod>` → `#/archive/m/<mod>`,
-and `#/grid`, `#/archive/grid`, `#/archive/list` → `#/archive`. The shop was
-shelved; `#/own` and `#/shop` land on `#/`, as does anything unrecognised.
+The shop room is shelved for now: every SHOP link (topbar, sidebar, and the
+homepage lattice cell) pops a small "coming soon" door dialog instead of opening
+the room, and a direct `#/own` / `#/shop` URL folds back to `#/` and pops the
+same dialog.
 
-**Keyboard.** Over the field, `←` `→` step from marker to marker and `↵` jumps
-to that project's band. Inside the feed, `←` `→` step the band's ribbon
-sideways. `Esc` clears the focus, or returns to the field if you are in the
-feed.
+There is no separate detail page: every entry is rendered in full in the feed
+that sits below the grid, and clicking a grid cell or a locator cell scrolls
+down to it. Legacy URLs redirect to their current equivalents — `#/p/<id>` →
+`#/archive/p/<id>`, `#/m/<module>`, `#/grid`, `#/grid/m/<module>` → their
+`#/archive/...` forms, and the old shop sub-pages (`#/own/furniture`,
+`#/own/editions`) → `#/own`. Anything unrecognised redirects to `#/`.
+
+In an entry's ribbon: `←` / `→` (or the arrow buttons, trackpad, touch) step
+through cover, notes and photos. On the homepage lattice `↑` `↓` `←` `→`
+traverse the grid, `↵` opens the preview, and `Esc` closes it.
 
 ## Locking entries
 
@@ -224,14 +208,16 @@ node scripts/projects.mjs lock <id>
 Prompts for the passphrase twice. After running, the entry in
 `data/projects.json` shrinks to `{ id, module, status: "locked", lock }`
 — every other field (title, subtitle, slug, date, tags, company,
-description, media) is encrypted into `lock.ciphertext`. The site stops rendering the entry entirely — no marker on the field, no band
-in the feed, no square in the INDEX.
+description, media) is encrypted into `lock.ciphertext`. The site stops rendering the entry
+entirely (it's not in the list, not in the grid, and `#/p/<id>`
+silently redirects to the index).
 
 **Unlock to view on the site:** visit `#/unlock` (the route is unlisted
 — nothing in the sidebar points to it; bookmark the URL or share it
 alongside the passphrase). Type the passphrase, hit submit. Every locked
 entry whose passphrase matches decrypts and appears in the archive for
-the rest of the session. A `PRIVATE` badge shows in the sidebar.
+the rest of the session. A small `PRIVATE` badge shows on the detail
+view.
 
 The unlock is stored in `sessionStorage` — a reload keeps it open, a
 new tab or window starts locked again.
@@ -286,9 +272,9 @@ anything you didn't hide; everything else moves into a `private` block,
 and each hidden image is encrypted into `images/private/<random>.enc`
 with **the plaintext original deleted from disk**.
 
-On the site the entry keeps its marker on the field and its band in the feed.
-Hidden media renders as a hatched plate with a padlock; hidden copy renders as
-a redaction bar. Clicking either opens a code prompt in place.
+On the site the entry still shows up in the list, grid and shop. Hidden
+media renders as a hatched plate with a padlock; hidden copy renders as a
+redaction bar. Clicking either opens a code prompt in place.
 
 **Managing codes:**
 
@@ -380,9 +366,15 @@ Any entry can declare itself for-sale by adding a `forSale` block:
   renderer never parses it; the real price comes from Stripe at checkout.
 - `note` — optional small text under the buy button.
 
-A for-sale entry shows a **BUY** button on the NOTES panel of its band (and in
-the peek sheet on a phone), opening the checkout URL in a new tab. There is no
-separate shop — the entry is where you buy it.
+For-sale entries surface in two places:
+
+- **The shop (`#/own`, alias `#/shop`)** — a dim room you step into, with each
+  object on its own lit plinth (its first photo, falling back to the cover).
+  An entry lands here if it has `forSale`, an `own/*` surface tag, or the
+  `furniture` module. Plinths with a `forSale.url` get a **BUY** button; the
+  rest just link through to the entry.
+- **The entry itself** — any entry with `forSale` shows a **BUY** button under
+  its title in the feed, opening the checkout URL in a new tab.
 
 Locked entries cannot have `forSale` or `surface` — that would leak the
 existence of a gated item. The validator enforces this.
@@ -436,40 +428,24 @@ version. Net effect: always up-to-date, near-zero extra bandwidth.
 
 ```
 .
-├── index.html                  the page shell — bar, sidebar, field, feed
-├── style.css                   desktop styling
-├── mobile.css                  the ≤640px layer
+├── index.html                  page shell (sidebar, sections, scripts)
+├── style.css                   all styling
 ├── favicon.svg
 ├── .htaccess                   cache-control headers (Apache / LiteSpeed)
-├── package.json                CLI-only dependencies (adm-zip, sharp)
+├── package.json                adm-zip dependency (import command only)
 ├── data/
 │   ├── projects.json           the archive — single source of truth
-│   ├── sections.json           version string + scope labels and blurbs
+│   ├── sections.json           homepage / Work / Own copy + contact email
 │   └── _template.json          single-entry reference
 ├── scripts/
-│   ├── render.js               the whole site: masks, placement, field, feed, router
+│   ├── render.js               router, all page renderers, view logic
+│   ├── waveform.js             10 procedural waveforms for audio entries
 │   ├── lockbox.mjs             WebCrypto helpers (Node side): whole-entry locks + partial-lock envelopes
 │   └── projects.mjs            `add` / `import` / `add-image` / `remove-image` / `validate` /
 │                               `lock` / `unlock` / `hide` / `grant` / `revoke` / `reveal` / `codes`
 ├── new-project/
 │   └── index.html              browser form → generates a <ID>.zip for import
-├── images/                     cover drawings (SVG) + gallery photos
+├── images/                     SVG icons + raster gallery photos
 │   └── private/                encrypted media of partially locked entries (.enc)
-└── sounds/                     MP3s (see `media.audio` in the schema)
+└── sounds/                     MP3s
 ```
-
-### How render.js is laid out
-
-One file, read top to bottom:
-
-| block | what it holds |
-| --- | --- |
-| Field geometry | the three masks and the containment they have to preserve |
-| Scopes | scope definitions; sub-filters derived from the catalogue |
-| Locked entries | the client mirror of `lockbox.mjs` — both lock kinds, one prompt |
-| Project model | `normalize()`, the one place a record becomes a view model |
-| Placement | computed **once** at boot; recomputing it would make markers jump |
-| Topbar / field / feed / sidebar | the four render surfaces |
-| Scroll-driven paint | one rAF pass: bloom, sidebar slide, active band |
-| Mobile | the phone stage and the peek sheet |
-| Router | hash → scope + sub-filter + optional focus |

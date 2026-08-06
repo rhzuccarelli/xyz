@@ -1,0 +1,15 @@
+I want to explore some changes in this website.
+
+https://github.com/rhzuccarelli/xyz.git
+
+The idea is to keep types, dimensions, almost everything just reorganize a bit.
+
+1. In the work page can you try to put the title of the page, and the menu as bar in the top. Leave the OP and description module at the side as it is. Keep the rest of the page as it is.
+
+2. In the work page, below the description module could you render a grid exactly like the one in the archive page, but put it only in the side bar, and use it as a locator to know in which project you are. So when you are scrolling down through the work the description module will be actualizing as the grid. Maybe this grid should be in the same style of the archive grid but tinier. Kind of locator. Can you make the locator grid fixed size and more look like the grid from the archive. Maybe you can make a fixed window of 3x7 blocks, with every block is a project. So if there are more projects you can move this grid, is like the locator is like a window of the grid, so the window moves to see to put in the center of the grid the project you are visualizing. Also introducing empty block in between projects gives the same vibe as the archive grid.
+
+3. Can you replicate this system for the Archive. But in this case keep the grid and the index at the top as it is now. Also put the menu bar at the top horizontally.
+
+4. Can you redesign the shop pages. It should show the first pictures of the projects not the icons.
+
+5. In the landing page keep the grid with the links and the projects as it is. The only thing is to add a kind of simple text in the top bar with the name, version of the page, time, and something creative that you may think interesting or a easter egg

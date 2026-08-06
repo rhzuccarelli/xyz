@@ -40,7 +40,7 @@ const soundsDir = resolve(root, 'sounds');
 const MODULES = ['design', 'furniture', 'engineering', 'music', 'art'];
 const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.tif', '.gif']);
 const STATUSES = ['draft', 'published', 'locked'];
-const SURFACES = ['landing', 'work/engineering', 'work/product'];
+const SURFACES = ['landing', 'work/engineering', 'work/product', 'own/furniture', 'own/editions'];
 const PLAINTEXT_FIELDS = ['title', 'subtitle', 'slug', 'date', 'tags', 'company', 'description', 'media'];
 
 // Fields a partial lock can hide. Media paths are nested; everything else is a
@@ -418,6 +418,9 @@ function validateEntry(p, idx, ids, slugs) {
       });
     }
   }
+  if (m.audio != null && m.waveIndex == null) {
+    errors.push(`${where}: media.audio set but media.waveIndex is null`);
+  }
   return errors;
 }
 
@@ -580,6 +583,11 @@ async function cmdAdd() {
     // are referenced in place). Audio stays a plain path into sounds/.
     const coverRaw = await ask('media.cover (file to copy into images/, or blank):');
     const audio = (await ask('media.audio (path or blank):')) || null;
+    let waveIndex = null;
+    if (audio) {
+      const wi = await ask('media.waveIndex (0–9):', '0');
+      waveIndex = Number.isFinite(parseInt(wi, 10)) ? parseInt(wi, 10) : 0;
+    }
     const galleryRaw = await ask('media.gallery (comma-separated files to copy into images/, blank for none):');
     const gallerySources = galleryRaw
       ? galleryRaw.split(',').map(s => s.trim()).filter(Boolean)
@@ -616,7 +624,7 @@ async function cmdAdd() {
       order: null,
       ...(company ? { company } : {}),
       description: description.replace(/\\n/g, '\n'),
-      media: { cover, gallery, audio },
+      media: { cover, gallery, audio, waveIndex },
     };
 
     projects.push(entry);
