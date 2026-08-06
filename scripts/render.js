@@ -64,12 +64,28 @@ function pageScrollTo(opts) {
     if (docScrolls()) window.scrollTo(opts);
     else mainEl.scrollTo(opts);
 }
-// Park at the top with no animation. The scrollers carry `scroll-behavior:
-// smooth`, so both scrollTo() and a bare `scrollTop = 0` glide there — which
-// means a page that mounts at the top paints several frames still reading as
-// "scrolled down". Only an explicit 'instant' overrides the stylesheet.
+// Scroll without animating, whatever the stylesheet says.
+//
+// There is no scroll option that reliably means "jump". `behavior: 'auto'` —
+// the default, and what every mount-time reset in this file used — does not
+// mean instant; it means *use the CSS scroll-behavior*, and both scrollers
+// carry `scroll-behavior: smooth`. So a page mounting at the top glided there
+// from wherever the last route was left, and "↑ back to grid" out of a deep
+// archive entry visibly scrolled the new page up. `behavior: 'instant'` is no
+// better: Chromium honours it, other engines (Safari) fold it back into 'auto'
+// and glide anyway. An inline scroll-behavior outranks the sheet everywhere,
+// so that is what a jump has to be.
+function withoutScrollAnimation(el, scroll) {
+    const prev = el.style.scrollBehavior;
+    el.style.scrollBehavior = 'auto';
+    scroll();                    // the used value is read as the scroll starts…
+    el.style.scrollBehavior = prev;   // …so restoring right after is safe
+}
+
+// Park at the top, now, with no glide.
 function pageJumpTop() {
-    pageScrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (docScrolls()) withoutScrollAnimation(document.documentElement, () => window.scrollTo(0, 0));
+    else withoutScrollAnimation(mainEl, () => { mainEl.scrollTop = 0; });
 }
 
 // Let an element take its new state without animating into it — for the frame
@@ -1607,8 +1623,12 @@ let pendingShopPopup = false;
 // restore it on arrival — the target is itself a snap point, so the position
 // holds and the bar-relative landing is preserved.
 function scrollMainTo(top, smooth) {
-    if (!smooth || getComputedStyle(mainEl).scrollSnapType === 'none') {
-        mainEl.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    if (!smooth) {
+        withoutScrollAnimation(mainEl, () => { mainEl.scrollTop = top; });
+        return;
+    }
+    if (getComputedStyle(mainEl).scrollSnapType === 'none') {
+        mainEl.scrollTo({ top, behavior: 'smooth' });
         return;
     }
     mainEl.style.scrollSnapType = 'none';
@@ -1636,7 +1656,9 @@ function scrollToFeedEntry(id, smooth = true) {
         // Document scroller (mobile): land below the sticky top bar.
         const bar = document.querySelector('.sidebar');
         const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - barH, behavior: smooth ? 'smooth' : 'auto' });
+        const y = el.getBoundingClientRect().top + window.scrollY - barH;
+        if (smooth) window.scrollTo({ top: y, behavior: 'smooth' });
+        else withoutScrollAnimation(document.documentElement, () => window.scrollTo(0, y));
     } else {
         // Desktop scroller: measure from live rects — the feed is its own
         // positioning context, so el.offsetTop is measured against the feed
@@ -2844,7 +2866,7 @@ function renderPlate() {
 
     // Fold the sea, then settle the derived state once layout is measured.
     plateArchive(false, true);
-    pageScrollTo({ top: 0 });
+    pageJumpTop();
     requestAnimationFrame(() => { platePaint(); requestAnimationFrame(platePaint); });
     setTimeout(platePaint, 160);
 
@@ -2878,7 +2900,7 @@ function renderHomepage() {
     NAV_LINKS.forEach(l => gridItems.push(l));
     mountLattice(homeSection.querySelector('.grid'), gridItems);
 
-    pageScrollTo({ top: 0 });
+    pageJumpTop();
 }
 
 // Mobile work page: a vertical stack of landscape image cards, one per project.
@@ -2966,7 +2988,7 @@ function renderWorkSection(slug) {
     if (isMobile()) {
         homeProjects = projects.map(toGridProject);   // drives the sheet's prev/next
         renderWorkMobileGrid(projects, slug === 'all' ? 'No work entries yet.' : 'No entries yet.');
-        pageScrollTo({ top: 0 });
+        pageJumpTop();
         return;
     }
 
@@ -3009,7 +3031,7 @@ function renderWorkSection(slug) {
         requestAnimationFrame(() => requestAnimationFrame(jump));
         setTimeout(jump, 160);
     } else {
-        pageScrollTo({ top: 0 });
+        pageJumpTop();
     }
 }
 
@@ -3118,7 +3140,7 @@ function renderArchive(filter, view, scrollTo) {
         updateViewToggle(null, filter, false);
         // Deep-link straight to a project (#/archive/p/<id>) opens its sheet.
         if (scrollTo) openOverlayById(scrollTo);
-        pageScrollTo({ top: 0 });
+        pageJumpTop();
         return;
     }
 
@@ -3161,7 +3183,7 @@ function renderArchive(filter, view, scrollTo) {
         requestAnimationFrame(() => requestAnimationFrame(jump));
         setTimeout(jump, 160);
     } else {
-        pageScrollTo({ top: 0 });
+        pageJumpTop();
     }
 }
 
@@ -3269,7 +3291,7 @@ function renderShop() {
 
     const room = indexSection.querySelector('.shop-room');
     const floor = room && room.querySelector('.s3-floor');
-    if (!room || !floor) { pageScrollTo({ top: 0 }); return; }
+    if (!room || !floor) { pageJumpTop(); return; }
     room.hidden = false;
 
     const items = shopProjects();
@@ -3312,7 +3334,7 @@ function renderShop() {
 
     bindShopRoomDoor(room);
 
-    pageScrollTo({ top: 0 });
+    pageJumpTop();
 }
 
 function renderUnlock() {
@@ -3321,7 +3343,7 @@ function renderUnlock() {
     unlockSection.hidden = false;
     setActiveSection('unlock');
     setSidebarMode('landing', null);
-    pageScrollTo({ top: 0 });
+    pageJumpTop();
     const input = unlockSection.querySelector('.unlock-input');
     if (input) { input.value = ''; input.focus(); }
     const status = unlockSection.querySelector('.unlock-status');
