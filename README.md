@@ -11,13 +11,9 @@ less of the same field:
 - **Work** — a larger island around it. Client work and collaborations.
 - **Archive** — the full 15 × 9 rectangle. Everything.
 
-The field zooms so that whatever is lit fits the screen, which makes the
+The field zooms so that whatever is lit fills the screen, which makes the
 nesting literal: the further out the territory reaches, the further back the
-camera stands. The fit stops at a 116px cell — past that a marker reads as a
-poster rather than a tile — and the rest stays margin.
-
-Each marker states its id and title at rest; hovering raises the title to full
-ink and brings its year in.
+camera stands.
 
 Each scope is geometrically a superset of the one before it, so switching
 scope reads as territory growing outward from one centre rather than a page
