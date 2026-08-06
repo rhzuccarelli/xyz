@@ -686,6 +686,54 @@ function paintField(animate) {
         blurb ? `${count(visible.length)} · ${blurb}` : count(visible.length);
     gridSection.querySelector('.gs-down').textContent = `↓ ${count(visible.length)} in the feed`;
     gridSection.querySelector('.gs-down').hidden = visible.length === 0;
+
+    paintZoom();
+}
+
+// Zoom the field so the *lit* territory fills the stage, rather than sitting as
+// a small blob adrift in the middle of a 15 × 9 grid that is mostly folded
+// away. Highlights ends up close to twice the size of Archive, which is the
+// nested reading made literal: the further out the territory reaches, the
+// further back the camera stands.
+//
+// The whole field is transformed rather than the cell resized, so the change is
+// a composited scale (cheap, and it animates on the house curve alongside the
+// fold). Hairlines divide the zoom back out so they stay one pixel at any size.
+const MAX_ZOOM = 2;
+
+function paintZoom() {
+    const mask = scope.mask;
+    let r0 = ROWS, r1 = -1, c0 = COLS, c1 = -1;
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (!inMask(mask, r, c)) continue;
+            if (r < r0) r0 = r;
+            if (r > r1) r1 = r;
+            if (c < c0) c0 = c;
+            if (c > c1) c1 = c;
+        }
+    }
+    if (r1 < 0) { gridEl.style.transform = ''; return; }
+
+    // offsetWidth, not a bounding rect: it reports the *layout* width, so the
+    // measurement is not fed back through the transform already on the field.
+    const cell = gridEl.offsetWidth / COLS;
+    if (!cell) return;
+    const padX = 40, padY = 64;   // the stage's own padding, doubled
+    const zoom = Math.min(
+        MAX_ZOOM,
+        (gridSection.clientWidth - padX) / ((c1 - c0 + 1) * cell),
+        (gridSection.clientHeight - padY) / ((r1 - r0 + 1) * cell),
+    );
+
+    // The field is centred in the stage, so shift it by the offset between the
+    // field's centre and the lit territory's — otherwise an off-centre mask
+    // (which every organic silhouette is) would zoom about the wrong point.
+    const dx = ((c0 + c1 + 1) / 2 - COLS / 2) * cell * zoom;
+    const dy = ((r0 + r1 + 1) / 2 - ROWS / 2) * cell * zoom;
+
+    gridEl.style.setProperty('--zoom', zoom.toFixed(4));
+    gridEl.style.transform = `translate(${-dx}px, ${-dy}px) scale(${zoom.toFixed(4)})`;
 }
 
 function stateLabel() {
@@ -713,36 +761,25 @@ function paintHere() {
    The feed
    ============================================================ */
 
-// Panel order, as designed: the photographs first, then the cover drawing, then
-// the notes. A project with no photos does not repeat its cover.
+// The carousel is photographs, full stop. The cover drawing and the notes are
+// already on screen beside the band — the drawing in the field marker and the
+// INDEX, the copy in the sidebar — so repeating them as panels only made the
+// ribbon longer without adding anything to look at.
+//
+// An entry with no photographs falls back to its cover, so a band is never an
+// empty rectangle.
 function bandPanels(p) {
-    const panels = p.gallery.map(g => ({ kind: g.type, src: g.src, alt: g.alt }));
-    if (p.cover) panels.push({ kind: p.gallery.length ? 'cover' : 'image', src: p.cover, alt: p.title });
-    const notes = [p.subtitle, p.description].filter(Boolean).join('\n\n');
-    if (notes || p.company || p.forSale) panels.push({ kind: 'notes', text: notes, company: p.company, forSale: p.forSale });
-    return panels;
+    if (p.gallery.length) return p.gallery.map(g => ({ kind: g.type, src: g.src, alt: g.alt }));
+    return p.cover ? [{ kind: 'image', src: p.cover, alt: p.title }] : [];
 }
 
 function panelHTML(panel) {
-    if (panel.kind === 'notes') {
-        const buy = panel.forSale && panel.forSale.url
-            ? `<a class="buy-button" href="${escapeHtml(panel.forSale.url)}" target="_blank" rel="noopener noreferrer">`
-              + `BUY${panel.forSale.price ? ` · ${escapeHtml(panel.forSale.price)}` : ''}</a>`
-            : '';
-        return `<div class="panel is-notes"><div class="notes">`
-            + `<span class="notes-label">NOTES</span>`
-            + `<p class="notes-body">${proseHTML(panel.text)}</p>`
-            + (panel.company ? `<p class="notes-credit">${proseHTML(panel.company)}</p>` : '')
-            + (buy ? `<p class="notes-buy">${buy}</p>` : '')
-            + `</div></div>`;
-    }
-    const cls = panel.kind === 'cover' ? 'panel is-cover' : 'panel';
     const media = panel.kind === 'video'
         ? `<video src="${escapeHtml(panel.src)}" autoplay muted loop playsinline preload="metadata" aria-label="${escapeHtml(panel.alt)}"></video>`
         // Eager: panels are content-sized, so a lazy image starts 0px wide,
         // never intersects the viewport and never loads — truncating the band.
         : `<img src="${escapeHtml(panel.src)}" alt="${escapeHtml(panel.alt)}" loading="eager" decoding="async" />`;
-    return `<div class="${cls}">${media}</div>`;
+    return `<div class="panel">${media}</div>`;
 }
 
 function buildFeed() {
@@ -788,6 +825,13 @@ function jumpTo(id) {
    Sidebar
    ============================================================ */
 
+function buyHTML(forSale) {
+    if (!forSale || !forSale.url) return '';
+    return `<a class="buy-button" href="${escapeHtml(forSale.url)}" target="_blank" rel="noopener noreferrer">`
+        + `BUY${forSale.price ? ` · ${escapeHtml(forSale.price)}` : ''}</a>`
+        + (forSale.note ? `<span class="buy-note">${escapeHtml(forSale.note)}</span>` : '');
+}
+
 function paintSidebar() {
     const p = projects.find(x => x.id === activeId) || visible[0] || projects[0];
     const box = sidebarEl.querySelector('.sb-entry');
@@ -800,7 +844,9 @@ function paintSidebar() {
         + `<span class="sb-title">${escapeHtml(p.title)}</span>`
         + `<p class="sb-meta">${escapeHtml(meta)}</p>`
         + (p.subtitle ? `<p class="sb-subtitle">${proseHTML(p.subtitle)}</p>` : '')
-        + (p.description ? `<p class="sb-desc">${proseHTML(p.description)}</p>` : '');
+        + (p.description ? `<p class="sb-desc">${proseHTML(p.description)}</p>` : '')
+        + (p.company ? `<p class="sb-credit">${proseHTML(p.company)}</p>` : '')
+        + (p.forSale ? `<p class="sb-buy">${buyHTML(p.forSale)}</p>` : '');
 
     paintIndex(p.id);
 }
@@ -987,11 +1033,8 @@ function openSheet(id) {
     if (!p) return;
     sheetId = id;
     const shell = document.getElementById('sheet');
-    const panels = bandPanels(p).filter(x => x.kind !== 'notes');
-    const buy = p.forSale && p.forSale.url
-        ? `<a class="buy-button" href="${escapeHtml(p.forSale.url)}" target="_blank" rel="noopener noreferrer">`
-          + `BUY${p.forSale.price ? ` · ${escapeHtml(p.forSale.price)}` : ''}</a>`
-        : '';
+    const panels = bandPanels(p);
+    const buy = buyHTML(p.forSale);
     shell.innerHTML =
         `<div class="sheet-scrim"></div>`
         + `<div class="sheet-card">`
@@ -1108,16 +1151,27 @@ function bindEvents() {
         if (nav) navSheet(Number(nav.dataset.sheetNav));
     });
 
-    // Crossing the mobile breakpoint swaps which stage is mounted.
+    // The zoom is measured against the stage, and the stage widens by 240px as
+    // the sidebar retracts — so re-measure once that slide has landed, or a
+    // scope switched from inside the feed zooms to the narrower stage.
+    sidebarEl.addEventListener('transitionend', e => {
+        if (e.propertyName === 'margin-left') paintZoom();
+    });
+
+    // Crossing the mobile breakpoint swaps which stage is mounted; any other
+    // resize just needs the field re-fitted.
     let resizeTimer = null;
     let wasMobile = isMobile();
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-            if (isMobile() === wasMobile) return;
-            wasMobile = isMobile();
-            closeSheet();
-            applyRoute();
+            if (isMobile() !== wasMobile) {
+                wasMobile = isMobile();
+                closeSheet();
+                applyRoute();
+            } else if (!isMobile()) {
+                paintZoom();
+            }
         }, 150);
     }, { passive: true });
 
