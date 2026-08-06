@@ -231,6 +231,10 @@
         cursor: pointer;
     }
 
+    /* The panels are sized for a full-height desktop band — on a phone the
+       cover and notes plates need to fit the screen instead. */
+    .sheet-ribbon .panel.is-cover { flex: 0 0 86vw; padding: 10%; }
+
     /* ---- footer ---- */
 
     .m-footer {

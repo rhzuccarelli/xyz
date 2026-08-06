@@ -252,28 +252,14 @@ body.in-feed .sidebar { margin-left: 0; }
     color: var(--prose);
 }
 
-.sb-desc {
+.sb-desc,
+.sb-credit {
     margin-top: 12px;
     font-size: 0.85em;
     line-height: 1.6;
     color: var(--body);
     text-wrap: pretty;
     white-space: pre-line;
-}
-
-.sb-credit {
-    margin-top: 14px;
-    font-size: 0.78em;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-}
-
-.sb-buy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-    margin-top: 16px;
 }
 
 /* The INDEX: a sparse map of the scope rather than a dense list. */
@@ -360,25 +346,19 @@ body.in-feed .sidebar { margin-left: 0; }
 
 .field {
     --pcell: min(92px, calc((100vw - 60px) / 15), calc((100svh - 150px) / 9));
-    /* render.js scales the field so the lit territory fills the stage; the
-       hairline divides that back out so it is one pixel at any zoom. */
-    --zoom: 1;
-    --hair: calc(1px / var(--zoom));
     display: grid;
     grid-template-columns: repeat(15, var(--pcell));
     width: calc(var(--pcell) * 15);
     margin: 0 auto;
     font-family: var(--field-mono);
     color: var(--ink-field);
-    transform-origin: center center;
-    transition: transform 0.5s var(--curve);
 }
 
 .cell {
     position: relative;
     aspect-ratio: 1 / 1;
-    border-right: var(--hair) solid var(--line);
-    border-bottom: var(--hair) solid var(--line);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
     backface-visibility: hidden;
     /* Folded away by default; the lit rule below unfolds it. */
     opacity: 0;
@@ -395,8 +375,8 @@ body.in-feed .sidebar { margin-left: 0; }
     transition: background 0.3s var(--curve), opacity 0.42s ease, transform 0.5s var(--curve);
 }
 
-.cell.edge-top { border-top: var(--hair) solid var(--line); }
-.cell.edge-left { border-left: var(--hair) solid var(--line); }
+.cell.edge-top { border-top: 1px solid var(--line); }
+.cell.edge-left { border-left: 1px solid var(--line); }
 
 .cell > * { display: none; }
 .cell.has-marker > * { display: flex; }
@@ -577,10 +557,6 @@ body.in-feed .sidebar { margin-left: 0; }
    stepping is animated in render.js instead. */
 .band-track {
     display: flex;
-    /* `safe` centring: a short ribbon sits in the middle of the band instead of
-       hugging the left edge, but one that overflows falls back to start — plain
-       `center` would put its first panel out of scroll reach. */
-    justify-content: safe center;
     height: 100%;
     overflow-x: auto;
     overflow-y: hidden;
@@ -605,6 +581,50 @@ body.in-feed .sidebar { margin-left: 0; }
     object-fit: contain;
     display: block;
 }
+
+/* The cover drawing is a plate, not a photograph — give it a fixed width and
+   room to breathe rather than letting it fill the band. */
+.panel.is-cover {
+    flex: 0 0 min(560px, 70vw);
+    padding: 6%;
+}
+
+.panel.is-cover img {
+    width: 100%;
+    height: 100%;
+}
+
+.panel.is-notes {
+    flex: 0 0 min(560px, 80vw);
+    padding: clamp(28px, 6vw, 80px);
+    justify-content: flex-start;
+}
+
+.notes { max-width: 56ch; }
+
+.notes-label {
+    display: block;
+    margin-bottom: 14px;
+    font-size: 0.78em;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+}
+
+.notes-body {
+    font-size: clamp(12px, 1.1vw, 15px);
+    line-height: 1.5;
+    text-wrap: pretty;
+    white-space: pre-line;
+}
+
+.notes-credit {
+    margin-top: 20px;
+    font-size: 0.78em;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.notes-buy { margin-top: 20px; }
 
 .band-arrow {
     position: absolute;
@@ -653,11 +673,6 @@ body.in-feed .sidebar { margin-left: 0; }
 }
 
 .buy-button:hover { background: var(--ink); color: var(--paper); }
-
-.buy-note {
-    font-size: 0.78em;
-    color: var(--muted);
-}
 
 /* ============================================================
    Locked entries
