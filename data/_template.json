@@ -15,10 +15,9 @@
     "gallery": [
       { "src": "images/something-01.avif", "alt": "alt text per image" }
     ],
-    "audio": null,
-    "waveIndex": null
+    "audio": null
   },
-  "surface": ["work/engineering", "own/furniture"],
+  "surface": ["landing", "work/engineering"],
   "forSale": {
     "url": "https://buy.stripe.com/your_payment_link",
     "price": "€12",

@@ -34,8 +34,7 @@
           "alt": ""
         }
       ],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     },
     "surface": [
       "landing",
@@ -68,8 +67,7 @@
           "alt": ""
         }
       ],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     },
     "surface": [
       "landing",
@@ -102,8 +100,7 @@
           "alt": ""
         }
       ],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     },
     "surface": [
       "landing",
@@ -132,8 +129,7 @@
           "alt": ""
         }
       ],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     },
     "surface": [
       "landing"
@@ -167,8 +163,7 @@
           "alt": ""
         }
       ],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     },
     "surface": [
       "landing",
@@ -189,8 +184,7 @@
     "media": {
       "cover": "images/006-ENG.svg",
       "gallery": [],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     },
     "surface": [
       "landing",
@@ -248,8 +242,7 @@
           "alt": "Curtain Wall"
         }
       ],
-      "audio": null,
-      "waveIndex": null
+      "audio": null
     }
   }
 ]

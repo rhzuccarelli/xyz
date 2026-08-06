@@ -140,7 +140,6 @@
 
     /* Conditional blocks */
     #for-sale-fields { margin-top: 12px; }
-    #wave-row { margin-top: 0; }
 
     /* Errors */
     .error { color: #c0392b; font-size: 0.82em; margin-top: 4px; }
@@ -269,10 +268,8 @@
             <label class="check-row"><input type="checkbox" value="landing" /><span>landing</span></label>
             <label class="check-row"><input type="checkbox" value="work/engineering" /><span>work/engineering</span></label>
             <label class="check-row"><input type="checkbox" value="work/product" /><span>work/product</span></label>
-            <label class="check-row"><input type="checkbox" value="own/furniture" /><span>own/furniture</span></label>
-            <label class="check-row"><input type="checkbox" value="own/editions" /><span>own/editions</span></label>
           </div>
-          <div class="hint" style="margin-top:8px">which middle-layer pages show this entry</div>
+          <div class="hint" style="margin-top:8px">landing puts the entry in Highlights; work/* puts it in Work. Every entry is in the Archive.</div>
         </div>
       </div>
 
@@ -297,16 +294,6 @@
           <input type="file" id="f-audio" accept=".mp3,audio/*" />
         </div>
 
-        <div class="field" id="wave-row" style="display:none">
-          <label for="f-wave">Waveform Index</label>
-          <select id="f-wave">
-            <option>0</option><option>1</option><option>2</option>
-            <option>3</option><option>4</option><option>5</option>
-            <option>6</option><option>7</option><option>8</option>
-            <option>9</option>
-          </select>
-          <div class="hint">0–9 — selects the procedural waveform animation</div>
-        </div>
       </div>
 
       <!-- FOR SALE -->
@@ -398,10 +385,6 @@
       document.getElementById('f-slug').value = slugify(e.target.value);
     });
 
-    document.getElementById('f-audio').addEventListener('change', e => {
-      document.getElementById('wave-row').style.display = e.target.files.length ? 'block' : 'none';
-    });
-
     document.getElementById('f-forsale-toggle').addEventListener('change', e => {
       document.getElementById('for-sale-fields').style.display = e.target.checked ? 'block' : 'none';
     });
@@ -475,7 +458,6 @@
       const coverFile    = document.getElementById('f-cover').files[0] || null;
       const galleryFiles = Array.from(document.getElementById('f-gallery').files);
       const audioFile    = document.getElementById('f-audio').files[0] || null;
-      const waveIndex    = audioFile ? parseInt(document.getElementById('f-wave').value, 10) : null;
 
       const forSaleOn    = document.getElementById('f-forsale-toggle').checked;
       const forSaleUrl   = document.getElementById('f-forsale-url').value.trim();
@@ -487,7 +469,6 @@
       if (!title) errors.push('title is required');
       if (!id || !/^\d{3}-[A-Z]{3}$/.test(id)) errors.push('id must match NNN-XXX (e.g. 004-MUS)');
       if (date && !/^\d{4}(-\d{2})?$/.test(date)) errors.push('date must be YYYY or YYYY-MM');
-      if (audioFile && (waveIndex < 0 || waveIndex > 9)) errors.push('waveIndex must be 0–9');
       if (forSaleOn && !forSaleUrl.startsWith('https://')) errors.push('forSale.url must start with https://');
       if (errors.length) { showErrors(errors); return; }
 
@@ -515,7 +496,7 @@
         order,
         description,
         ...(company ? { company } : {}),
-        media: { cover, gallery, audio, waveIndex },
+        media: { cover, gallery, audio },
         ...(surface.length ? { surface } : {}),
         ...(forSaleOn ? { forSale: {
           url: forSaleUrl,

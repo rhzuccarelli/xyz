@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>zuccarelli.xyz</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="mobile.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <!-- Boot veil: hold the layout invisible until the first render paints, so
-         the bare sidebar menu never flashes before the grid appears. render.js
-         removes .booting once it has rendered; the JS-only class keeps no-JS
-         visitors from being stuck behind it. -->
+         the empty shell never flashes before the field appears. render.js drops
+         .booting once it has rendered; the JS-only class keeps no-JS visitors
+         from being stuck behind it. -->
     <style>
         html.booting .layout { opacity: 0; }
         .layout { opacity: 1; transition: opacity 0.3s ease; }
@@ -22,297 +22,97 @@
 </head>
 <body>
 <div class="layout">
-    <!-- Full-width page bar: spans the whole viewport, a sibling ABOVE the
-         sidebar row (not inside the scroller). Brand rides left and always
-         shows; the nav rides right and fades in as you scroll into the feed
-         (driven by render.js on the merged plate; always lit elsewhere).
-         Hidden on mobile (the sidebar is the bar there). -->
-    <header class="topbar" aria-label="page navigation">
-        <span class="tb-brand">
-            <span class="tb-name"><a href="#/" class="tb-home-link">ZUCCARELLI</a><button type="button" class="brand-egg" aria-label="plot cartesian grid" aria-pressed="false" title="plot a grid">.XYZ</button></span>
-            <span class="tb-version">v2026.07</span>
-            <span class="tb-clock" aria-hidden="true"></span>
-        </span>
-        <!-- Archive read-out: shown only while the plate's archive is flooded
-             open (body.plate-archive). It rides in the bar rather than floating
-             over the field, so it can never print across the grid. -->
-        <span class="tb-arch" aria-live="polite">
-            <span class="tb-arch-title">ARCHIVE</span>
-            <span class="tb-arch-count"></span>
-            <span class="tb-arch-hint"><span class="a-kbd">esc</span> close</span>
-        </span>
-        <nav class="tb-nav">
-            <a href="#/" class="tb-back">↑ back to grid</a>
-            <span class="tb-group" data-tb="work">
-                <a href="#/work" class="tb-top">WORK</a>
-                <span class="tb-sublinks">
-                    <a href="#/work/engineering" class="tb-sub">Engineering</a>
-                    <a href="#/work/product" class="tb-sub">Product</a>
-                </span>
+
+    <!-- The bar does not navigate away — it lights more or less of the same
+         field. Row 1 is the wordmark and the three scopes; row 2 is the scope's
+         sub-filters, and is absent for Highlights (which has none). -->
+    <header class="topbar">
+        <div class="tb-row">
+            <span class="tb-brand">
+                <span class="tb-name">ZUCCARELLI<button type="button" class="tb-egg" aria-label="plot a cartesian grid" aria-pressed="false" title="plot a grid">.XYZ</button></span>
+                <span class="tb-version"></span>
+                <span class="tb-clock" aria-hidden="true"></span>
             </span>
-            <span class="tb-group" data-tb="archive">
-                <a href="#/archive" class="tb-top">ARCHIVE</a>
-                <span class="tb-sublinks">
-                    <span class="tb-modlabel">XY-</span>
-                    <a href="#/archive/m/design" class="module-filter tb-sub" data-module="design">Design</a>
-                    <a href="#/archive/m/furniture" class="module-filter tb-sub" data-module="furniture">Furniture</a>
-                    <a href="#/archive/m/engineering" class="module-filter tb-sub" data-module="engineering">Engineering</a>
-                    <span class="tb-modlabel">-YZ</span>
-                    <a href="#/archive/m/music" class="module-filter tb-sub" data-module="music">Music</a>
-                    <a href="#/archive/m/art" class="module-filter tb-sub" data-module="art">Art</a>
-                </span>
-            </span>
-        </nav>
+            <a href="#" class="tb-back">&uarr; back to grid</a>
+            <nav class="tb-scopes" aria-label="scope"></nav>
+        </div>
+        <div class="tb-chips" hidden></div>
     </header>
 
     <div class="layout-body">
-    <aside class="sidebar">
-        <ul>
-            <li>
-                <a href="#/" class="menu-toggle home-link" data-target="home-desc">ZUCCARELLI<span class="brand-egg" role="button" tabindex="0" aria-label="plot cartesian grid" aria-pressed="false" title="plot a grid">.XYZ</span></a>
-            </li>
 
-            <li class="menu-section sb-section" data-section="work">
-                <button type="button" class="menu-toggle menu-top" data-target="work-sub" aria-expanded="false">WORK</button>
-                <ul class="submenu" id="work-sub">
-                    <li><a href="#/work/engineering">Engineering</a></li>
-                    <li><a href="#/work/product">Product</a></li>
-                </ul>
-            </li>
+        <!-- Slides in from the left once the visitor is past the field: the
+             entry they are reading, and an INDEX of the whole scope. -->
+        <aside class="sidebar">
+            <div class="sb-entry"></div>
+            <div class="sb-index">
+                <p class="sb-index-label">INDEX</p>
+                <div class="sb-index-grid"></div>
+            </div>
+            <div class="sb-foot"><p class="sb-copy">&copy; zuccarelli 2026</p></div>
+        </aside>
 
-            <li class="menu-section sb-section" data-section="own">
-                <a href="#/own" class="menu-top">SHOP</a>
-            </li>
+        <main class="scroller">
 
-            <li class="menu-section sb-section" data-section="archive">
-                <a href="#/archive" class="menu-top">ARCHIVE</a>
-                <div class="archive-subnav">
-                    <button type="button" class="menu-toggle" data-target="XY-desc" aria-expanded="false">XY-</button>
-                    <div class="menu-desc" id="XY-desc">
-                        <ul class="submenu">
-                            <li><a href="#/archive/m/design" class="module-filter" data-module="design">Design</a></li>
-                            <li><a href="#/archive/m/furniture" class="module-filter" data-module="furniture">Furniture</a></li>
-                            <li><a href="#/archive/m/engineering" class="module-filter" data-module="engineering">Engineering</a></li>
-                        </ul>
-                    </div>
-                    <button type="button" class="menu-toggle" data-target="YZ-desc" aria-expanded="false">-YZ</button>
-                    <div class="menu-desc" id="YZ-desc">
-                        <ul class="submenu">
-                            <li><a href="#/archive/m/music" class="module-filter" data-module="music">Music Spin</a></li>
-                            <li><a href="#/archive/m/art" class="module-filter" data-module="art">Art</a></li>
-                        </ul>
-                    </div>
+            <section id="grid" class="grid-stage">
+                <div class="gs-state">
+                    <span class="gs-name"></span>
+                    <span class="gs-count"></span>
                 </div>
-            </li>
-        </ul>
-
-        <div class="note-block" id="home-shortcuts">
-            <p class="note">Shortcuts</p>
-            <div class="a-shortcuts">
-                <span class="a-kbd">←→</span><span>step</span>
-                <span class="a-kbd">↑↓</span><span>traverse</span>
-                <span class="a-kbd">↵</span><span>open</span>
-                <span class="a-kbd">esc</span><span>close</span>
-            </div>
-        </div>
-
-        <!-- Locator: a tiny archive-style grid that tracks the project you're
-             scrolled to (Work + Archive). Shown by JS; desktop-only. Sits
-             above the live caption. -->
-        <div class="locator" aria-hidden="true">
-            <p class="locator-label">INDEX</p>
-            <div class="locator-viewport">
-                <div class="locator-grid"></div>
-            </div>
-        </div>
-
-        <!-- Archive "back to grid" — sits just below the locator; revealed on
-             scroll into the feed (render.js). -->
-        <button type="button" class="archive-top" hidden aria-label="back to grid">↑ back to grid</button>
-
-        <!-- Work feed live caption — shown on #/work routes -->
-        <div class="work-caption" aria-live="polite">
-            <div class="wc-body"></div>
-        </div>
-
-        <div class="note-block">
-            <p class="copyright">&copy; zuccarelli 2026</p>
-        </div>
-
-        <div class="project-details hidden">
-            <h3 class="project-title"></h3>
-            <p class="project-module"></p>
-            <p class="project-description"></p>
-            <div class="project-buy"></div>
-        </div>
-
-    </aside>
-
-    <main class="main-content">
-        <section id="home" hidden data-screen-label="home">
-            <div class="home-centered">
-<div class="home-grid-col">
-                    <div class="home-grid-wrap lattice-wrap" data-dir="gallery">
-                        <div class="grid"></div>
-                    </div>
+                <div class="field"></div>
+                <div class="gs-legend" aria-hidden="true">
+                    <span><span class="kbd">&larr;&rarr;</span>step</span>
+                    <span><span class="kbd">&crarr;</span>open</span>
                 </div>
-            </div>
-            <!-- L2 city-map furniture: dresses the island frame. Shown only on
-                 the desktop city-map homepage (body.home-citymap). -->
-            <div class="map-furniture" aria-hidden="true">
-                <div class="mm-scale">
-                    <div class="mm-scale-bar">
-                        <span class="seg on"></span><span class="seg"></span><span class="seg on"></span><span class="seg"></span>
-                    </div>
-                    <div class="mm-scale-labels"><span>0</span><span>4 cells</span></div>
+                <button type="button" class="gs-down"></button>
+            </section>
+
+            <div class="feed"></div>
+
+            <!-- Phones get the same scopes as a lattice / card stack — see
+                 mobile.css and renderMobile(). -->
+            <div class="mobile-stage" hidden></div>
+
+            <!-- Shown only at phone widths, where the sidebar (which carries
+                 this on desktop) is not mounted. -->
+            <footer class="m-footer">
+                <span>&copy; zuccarelli 2026</span>
+                <a href="mailto:rh@zuccarelli.xyz">rh@zuccarelli.xyz</a>
+            </footer>
+
+            <section id="unlock" hidden>
+                <div class="unlock-stage">
+                    <form class="unlock-form" autocomplete="off">
+                        <input type="password" class="unlock-input" placeholder="passphrase" aria-label="passphrase" />
+                        <button type="submit" class="unlock-submit" aria-label="submit">&rarr;</button>
+                    </form>
+                    <p class="unlock-status" hidden></p>
+                    <a href="#/" class="unlock-back">&larr; back</a>
                 </div>
-                <div class="mm-coords"></div>
-            </div>
-        </section>
+            </section>
 
-        <section id="landing" hidden>
-            <div class="landing-stage">
-                <p class="landing-intro"></p>
-                <nav class="landing-doors"></nav>
-                <p class="landing-contact" hidden></p>
-            </div>
-        </section>
-
-        <section id="index" hidden>
-            <div class="section-header" hidden>
-                <p class="section-blurb"></p>
-                <p class="section-contact" hidden></p>
-            </div>
-            <div class="archive-notice" hidden></div>
-            <div class="project-list" hidden>
-                <div class="project-rows"></div>
-                <aside class="preview-pane">
-                    <div class="preview-pane-inner"></div>
-                </aside>
-            </div>
-            <div class="project-plane" hidden>
-                <!-- Grid view -->
-            </div>
-            <div class="feed" hidden>
-                <!-- Work feed: vertical scroll of full-entry slideshows -->
-            </div>
-            <div class="shop-grid" hidden>
-                <!-- Shop: one grid of objects, pictures not glyphs -->
-            </div>
-            <!-- Shop "The Room" (S3): a threshold you cross into a dim space of
-                 lit plinths. The door + header are static; .s3-floor is filled
-                 by renderShop(). -->
-            <div class="shop-room" hidden>
-                <div class="s3-door">
-                    <div class="s3-door-frame"><span class="knob"></span></div>
-                    <button type="button" class="s3-enter">Enter the shop</button>
-                    <div class="s3-door-note"></div>
-                </div>
-                <div class="s3-inner">
-                    <div class="s3-head">
-                        <span class="s3-h-title">The Shop</span>
-                        <span class="s3-h-note">Barcelona · ships worldwide</span>
-                    </div>
-                    <div class="s3-floor"></div>
-                </div>
-            </div>
-        </section>
-        <section id="detail" hidden>
-            <!-- A single project is rendered here when on the #/p/<id> route -->
-        </section>
-        <section id="unlock" hidden>
-            <div class="unlock-stage">
-                <form class="unlock-form" autocomplete="off">
-                    <input type="password" class="unlock-input" placeholder="passphrase" aria-label="passphrase" />
-                    <button type="submit" class="unlock-submit" aria-label="submit">&rarr;</button>
-                </form>
-                <p class="unlock-status note" hidden></p>
-                <a href="#/" class="unlock-back">&larr; back to home</a>
-            </div>
-        </section>
-    </main>
-    </div><!-- .layout-body -->
-
-</div>
-
-<!-- Easter egg overlay: a cartesian/blueprint grid toggled by the topbar ⊞.
-     Non-interactive (pointer-events:none); the read-out tracks the cursor. -->
-<div class="cartesian-grid" aria-hidden="true">
-    <span class="cart-readout">(0, 0)</span>
-</div>
-
-<audio id="audio" preload="auto"></audio>
-
-<div class="drawer-shell" id="home-drawer" aria-hidden="true">
-    <button class="drawer-scrim" aria-label="Close drawer" tabindex="-1"></button>
-    <div class="drawer" role="dialog" aria-modal="true" aria-label="Entry detail"></div>
-</div>
-
-<!-- Grid project preview popup (landing page) -->
-<div class="ovl-shell" id="home-overlay" role="dialog" aria-modal="true" aria-label="Project preview" hidden></div>
-
-<!-- Shop "coming soon" door popup: the SHOP link pops this instead of opening
-     the shelved room. Same brass doorway motif, one line of copy. -->
-<div class="shop-pop" id="shop-pop" role="dialog" aria-modal="true" aria-label="Shop" hidden>
-    <button type="button" class="shop-pop-scrim" data-shop-close aria-label="Close"></button>
-    <div class="shop-pop-panel">
-        <button type="button" class="shop-pop-close" data-shop-close aria-label="Close">&times;</button>
-        <div class="shop-pop-door">
-            <div class="s3-door-frame"><span class="knob"></span></div>
-        </div>
-        <p class="shop-pop-msg">The room is bare for now.<br />The workshop is not.</p>
+        </main>
     </div>
 </div>
 
+<!-- Mobile peek sheet: on a phone this is the full view of an entry. -->
+<div class="sheet-shell" id="sheet" role="dialog" aria-modal="true" aria-label="Project" hidden></div>
+
 <!-- Access-code prompt for partially locked entries. Opens in place when a
-     locked placeholder is clicked, so you never leave the page to unlock it. -->
+     locked plate or redaction bar is clicked, so nobody leaves the page. -->
 <div class="code-prompt" role="dialog" aria-modal="true" aria-label="Enter access code" hidden>
     <button type="button" class="code-prompt-close" aria-label="Close">&times;</button>
-    <p class="code-prompt-label note">This entry is partly hidden.</p>
+    <p class="code-prompt-label">This entry is partly hidden.</p>
     <form class="code-prompt-form unlock-form" autocomplete="off">
         <input type="password" class="unlock-input code-prompt-input" placeholder="access code" aria-label="access code" />
         <button type="submit" class="unlock-submit" aria-label="submit">&rarr;</button>
     </form>
-    <p class="code-prompt-status note" hidden></p>
+    <p class="code-prompt-status" hidden></p>
 </div>
 
-<!-- Script loading -->
-<script src="scripts/waveform.js"></script>
+<!-- Easter egg: a blueprint grid toggled by the wordmark's .XYZ. -->
+<div class="cartesian" aria-hidden="true"><span class="cart-readout">(0, 0)</span></div>
+
 <script src="scripts/render.js"></script>
-<script src="scripts/mobile.js"></script>
-
-<!-- Sidebar interactions: clicks update the route; the router does the rest -->
-<script>
-    // Homepage Work toggle: expands Engineering / Product inline
-    const homeWorkBtn = document.getElementById('home-work-btn');
-    if (homeWorkBtn) homeWorkBtn.addEventListener('click', function () {
-        const sub = document.getElementById('home-work-sub');
-        const opened = sub.classList.toggle('open');
-        this.setAttribute('aria-expanded', opened ? 'true' : 'false');
-    });
-
-    // Accordion expand/collapse for XY- / -YZ / About panels (purely visual)
-    document.querySelectorAll('.menu-toggle[data-target]').forEach(toggle => {
-        toggle.addEventListener('click', function (e) {
-            const targetId = this.getAttribute('data-target');
-            // home-desc / home-link goes to homepage; let the default href work
-            if (targetId === 'home-desc') return;
-            // On mobile, tapping WORK in the top nav navigates straight to
-            // #/work so the user lands on the work page and picks
-            // Engineering or Product from the sub-row there — rather than
-            // expanding a dropdown inside the current page's nav bar.
-            if (targetId === 'work-sub' && window.matchMedia('(max-width: 640px)').matches) {
-                location.hash = '#/work';
-                return;
-            }
-            e.preventDefault();
-            const desc = document.getElementById(targetId);
-            const opened = desc?.classList.toggle('open');
-            if (this.tagName === 'BUTTON') {
-                this.setAttribute('aria-expanded', opened ? 'true' : 'false');
-            }
-        });
-    });
-</script>
 </body>
 </html>

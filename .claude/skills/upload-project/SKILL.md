@@ -69,23 +69,21 @@ defaults and confirm.
 
 **Ask this explicitly — placement (`surface[]`)**
 
-Don't leave this to a default. Every entry lands in the full archive (`#/archive`);
-the question is whether it *also* surfaces on a curated landing page. Ask the user
-directly, in plain terms:
+Don't leave this to a default. The site is one page with three nested scopes —
+Highlights ⊂ Work ⊂ Archive — and every entry is in the Archive. `surface[]`
+decides whether it is *also* in the two narrower ones. Ask the user directly:
 
-> Should this show **only in the archive**, or **also on a landing page**? If a
-> landing page, which one — Work (Engineering / Product) or the Shop
-> (Furniture / Editions)?
+> Should this show in the **Archive only**, in **Work** (Engineering or
+> Product), and/or in **Highlights** (the curated set on the opening screen)?
 
-Map their answer to `surface[]` values (an entry can be on more than one):
+Map their answer to `surface[]` values (an entry can carry more than one):
 
 | User intent | `surface` value |
 | --- | --- |
 | Archive only (default) | *omit / empty* |
+| Highlights — the curated opening set (`#/`) | `landing` |
 | Work → Engineering (`#/work/engineering`) | `work/engineering` |
 | Work → Product (`#/work/product`) | `work/product` |
-| Shop → Furniture (`#/own`) | `own/furniture` |
-| Shop → Editions (`#/own`) | `own/editions` |
 
 Confirm the choice before moving on. It's applied after `add` in step 4 (the CLI
 doesn't prompt for it), but the *decision* belongs here so the user is never left
@@ -93,8 +91,8 @@ guessing where their project will appear.
 
 - Other advanced fields the CLI's `add` does **not** prompt for (handle in step 4):
   - `forSale` — `{ url, price?, note? }`. `url` must be an `https://` Stripe
-    Payment Link (or other hosted checkout). Implies the Shop; pair it with an
-    `own/*` surface if the user wants it on a landing page too.
+    Payment Link (or other hosted checkout). Renders a BUY link on the entry's
+    NOTES panel.
   - `order` — integer for manual pinning (lower = earlier).
 
 The full schema and field rules live in `README.md` (the schema table, around
@@ -227,18 +225,13 @@ order** (a blank line accepts the shown default):
 10. `description` — single line; use `\n` for breaks
 11. `media.cover` — path to copy into `images/`, or blank
 12. `media.audio` — path, or blank
-13. `media.waveIndex` — **only present if `media.audio` is non-blank** (0–9)
-14. `media.gallery` — comma-separated paths to copy into `images/`, or blank
-
-> Critical: include the `waveIndex` line **only** when audio is set. If there is
-> no audio, prompt 12's blank answer is followed directly by the gallery line.
+13. `media.gallery` — comma-separated paths to copy into `images/`, or blank
 
 Feed the answers with `printf '%s\n' …` rather than a here-doc — one quoted
 argument per prompt, `''` for a blank. This makes the field count explicit, so
 trailing blanks can't be miscounted (an off-by-one shifts every later answer).
 
-Example — music entry with subtitle, company, cover, audio, no gallery (14
-answers, includes `waveIndex`):
+Example — entry with subtitle, company, cover, audio, no gallery (13 answers):
 
 ```sh
 printf '%s\n' \
@@ -254,17 +247,16 @@ printf '%s\n' \
   'Free text. \n inserts a newline.' \
   '~/art/kava-cover.png' \
   'sounds/005-MUS.mp3' \
-  '7' \
   '' \
   | node scripts/projects.mjs add
 ```
 
-Example — no subtitle/company/media (11 answers, **no** `waveIndex` line):
+Example — no subtitle/company/media (13 answers, trailing blanks):
 
 ```sh
 printf '%s\n' \
   'design' '' 'Some Title' '' '' '2025' 'tag-a,tag-b' '' '' \
-  'A description.' '' '' '' \
+  'A description.' '' '' \
   | node scripts/projects.mjs add
 ```
 
@@ -284,8 +276,8 @@ reliable flow when there's audio:
    id shown by `add` is `NNN-<MOD>`, a zero-padded global sequence; the module
    suffixes are `DSG`/`FUR`/`ENG`/`MUS`/`ART`).
 2. Copy the audio file to `sounds/<id>.<ext>`.
-3. Run `add` and pass the **explicit id** (prompt 2, not blank), the
-   `sounds/<id>.<ext>` path as `media.audio`, and a `waveIndex` (0–9).
+3. Run `add` and pass the **explicit id** (prompt 2, not blank) and the
+   `sounds/<id>.<ext>` path as `media.audio`.
 
 Validation checks that the referenced audio file exists on disk, so the copy
 must happen before `validate`.
