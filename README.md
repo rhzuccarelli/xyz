@@ -11,6 +11,10 @@ less of the same field:
 - **Work** — a larger island around it. Client work and collaborations.
 - **Archive** — the full 15 × 9 rectangle. Everything.
 
+The field zooms so that whatever is lit fills the screen, which makes the
+nesting literal: the further out the territory reaches, the further back the
+camera stands.
+
 Each scope is geometrically a superset of the one before it, so switching
 scope reads as territory growing outward from one centre rather than a page
 change. Project markers are placed once against the full field and never move;
@@ -154,8 +158,8 @@ Each entry in `data/projects.json` looks like:
 | `order` | no | Optional integer for manual pinning (lower = earlier). |
 | `company` | no | Company / customer the project was made for. Rendered as a trailing line below the description. |
 | `description` | no | Plain text. Use `\n` for line breaks. |
-| `media.cover` | no | SVG or raster; used as the thumbnail in the list & grid. |
-| `media.gallery` | no | Array of `{ src, alt }`. The photos are the first panels of the entry's band, in order. `.pdf` items are stored but not shown. |
+| `media.cover` | no | SVG or raster line art. It is the entry's marker on the field and its square in the INDEX — not a panel in the band. |
+| `media.gallery` | no | Array of `{ src, alt }`. These photos **are** the entry's band — the carousel is photographs only. `.pdf` items are stored but not shown. An entry with an empty gallery falls back to its cover so the band is never blank. |
 | `media.audio` | no | Path to an audio file. Carried in the data and by the CLI (including the lock / hide round trip); the site does not currently play it. |
 | `surface` | no | Which **scopes** beyond the Archive the entry belongs to. Allowed values: `"landing"` (Highlights), `"work/engineering"`, `"work/product"`. An entry can carry more than one. Absent / empty → Archive only. |
 | `forSale` | no | `{ url, price?, note? }` — see [Selling items](#selling-items). |
@@ -380,9 +384,9 @@ Any entry can declare itself for-sale by adding a `forSale` block:
   renderer never parses it; the real price comes from Stripe at checkout.
 - `note` — optional small text under the buy button.
 
-A for-sale entry shows a **BUY** button on the NOTES panel of its band (and in
-the peek sheet on a phone), opening the checkout URL in a new tab. There is no
-separate shop — the entry is where you buy it.
+A for-sale entry shows a **BUY** button in the sidebar under its description
+(and in the peek sheet on a phone), opening the checkout URL in a new tab.
+There is no separate shop — the entry is where you buy it.
 
 Locked entries cannot have `forSale` or `surface` — that would leak the
 existence of a gated item. The validator enforces this.
@@ -470,6 +474,7 @@ One file, read top to bottom:
 | Project model | `normalize()`, the one place a record becomes a view model |
 | Placement | computed **once** at boot; recomputing it would make markers jump |
 | Topbar / field / feed / sidebar | the four render surfaces |
+| `paintZoom` | fits the lit territory to the stage; hairlines divide the zoom out |
 | Scroll-driven paint | one rAF pass: bloom, sidebar slide, active band |
 | Mobile | the phone stage and the peek sheet |
 | Router | hash → scope + sub-filter + optional focus |
