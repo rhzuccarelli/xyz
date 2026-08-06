@@ -692,14 +692,18 @@ function paintField(animate) {
 
 // Zoom the field so the *lit* territory fills the stage, rather than sitting as
 // a small blob adrift in the middle of a 15 × 9 grid that is mostly folded
-// away. Highlights ends up close to twice the size of Archive, which is the
-// nested reading made literal: the further out the territory reaches, the
-// further back the camera stands.
+// away — the nested reading made literal: the further out the territory
+// reaches, the further back the camera stands.
 //
 // The whole field is transformed rather than the cell resized, so the change is
 // a composited scale (cheap, and it animates on the house curve alongside the
 // fold). Hairlines divide the zoom back out so they stay one pixel at any size.
-const MAX_ZOOM = 2;
+//
+// The cap is on the *cell*, not the zoom factor: fitting Highlights edge to
+// edge blew its six markers up to 158px squares, at which size a line drawing
+// stops being a tile and starts being a poster. Fitting stops here and the
+// remaining space stays as margin.
+const MAX_CELL = 116;
 
 function paintZoom() {
     const mask = scope.mask;
@@ -721,7 +725,7 @@ function paintZoom() {
     if (!cell) return;
     const padX = 40, padY = 64;   // the stage's own padding, doubled
     const zoom = Math.min(
-        MAX_ZOOM,
+        MAX_CELL / cell,
         (gridSection.clientWidth - padX) / ((c1 - c0 + 1) * cell),
         (gridSection.clientHeight - padY) / ((r1 - r0 + 1) * cell),
     );
