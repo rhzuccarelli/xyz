@@ -14,6 +14,7 @@
     --ink: #1a1a1a;
     --ink-field: #26241f;
     --muted: rgba(38, 36, 31, 0.46);
+    --label-rest: rgba(38, 36, 31, 0.66);   /* a marker's title before you reach it */
     --body: #666;
     --prose: #4a4741;
     --accent: #2f5fdb;
@@ -414,7 +415,7 @@ body.in-feed .sidebar { margin-left: 0; }
     inset: 0;
     align-items: center;
     justify-content: center;
-    padding: 16%;
+    padding: 11%;
     transition: transform 0.3s var(--curve);
 }
 
@@ -446,25 +447,33 @@ body.in-feed .sidebar { margin-left: 0; }
 
 .cell.is-hot .cell-idx { opacity: 1; }
 
-/* ---- label cell: the name, revealed on hover of either half ---- */
+/* ---- label cell ----
+
+   The label used to be invisible until hover, which left the field reading as
+   a scatter of unlabelled drawings — you could not tell a project square from
+   an empty one without sweeping the mouse over all 135 of them. So it states
+   the id and the title at rest, quietly; hover raises the title to full ink
+   and brings the year in. The reveal is an intensification, not a switch. */
 
 .cell-label {
     position: absolute;
     inset: 0;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     padding: 8px;
     overflow: hidden;
-    opacity: 0;
-    transition: opacity 0.25s ease;
 }
 
-.cell.is-hot .cell-label { opacity: 1; }
 .cell.is-hot[data-kind="label"] { background: var(--wash-hot); }
 
+/* The id and the year are set solid. At the inherited 1.4 they ate enough of
+   the square that the title's third line was cut off mid-word rather than
+   ellipsised — the box was shorter than the three lines it was clamped to, so
+   the clamp never fired and `overflow: hidden` just sliced it. */
 .cl-id {
     flex: none;
     font-size: 9.5px;
+    line-height: 1.1;
     letter-spacing: 0.08em;
     color: var(--muted);
 }
@@ -472,24 +481,36 @@ body.in-feed .sidebar { margin-left: 0; }
 .cl-title {
     flex: 1 1 auto;
     min-height: 0;
-    font-size: clamp(10px, 1.05vw, 11.5px);
+    font-size: clamp(9.5px, 1vw, 11px);
     line-height: 1.22;
     font-weight: 500;
-    color: var(--ink-field);
+    color: var(--label-rest);
     text-wrap: pretty;
     hyphens: auto;
+    /* A word wider than the square ("Inspection") has to break rather than run
+       under the hairline — hyphens: auto alone leaves it clipped wherever the
+       hyphenation dictionary is missing. */
+    overflow-wrap: anywhere;
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+    transition: color 0.25s ease;
 }
+
+.cell.is-hot .cl-title { color: var(--ink-field); }
 
 .cl-year {
     flex: none;
     font-size: 9px;
+    line-height: 1.1;
     letter-spacing: 0.07em;
     color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.2s ease;
 }
+
+.cell.is-hot .cl-year { opacity: 1; }
 
 /* ---- field furniture ---- */
 
