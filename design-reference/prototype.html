@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XYZ 2 — Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Hanken+Grotesk:wght@300;400;500;600;700&family=Archivo:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body { margin: 0; padding: 0; background: #f3f1ec; }
+    body { font-family: "Hanken Grotesk", system-ui, sans-serif; color: #1a1a1a; -webkit-font-smoothing: antialiased; }
+    #root { width: 100%; min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script src="data.js"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="landing-proto.jsx"></script>
+
+  <script type="text/babel" data-presets="react">
+    const PROTO_TWEAKS = /*EDITMODE-BEGIN*/{
+      "accent": "#2256d1",
+      "typePair": "hanken-mono"
+    }/*EDITMODE-END*/;
+
+    const PROTO_ACCENT_SWATCHES = [
+      "#2256d1",   // signal cobalt (default)
+      "#e9b872",   // amber (existing)
+      "#c43d2a",   // vermillion
+      "#1f8a5b",   // moss
+    ];
+
+    const PROTO_TYPE_PAIRS = {
+      "hanken-mono":     { label: "Hanken Grotesk + JetBrains Mono", display: "'Hanken Grotesk'",   mono: "'JetBrains Mono'" },
+      "all-mono":        { label: "All JetBrains Mono",              display: "'JetBrains Mono'",    mono: "'JetBrains Mono'" },
+      "archivo-mono":    { label: "Archivo + JetBrains Mono",        display: "'Archivo'",           mono: "'JetBrains Mono'" },
+      "instrument-mono": { label: "Instrument Serif + JetBrains Mono", display: "'Instrument Serif'", mono: "'JetBrains Mono'" },
+    };
+
+    function ProtoApp() {
+      const [t, setTweak] = useTweaks(PROTO_TWEAKS);
+      const pair = PROTO_TYPE_PAIRS[t.typePair] || PROTO_TYPE_PAIRS["hanken-mono"];
+      return (
+        <>
+          <LandingProto accent={t.accent} displayFont={pair.display} monoFont={pair.mono} />
+          <TweaksPanel title="Tweaks">
+            <TweakSection title="Accent">
+              <TweakColor
+                label="Accent color"
+                value={t.accent}
+                options={PROTO_ACCENT_SWATCHES}
+                onChange={(v) => setTweak("accent", v)}
+              />
+            </TweakSection>
+            <TweakSection title="Typography">
+              <TweakSelect
+                label="Type pairing"
+                value={t.typePair}
+                options={Object.entries(PROTO_TYPE_PAIRS).map(([k, v]) => ({ value: k, label: v.label }))}
+                onChange={(v) => setTweak("typePair", v)}
+              />
+            </TweakSection>
+          </TweaksPanel>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<ProtoApp />);
+  </script>
+</body>
+</html>
