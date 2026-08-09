@@ -251,5 +251,53 @@
       "audio": null,
       "waveIndex": null
     }
+  },
+  {
+    "id": "008-ENG",
+    "slug": "atlas",
+    "title": "ATLAS",
+    "subtitle": "Payload-mounting system",
+    "date": "2024",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "company": "ALISYS/LEITAT",
+    "description": "A modular platform for mounting payloads on quadruped robots. The aluminum sheet works twice over: structure and tidy cable routing in one part, with technical 3D-printed brackets clamping on to carry sensors, radios and optics.",
+    "media": {
+      "cover": "images/008-ENG.svg",
+      "gallery": [
+        {
+          "src": "images/008-ENG-1.avif",
+          "alt": "ATLAS"
+        },
+        {
+          "src": "images/008-ENG-2.avif",
+          "alt": "ATLAS"
+        },
+        {
+          "src": "images/008-ENG-3.avif",
+          "alt": "ATLAS"
+        },
+        {
+          "src": "images/008-ENG-4.avif",
+          "alt": "ATLAS"
+        },
+        {
+          "src": "images/008-ENG-5.avif",
+          "alt": "ATLAS"
+        },
+        {
+          "src": "images/008-ENG-6.avif",
+          "alt": "ATLAS"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "landing",
+      "work/engineering"
+    ]
   }
 ]
