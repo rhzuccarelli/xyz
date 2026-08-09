@@ -67,6 +67,27 @@ defaults and confirm.
 > without AVIF conversion (it's not in `CONVERTIBLE_EXTS`), so a real `.svg`
 > path behaves exactly like any other cover.
 
+> **Strip opaque backgrounds from SVG covers.** House covers are transparent so
+> they sit on the site's paper tint (`--paper-tint: #ecebe5`); a supplied SVG
+> that bakes in an opaque full-canvas background renders as an ugly white (or
+> colored) box in the thumbnail. Whenever you take an SVG as a cover — from a
+> zip, a `.txt` rename, or a direct path — check for and remove that background
+> **before** using it as `media.cover`:
+> 1. Look for a full-canvas fill: a `<rect>` covering the whole `viewBox`
+>    (e.g. `x="0" y="0" width="W" height="H"` matching the SVG's dimensions),
+>    or a leading element/group with a solid opaque fill (`#ffffff`,
+>    `fill="white"`, `fill-opacity="1"`) that paints the entire frame.
+>    `grep -nE '<rect|#ffffff|fill="white"'` over the file is a quick first pass.
+> 2. Delete that element — or the `<g>` that only wraps it — with `Edit`. Leave
+>    every other fill alone; those belong to the line work, not the background.
+> 3. Confirm no full-canvas opaque fill remains and the file is still
+>    well-formed XML (`python3 -c "import xml.dom.minidom; xml.dom.minidom.parse('…')"`).
+>
+> A known-good cover (e.g. `images/001-DSG.svg`, `images/007-ART.svg`) has **no**
+> background `<rect>` at all — compare against one if unsure. Preview the stripped
+> SVG on the paper tint (`#ecebe5`) and show the user before committing, since the
+> cover is the most visible field.
+
 **Ask this explicitly — placement (`surface[]`)**
 
 Don't leave this to a default. Every entry lands in the full archive (`#/archive`);
