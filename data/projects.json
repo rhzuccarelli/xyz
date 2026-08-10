@@ -134,10 +134,7 @@
       ],
       "audio": null,
       "waveIndex": null
-    },
-    "surface": [
-      "landing"
-    ]
+    }
   },
   {
     "id": "005-ENG",
@@ -261,7 +258,7 @@
     "module": "engineering",
     "tags": [],
     "status": "published",
-    "order": null,
+    "order": 2,
     "company": "ALISYS/LEITAT",
     "description": "A modular platform for mounting payloads on quadruped robots. The aluminum sheet works twice over: structure and tidy cable routing in one part, with technical 3D-printed brackets clamping on to carry sensors, radios and optics.",
     "media": {
