@@ -88,6 +88,24 @@ defaults and confirm.
 > SVG on the paper tint (`#ecebe5`) and show the user before committing, since the
 > cover is the most visible field.
 
+> **Cover size is equalized automatically.** Covers come from many tools with
+> different amounts of empty padding baked around the drawing, so at equal grid
+> size some read smaller than others. `add` fixes this on import: for a freshly
+> copied `.svg` cover it runs `scripts/normalize-cover.mjs`, which reframes the
+> `viewBox` to a square centred on the tight bounding box of the *visible* ink so
+> the longest content side fills ~92% of the box (matching the rest of the grid).
+> Only the `viewBox` attribute changes — the artwork and its aspect ratio are
+> untouched — and it's idempotent (an already-framed cover is left as-is).
+>
+> You normally don't call it yourself; `add` does. Two cases where you might:
+> 1. **Preview parity** — if you `SendUserFile` a cover for approval *before*
+>    running `add`, normalize the candidate first so the preview matches the size
+>    it will land at: `node scripts/normalize-cover.mjs <path-to.svg>` (writes in
+>    place; work on a scratchpad copy).
+> 2. **Re-framing existing covers** — the same command works on anything under
+>    `images/`. It needs `sharp` (`npm install` once if missing) since it measures
+>    ink by rasterising, not by parsing paths.
+
 **Ask this explicitly — placement (`surface[]`)**
 
 Don't leave this to a default. Every entry lands in the full archive (`#/archive`);
@@ -221,7 +239,9 @@ However you generate it, render **2–3 distinct candidates**, show them to the
 user, and let them pick (or ask for a tweak) before anything lands in the entry:
 
 1. Write each candidate to the scratchpad, e.g. `cover-a.svg`, `cover-b.svg`,
-   `cover-c.svg`.
+   `cover-c.svg`, then run `node scripts/normalize-cover.mjs <candidate>` on each
+   so the preview is framed at the same size it will land at in the grid (see the
+   size-equalization note above).
 2. Send them with `SendUserFile` (`display: "render"`) so the user sees them
    inline, with a one-line note on what each explores (motif, tracing, accent).
 3. On their pick, use that file's path as `media.cover` in step 3. If they want
@@ -294,8 +314,9 @@ backslash-n for the script to convert — it is not expanded by `printf`.
 
 What `add` does for you: suggests the next id, slugifies the title, **copies and
 AVIF-converts** cover/gallery raster images into `images/` (renamed after the
-id — `images/<id>.avif`, `images/<id>-1.avif`, …), and appends the entry to
-`data/projects.json`.
+id — `images/<id>.avif`, `images/<id>-1.avif`, …), **equalizes the size of an
+SVG cover** so it matches the rest of the grid (see the size-equalization note in
+step 1), and appends the entry to `data/projects.json`.
 
 **Audio is special:** `add` only records the audio *path* — it does **not** copy
 the file. You also need the id up front to name the audio file. The simplest

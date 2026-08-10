@@ -29,6 +29,7 @@ import {
   generateContentKey, encryptBytes, decryptBytes, encryptJson, decryptJson,
   wrapContentKey, openKeyRing, isValidKeySlot,
 } from './lockbox.mjs';
+import { normalizeCoverSvg } from './normalize-cover.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -599,9 +600,11 @@ async function cmdAdd() {
     // images/<id>.<ext>; gallery items at images/<id>-1.<ext>, -2, …
     const plans = [];
     let cover = null;
+    let coverPlan = null;
     if (coverRaw) {
       const plan = await planMediaImport(coverRaw, id);
       cover = plan.rel;
+      coverPlan = plan;
       plans.push(plan);
     }
     const gallery = [];
@@ -611,6 +614,18 @@ async function cmdAdd() {
       plans.push(plan);
     }
     await runMediaImports(plans);
+
+    // Equalize an SVG cover's on-screen size to match the rest of the grid by
+    // reframing its viewBox to a consistent fraction of visible ink. Only a
+    // freshly copied SVG is touched — a reused images/ file is left as-is.
+    if (coverPlan && coverPlan.copy && /\.svg$/i.test(coverPlan.dest)) {
+      try {
+        const r = await normalizeCoverSvg(coverPlan.dest);
+        if (!r.skipped) console.log(`  equalized cover size -> viewBox="${r.viewBox}"`);
+      } catch (err) {
+        console.log(`  note: could not equalize cover size (${err.message}); using it as supplied`);
+      }
+    }
 
     const entry = {
       id,
