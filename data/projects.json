@@ -269,7 +269,7 @@
           "alt": "ATLAS"
         },
         {
-          "src": "images/008-ENG-2.avif",
+          "src": "images/008-ENG-2.mp4",
           "alt": "ATLAS"
         },
         {
@@ -286,6 +286,10 @@
         },
         {
           "src": "images/008-ENG-6.avif",
+          "alt": "ATLAS"
+        },
+        {
+          "src": "images/008-ENG-7.avif",
           "alt": "ATLAS"
         }
       ],
