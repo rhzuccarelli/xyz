@@ -296,5 +296,40 @@
       "landing",
       "work/engineering"
     ]
+  },
+  {
+    "id": "009-DSG",
+    "slug": "santal",
+    "title": "SANTAL",
+    "subtitle": "Scent-capsule polymer",
+    "date": "2026",
+    "module": "design",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "company": "LEITAT",
+    "description": "A cap-and-tap for perfume bottles, 3D-printed from a polymer that carries scent itself. Fragrance capsules are embedded directly into the printable material, so the faceted cap releases smell as it's handled — the bottle's closure and its scent become one printed part.",
+    "media": {
+      "cover": "images/009-DSG.svg",
+      "gallery": [
+        {
+          "src": "images/009-DSG-1.avif",
+          "alt": "SANTAL"
+        },
+        {
+          "src": "images/009-DSG-2.avif",
+          "alt": "SANTAL"
+        },
+        {
+          "src": "images/009-DSG-3.avif",
+          "alt": "SANTAL"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "work/product"
+    ]
   }
 ]
