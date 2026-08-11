@@ -335,5 +335,32 @@
     "surface": [
       "work/product"
     ]
+  },
+  {
+    "id": "010-ENG",
+    "slug": "aroled",
+    "title": "AroLed",
+    "subtitle": "Solderless LED clip",
+    "date": "2024",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A solderless LED housing for research setups. The 3D-printed body holds LEDs against 24 V power rails by pressure alone — no soldering. Each LED, UV or any other type, drops in and its contacts press onto the rails, lighting the moment it seats. Arrays swap and repair by hand, so a rig is reconfigured without an iron.",
+    "media": {
+      "cover": "images/010-ENG.svg",
+      "gallery": [
+        {
+          "src": "images/010-ENG-1.avif",
+          "alt": "AroLed"
+        },
+        {
+          "src": "images/010-ENG-2.avif",
+          "alt": "AroLed"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    }
   }
 ]
