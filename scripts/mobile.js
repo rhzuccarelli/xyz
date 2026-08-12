@@ -24,7 +24,6 @@
     bar.setAttribute('aria-label', 'primary');
     bar.innerHTML =
         '<a href="#/work" data-sec="work"><span class="tick"></span>WORK</a>' +
-        '<a href="#/own" data-sec="own"><span class="tick"></span>SHOP</a>' +
         '<a href="#/archive" data-sec="archive"><span class="tick"></span>ARCHIVE</a>';
     document.body.appendChild(bar);
 
