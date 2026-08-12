@@ -141,7 +141,7 @@ function persistView(v) {
 }
 
 const OP_NOTES = {
-    landing:        { title: 'OP · HOME',          body: 'Pick a door. WORK for collaborations, SHOP for objects, ARCHIVE for everything.' },
+    landing:        { title: 'OP · HOME',          body: 'Pick a door. WORK for collaborations, ARCHIVE for everything.' },
     archive:        { title: 'OP · ARCHIVE',       body: 'Showing the full archive. Use XY- or -YZ to narrow by module.' },
     design:         { title: 'OP · DESIGN',        body: 'Concepts and outcomes in product and spatial design.' },
     furniture:      { title: 'OP · FURNITURE',     body: 'Physical objects for domestic and public interaction.' },
@@ -892,7 +892,6 @@ function markActiveSidebarLink(hash, moduleFilter) {
 
 const NAV_LINKS = [
     { kind: 'link', word: 'Work',    tag: 'WK', href: '#/work' },
-    { kind: 'link', word: 'Shop',    tag: 'SH', href: '#/own' },
     { kind: 'link', word: 'Archive', tag: 'AR', href: '#/archive' },
 ];
 
@@ -2714,7 +2713,7 @@ function plateBindEvents() {
                 plateTween(mainEl, 'scrollTop', 0, () => plateArchive(true));
                 return;
             }
-            return; // SH navigates to #/own
+            return; // any other link cell keeps its default navigation
         }
 
         // A project cell. While the archive is flooded open, every project —
@@ -3357,17 +3356,17 @@ function parseRoute(hash) {
     if (!h || h === '/' || h === '') return { type: 'home' };
 
     if (h === '/unlock' || h === '/unlock/') return { type: 'unlock' };
-    if (h === '/shop' || h === '/shop/') return { type: 'shop' };
+    // Shop is retired for now — old shop URLs fold back to the homepage.
+    if (h === '/shop' || h === '/shop/') return { type: 'redirect', to: '#/' };
 
     if (h === '/work' || h === '/work/') return { type: 'work', slug: 'all' };
-    if (h === '/own' || h === '/own/') return { type: 'shop' };
+    if (h === '/own' || h === '/own/') return { type: 'redirect', to: '#/' };
 
     let m;
     m = h.match(/^\/work\/(engineering|product)\/?$/);
     if (m) return { type: 'work', slug: m[1] };
-    // The shop is now one feed — old category links fold back into it.
     m = h.match(/^\/own\/(furniture|editions)\/?$/);
-    if (m) return { type: 'redirect', to: '#/own' };
+    if (m) return { type: 'redirect', to: '#/' };
 
     // Archive routes — a single grid view with the full feed below it. The old
     // separate list/index view was removed; any lingering /list URL folds back
