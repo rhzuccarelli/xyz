@@ -362,5 +362,24 @@
       "audio": null,
       "waveIndex": null
     }
+  },
+  {
+    "id": "011-ENG",
+    "slug": "pv-wine-lens",
+    "title": "PV-Wine Lens",
+    "subtitle": "Agrivoltaic 3D lens",
+    "date": "2024",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "company": "LEITAT",
+    "description": "An agrivoltaic solar lens that shares sunlight between electricity and grapevines. An algorithm turns the photonics team's requirements — spectral split, concentration ratio, acceptance angle — into facet geometry, so every constraint is a parameter. Bench-tested with a green laser, headed for UCLM's pilot vineyard.",
+    "media": {
+      "cover": "images/011-ENG.svg",
+      "gallery": [],
+      "audio": null,
+      "waveIndex": null
+    }
   }
 ]
