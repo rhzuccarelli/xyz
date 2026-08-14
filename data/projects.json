@@ -377,7 +377,20 @@
     "description": "An agrivoltaic solar lens that shares sunlight between electricity and grapevines. An algorithm turns the photonics team's requirements — spectral split, concentration ratio, acceptance angle — into facet geometry, so every constraint is a parameter. Bench-tested with a green laser, headed for UCLM's pilot vineyard.",
     "media": {
       "cover": "images/011-ENG.svg",
-      "gallery": [],
+      "gallery": [
+        {
+          "src": "images/011-ENG-1.avif",
+          "alt": "PV-Wine Lens"
+        },
+        {
+          "src": "images/011-ENG-2.avif",
+          "alt": "PV-Wine Lens"
+        },
+        {
+          "src": "images/011-ENG-3.avif",
+          "alt": "PV-Wine Lens"
+        }
+      ],
       "audio": null,
       "waveIndex": null
     }
