@@ -379,15 +379,15 @@
       "cover": "images/011-ENG.svg",
       "gallery": [
         {
+          "src": "images/011-ENG-3.avif",
+          "alt": "PV-Wine Lens"
+        },
+        {
           "src": "images/011-ENG-1.avif",
           "alt": "PV-Wine Lens"
         },
         {
           "src": "images/011-ENG-2.avif",
-          "alt": "PV-Wine Lens"
-        },
-        {
-          "src": "images/011-ENG-3.avif",
           "alt": "PV-Wine Lens"
         }
       ],
