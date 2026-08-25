@@ -137,7 +137,7 @@ Each entry in `data/projects.json` looks like:
 | `date` | no | ISO string (`YYYY` or `YYYY-MM`) or `null`. |
 | `module` | yes | One of: `design`, `furniture`, `engineering`, `music`, `art`. |
 | `tags` | no | Free-form array of strings. Shown in the list view. |
-| `status` | yes | `"published"` or `"draft"`. Drafts are hidden from the site. |
+| `status` | yes | `"published"`, `"draft"`, or `"locked"`. A `draft` is kept in full in the data but hidden from every public surface — see [Taking an entry off the web](#taking-an-entry-off-the-web). `locked` is set by the lock tooling, not by hand. |
 | `order` | no | Optional integer for manual pinning (lower = earlier). |
 | `company` | no | Company / customer the project was made for. Rendered as a trailing line below the description. |
 | `description` | no | Plain text. Use `\n` for line breaks. |
@@ -193,6 +193,28 @@ down to it. Legacy URLs redirect to their current equivalents — `#/p/<id>` →
 In an entry's ribbon: `←` / `→` (or the arrow buttons, trackpad, touch) step
 through cover, notes and photos. On the homepage lattice `↑` `↓` `←` `→`
 traverse the grid, `↵` opens the preview, and `Esc` closes it.
+
+## Taking an entry off the web
+
+To retire a project from the live site while keeping its full record on file —
+no secrecy, no encryption — flip its `status` to `draft`:
+
+```sh
+node scripts/projects.mjs unpublish <id>   # take it off the web (status → draft)
+node scripts/projects.mjs publish   <id>   # put it back        (status → published)
+```
+
+A `draft` entry stays in `data/projects.json` untouched, but `publishedProjects()`
+in `scripts/render.js` drops it, so it vanishes from the homepage lattice, the
+archive grid, the work feed, and the shop — and a direct deep-link
+(`#/archive/p/<id>`) won't open it either. Run `node scripts/projects.mjs validate`
+after, then ship the change as a PR (merging into `main` deploys it). A fully
+locked entry has no plaintext status to flip — `unlock` it first.
+
+This is the whole-entry, reversible switch. To hide only *parts* of an entry
+(cover, photos, client) behind access codes, see
+[Hiding parts of an entry](#hiding-parts-of-an-entry). To remove an entry from
+the shipped data entirely, see Locking below.
 
 ## Locking entries
 
@@ -442,7 +464,7 @@ version. Net effect: always up-to-date, near-zero extra bandwidth.
 │   ├── waveform.js             10 procedural waveforms for audio entries
 │   ├── lockbox.mjs             WebCrypto helpers (Node side): whole-entry locks + partial-lock envelopes
 │   └── projects.mjs            `add` / `import` / `add-image` / `remove-image` / `validate` /
-│                               `lock` / `unlock` / `hide` / `grant` / `revoke` / `reveal` / `codes`
+│                               `unpublish` / `publish` / `lock` / `unlock` / `hide` / `grant` / `revoke` / `reveal` / `codes`
 ├── new-project/
 │   └── index.html              browser form → generates a <ID>.zip for import
 ├── images/                     SVG icons + raster gallery photos

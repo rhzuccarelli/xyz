@@ -1591,7 +1591,14 @@ function attachSheetDrag(card) {
 // the raw record; homeProjects (seeded by the list/grid renderer) drives prev/next.
 function openOverlayById(id) {
     const raw = allProjects.find(p => p.id === id);
-    if (raw) openHomeOverlay(toGridProject(raw));
+    if (!raw) return;
+    // A direct #/archive/p/<id> deep-link can name any entry, including one
+    // that's unpublished (draft) or locked and therefore absent from every
+    // grid/feed. Don't let the sheet resurrect it — leave the visitor on the
+    // grid, which already omits it.
+    const s = raw.status || 'published';
+    if (s === 'draft' || s === 'locked') return;
+    openHomeOverlay(toGridProject(raw));
 }
 
 function navHomeOverlay(delta) {
