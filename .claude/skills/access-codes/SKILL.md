@@ -30,6 +30,7 @@ hand will either corrupt it or silently produce a lock that doesn't lock.
 | --- | --- |
 | The entry visible but parts of it hidden | **partial lock** — this skill |
 | The entry to not exist publicly at all | full lock — `node scripts/projects.mjs lock <id>` |
+| The whole entry off the web, record kept, no secrecy | **publish-project** skill — `node scripts/projects.mjs unpublish <id>` |
 | Not published yet, no secrecy needed | `status: "draft"` — no encryption |
 
 A full lock removes the entry from the site entirely and has one permanent

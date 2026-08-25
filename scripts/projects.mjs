@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Manage data/projects.json — validate the file, add new entries, manage a
-// project's gallery images, or lock/unlock/delete entries. Usage:
+// project's gallery images, take an entry off the web (unpublish) or put it
+// back (publish), or lock/unlock/delete entries. Usage:
 //   node scripts/projects.mjs validate
 //   node scripts/projects.mjs add
 //   node scripts/projects.mjs import <zipfile>
@@ -13,6 +14,8 @@
 //   node scripts/projects.mjs revoke <id[,id...]> <label>
 //   node scripts/projects.mjs reveal <id>
 //   node scripts/projects.mjs codes [<id>]
+//   node scripts/projects.mjs unpublish <id>
+//   node scripts/projects.mjs publish <id>
 //   node scripts/projects.mjs delete <id>
 
 import { readFile, writeFile, access, copyFile, mkdir, unlink, readdir, rmdir } from 'node:fs/promises';
@@ -1428,6 +1431,43 @@ async function cmdImport(zipPath) {
   console.log('run `node scripts/projects.mjs validate` to confirm');
 }
 
+// --- Whole-entry web visibility: publish / unpublish ---
+// A "draft" entry stays in data/projects.json in full — the record is kept —
+// but publishedProjects() in scripts/render.js drops it, so it vanishes from
+// every public surface (homepage, archive grid, work feed, shop). This is the
+// reversible "take it off the web but keep it on file" switch; unlike a lock it
+// involves no encryption. A fully locked entry has no plaintext status to flip,
+// so it's refused here — unlock it first.
+async function cmdSetStatus(id, target) {
+  const verb = target === 'draft' ? 'unpublish' : 'publish';
+  if (!id) throw new Error(`usage: node scripts/projects.mjs ${verb} <id>`);
+
+  const projects = await loadProjects();
+  const i = requireEntry(projects, id);
+  const p = projects[i];
+  const label = p.title ? `"${p.title}" (${id})` : id;
+
+  if (p.status === 'locked') {
+    throw new Error(`entry "${id}" is locked — run \`unlock ${id}\` first`);
+  }
+
+  const current = p.status || 'published';
+  if (current === target) {
+    console.log(`${label} is already ${target === 'draft' ? 'unpublished (draft)' : 'published'} — nothing to do.`);
+    exit(0);
+  }
+
+  p.status = target;
+  await saveProjects(projects);
+
+  if (target === 'draft') {
+    console.log(`unpublished ${label} — hidden from the site, full record kept in data/projects.json.`);
+    console.log(`run \`node scripts/projects.mjs publish ${id}\` to put it back.`);
+  } else {
+    console.log(`published ${label} — it's back on the site.`);
+  }
+}
+
 async function cmdDelete(id) {
   if (!id) throw new Error('usage: node scripts/projects.mjs delete <id>');
 
@@ -1508,10 +1548,13 @@ try {
   else if (cmd === 'revoke') await cmdRevoke(argv[3], argv[4]);
   else if (cmd === 'reveal') await cmdReveal(argv[3]);
   else if (cmd === 'codes') await cmdCodes(argv[3]);
+  else if (cmd === 'unpublish') await cmdSetStatus(argv[3], 'draft');
+  else if (cmd === 'publish') await cmdSetStatus(argv[3], 'published');
   else if (cmd === 'delete' || cmd === 'remove') await cmdDelete(argv[3]);
   else {
     console.error('usage: node scripts/projects.mjs [validate|add|import <zipfile>|add-image <id>|remove-image <id>|');
-    console.error('       lock <id>|unlock <id>|hide <id>|grant <ids>|revoke <ids> <label>|reveal <id>|codes [<id>]|delete <id>]');
+    console.error('       lock <id>|unlock <id>|hide <id>|grant <ids>|revoke <ids> <label>|reveal <id>|codes [<id>]|');
+    console.error('       unpublish <id>|publish <id>|delete <id>]');
     exit(2);
   }
 } catch (err) {
