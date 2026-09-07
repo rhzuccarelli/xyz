@@ -1,0 +1,78 @@
+{
+  "slug": "lowercase-with-hyphens",
+  "title": "Report title (the product name)",
+  "subtitle": "Optional one-line tagline",
+  "client": "The client OR the purpose this report was made for",
+  "date": "2025",
+  "status": "published",
+  "project": "Optional id of a data/projects.json entry to credit / pull media from, or null",
+  "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
+  "pdf": "reports/<slug>.pdf  — filled in by `node scripts/reports.mjs render`",
+  "spreads": [
+    {
+      "_comment": "kind = single | split | full. A report is an ordered list of spreads. 'single' is one 180x202.5mm leaf (cover/back). 'split' is two 180mm halves side by side. 'full' is one block bleeding across the whole 360x202.5mm spread.",
+      "kind": "single",
+      "block": { "type": "cover", "name": "Author name", "line": "Client / call / occasion line" }
+    },
+    {
+      "kind": "split",
+      "left":  { "type": "photo", "src": "images/reports/<slug>/photo.avif", "bleed": true, "alt": "alt text" },
+      "right": {
+        "type": "concept",
+        "heading": "concept",
+        "body": [
+          "A paragraph. Inline **bold** is honored.",
+          "**Variant name** – another paragraph."
+        ],
+        "swatch": { "code": "Y001", "label": "Product code label", "icon": "images/reports/<slug>/icon.svg" }
+      }
+    },
+    {
+      "kind": "full",
+      "block": { "type": "photo", "src": "images/reports/<slug>/lifestyle.avif", "alt": "full-bleed image across the spread" }
+    },
+    {
+      "kind": "split",
+      "left":  { "type": "functionality", "heading": "functionality", "body": ["Explain how it works."] },
+      "right": {
+        "type": "shots",
+        "items": [
+          { "src": "images/reports/<slug>/shot-1.avif", "label": "caption e.g. 07:45 am" },
+          { "src": "images/reports/<slug>/shot-2.avif", "label": "caption" }
+        ]
+      }
+    },
+    {
+      "kind": "split",
+      "left": {
+        "type": "tech-details",
+        "heading": "technical details",
+        "sections": [
+          { "label": "DESCRIPTION", "lines": ["A sentence or two."] },
+          { "label": "DIMENSIONS", "lines": ["**Key:** value", "Lines starting with - render as a list."] }
+        ]
+      },
+      "right": {
+        "type": "drawing",
+        "src": "images/reports/<slug>/general.svg",
+        "alt": "technical / CAD drawing (svg preferred, pdf or png accepted)",
+        "titleblock": { "title": "ASSEMBLY NAME", "code": "ASM_001", "sheet": "A3", "scale": "1:2", "rev": "A" }
+      }
+    },
+    {
+      "kind": "split",
+      "left":  { "type": "drawing", "src": "images/reports/<slug>/exploded.svg", "alt": "exploded drawing" },
+      "right": { "type": "engineered", "heading": "engineered", "body": ["Explain the engineering."] }
+    },
+    {
+      "kind": "single",
+      "block": { "type": "about", "heading": "about", "portrait": "images/reports/<slug>/portrait.avif", "body": ["Bio paragraph one.", "Bio paragraph two."] }
+    },
+    {
+      "_comment": "type 'custom' is an escape hatch: a heading + body + optional media, laid out like concept. Use it for sections outside the standard vocabulary.",
+      "kind": "split",
+      "left":  { "type": "custom", "heading": "any heading", "body": ["free text"] },
+      "right": { "type": "photo", "src": "images/reports/<slug>/anything.avif" }
+    }
+  ]
+}

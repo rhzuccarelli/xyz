@@ -415,6 +415,78 @@ existence of a gated item. The validator enforces this.
   can handle it automatically for a fee.
 - Physical fulfillment is on you — Stripe collects the address; you ship.
 
+## Reports
+
+`/reports/` is an **unlisted** area for booklet-style product reports — the
+kind of concept / functionality / technical-details dossier you'd hand a client
+or a call. Nothing on the site links to it and the page is `noindex`
+(`robots.txt` disallows it too); you reach it by knowing the URL:
+
+| URL | view |
+| --- | --- |
+| `/reports/` | the list of published reports (title, client/purpose, date) |
+| `/reports/#/<slug>` | one report — flip through spreads, **Download PDF**, **Print booklet** |
+
+Reports are self-contained (`reports/index.html` + `report.css` + `app.js`),
+sharing none of the main SPA's code, and reuse the site's fonts.
+
+### Data model
+
+Reports live in **`data/reports.json`** (a top-level array), separate from
+`data/projects.json`. Each report is an ordered list of **spreads**. The
+geometry mirrors a printed booklet: a **180 × 202.5 mm** leaf, two facing leaves
+forming a **360 × 202.5 mm** spread.
+
+```json
+{
+  "slug": "sable-la-capell-2025",
+  "title": "Sable",
+  "subtitle": "A minimalist clock",
+  "client": "ELISAVA — La Capell Call 2025",
+  "date": "2025",
+  "status": "published",
+  "project": null,
+  "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
+  "pdf": "reports/sable-la-capell-2025.pdf",
+  "spreads": [ /* … */ ]
+}
+```
+
+- `status` — `published` or `draft` (a draft stays in the file but drops from the
+  index and can't be linked).
+- `spreads[].kind` — `single` (one 180 leaf, e.g. cover/back), `split` (two
+  180 halves: `left` + `right`), or `full` (one block bleeding across the 360
+  spread).
+- Each block has a `type`: `cover`, `concept`, `functionality`, `shots`,
+  `tech-details`, `engineered`, `about`, `photo`, `drawing`, or `custom`. Text
+  blocks take a `heading` + `body[]` (inline `**bold**` honored); see
+  `data/_report-template.json` for every field and the `sable-la-capell-2025`
+  entry for a full worked example.
+
+Report media lives under **`images/reports/<slug>/`** (photos as AVIF, technical
+drawings as `.svg`/`.pdf`).
+
+### CLI — `scripts/reports.mjs`
+
+```sh
+node scripts/reports.mjs validate                 # schema + media exist → prints: ok
+node scripts/reports.mjs add                       # interactive skeleton
+node scripts/reports.mjs add-media <slug> <file>   # copy/AVIF-convert media into images/reports/<slug>/
+node scripts/reports.mjs render <slug> [--booklet] # render the real PDF(s) with headless Chromium
+```
+
+`render` drives the `/reports/` template through the pre-installed headless
+Chromium and writes `reports/<slug>.pdf` — the **spreads** PDF the site offers as
+Download PDF (single 180 covers + 360 spreads, matching the on-screen view).
+`--booklet` additionally writes `reports/<slug>-booklet.pdf`, every page a single
+180 × 202.5 mm leaf for folding/binding; the viewer's **Print booklet** button
+produces the same on demand, so committing the booklet file is optional.
+
+The **create-report** skill (`.claude/skills/create-report/`) drives all of this
+conversationally: it pulls what it can from `data/projects.json`, asks for the
+drawings/photos/specs and the client, authors the spreads, renders the PDF, and
+opens a PR. Run `node scripts/reports.mjs validate` before committing.
+
 ## Deploy
 
 The site is a folder of static files. Pick any host:
@@ -458,16 +530,25 @@ version. Net effect: always up-to-date, near-zero extra bandwidth.
 ├── data/
 │   ├── projects.json           the archive — single source of truth
 │   ├── sections.json           homepage / Work / Own copy + contact email
+│   ├── reports.json            the unlisted /reports/ booklets (spreads model)
+│   ├── _report-template.json   single-report reference
 │   └── _template.json          single-entry reference
 ├── scripts/
 │   ├── render.js               router, all page renderers, view logic
 │   ├── waveform.js             10 procedural waveforms for audio entries
 │   ├── lockbox.mjs             WebCrypto helpers (Node side): whole-entry locks + partial-lock envelopes
+│   ├── reports.mjs             `validate` / `add` / `add-media` / `render` for /reports/
 │   └── projects.mjs            `add` / `import` / `add-image` / `remove-image` / `validate` /
 │                               `unpublish` / `publish` / `lock` / `unlock` / `hide` / `grant` / `revoke` / `reveal` / `codes`
 ├── new-project/
 │   └── index.html              browser form → generates a <ID>.zip for import
+├── reports/                    unlisted booklets: viewer + template + rendered <slug>.pdf
+│   ├── index.html              self-contained report viewer (index + spreads)
+│   ├── report.css              booklet template (screen + @page print)
+│   └── app.js                  viewer / print / export renderer
+├── robots.txt                  keeps /reports/ and /new-project/ out of search
 ├── images/                     SVG icons + raster gallery photos
+│   ├── reports/<slug>/         per-report photos (AVIF) + drawings (SVG/PDF)
 │   └── private/                encrypted media of partially locked entries (.enc)
 └── sounds/                     MP3s
 ```

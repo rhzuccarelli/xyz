@@ -1,0 +1,307 @@
+/* ==========================================================================
+   zuccarelli.xyz — report / booklet template
+   Reproduces the "Sable" booklet: 180 x 202.5mm leaves, 360 x 202.5mm spreads,
+   neutral grotesque type on white, grayscale imagery, engineering title blocks.
+   The same .spread elements are used on screen (scaled to fit) and in print
+   (real mm pages via @page). Media paths in the data are repo-relative; the
+   app prefixes them with "../" since this page is served from /reports/.
+   ========================================================================== */
+
+:root {
+  --ink: #1a1a1a;
+  --body: #333333;
+  --faint: #8c8c8c;
+  --hair: 0.5px solid #1a1a1a;
+  --page-w: 180mm;
+  --page-h: 202.5mm;
+  --spread-w: 360mm;
+  --pad: 18mm;
+  --font: "Hanken Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { background: #f2f1ec; color: var(--body); font-family: var(--font); }
+img { display: block; max-width: 100%; }
+
+/* --------------------------------------------------------------------------
+   Spread / leaf geometry (shared by screen + print)
+   -------------------------------------------------------------------------- */
+.spread {
+  position: relative;
+  background: #fff;
+  color: var(--body);
+  overflow: hidden;
+  flex: none;
+}
+.spread.is-double { width: var(--spread-w); height: var(--page-h); display: flex; }
+.spread.is-single { width: var(--page-w);  height: var(--page-h); }
+
+.half {
+  width: var(--page-w);
+  height: var(--page-h);
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+
+/* centered footer across a spread */
+.spread-footer {
+  position: absolute;
+  left: 0; right: 0; bottom: 8mm;
+  text-align: center;
+  font-size: 6.2pt;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+/* --------------------------------------------------------------------------
+   Text blocks (concept / functionality / tech-details / engineered / custom)
+   Text hugs the OUTER edge of its half; the inner (spine) side is whitespace.
+   -------------------------------------------------------------------------- */
+.textcol {
+  position: relative;
+  height: 100%;
+  width: 96mm;
+  padding: 26mm 0 24mm 0;
+  display: flex;
+  flex-direction: column;
+}
+.half.left  .textcol { padding-left:  var(--pad); }               /* hug left edge */
+.half.right .textcol { margin-left: auto; padding-right: var(--pad); } /* hug right edge */
+
+.block-heading {
+  font-size: 25pt;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  margin-bottom: 7mm;
+}
+.block-body p {
+  font-size: 8.4pt;
+  line-height: 1.5;
+  color: var(--body);
+  margin-bottom: 3.2mm;
+}
+.block-body p:last-child { margin-bottom: 0; }
+.block-body strong { font-weight: 600; color: var(--ink); }
+
+/* concept product-code swatch, pinned to the lower area of the column */
+.swatch { margin-top: auto; padding-top: 10mm; }
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 19mm);
+  grid-auto-rows: 19mm;
+  width: max-content;
+}
+.swatch-grid .cell { border: var(--hair); }
+.swatch-grid .cell.icon { display: flex; align-items: center; justify-content: center; padding: 2.5mm; }
+.swatch-grid .cell.icon img { width: 100%; height: 100%; object-fit: contain; }
+.swatch-label { font-size: 7pt; color: var(--ink); padding-top: 2mm; }
+.swatch-label strong { font-weight: 600; }
+
+/* --------------------------------------------------------------------------
+   tech-details structured sections
+   -------------------------------------------------------------------------- */
+.spec-section { margin-bottom: 4.5mm; }
+.spec-label {
+  font-size: 7pt;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: 1.2mm;
+}
+.spec-section p {
+  font-size: 8pt;
+  line-height: 1.45;
+  color: var(--body);
+  margin: 0;
+}
+.spec-section p strong { font-weight: 600; color: var(--ink); }
+
+/* --------------------------------------------------------------------------
+   functionality shot stack
+   -------------------------------------------------------------------------- */
+.shots {
+  height: 100%;
+  padding: 26mm var(--pad) 24mm 10mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9mm;
+}
+.shot { display: flex; align-items: flex-start; gap: 5mm; }
+.shot img { width: 62mm; height: auto; }
+.shot .label { font-size: 7.5pt; color: var(--body); padding-top: 0.5mm; white-space: nowrap; }
+
+/* --------------------------------------------------------------------------
+   drawing block (self-contained SVG / raster CAD sheet)
+   -------------------------------------------------------------------------- */
+.drawing {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8mm;
+}
+.drawing img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.drawing object,
+.drawing embed { width: 100%; height: 100%; }
+
+/* optional rendered title block for drawings that lack one baked in */
+.titleblock {
+  position: absolute;
+  right: 8mm; bottom: 8mm;
+  border: var(--hair);
+  display: grid;
+  grid-template-columns: auto auto;
+  font-size: 6pt;
+  color: var(--ink);
+}
+.titleblock div { border-left: var(--hair); border-top: var(--hair); padding: 1mm 2mm; }
+.titleblock .tb-title { font-weight: 600; }
+
+/* --------------------------------------------------------------------------
+   photo blocks
+   -------------------------------------------------------------------------- */
+.photo-fill { width: 100%; height: 100%; }
+.photo-fill img { width: 100%; height: 100%; object-fit: cover; }
+
+/* --------------------------------------------------------------------------
+   cover (single leaf) — name + line, vertically centered, hugging outer edge
+   -------------------------------------------------------------------------- */
+.cover {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  text-align: right;
+  padding: 0 22mm 0 22mm;
+}
+.cover .cover-name { font-size: 15pt; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+.cover .cover-line { font-size: 7.5pt; color: var(--ink); margin-top: 1.5mm; }
+
+/* --------------------------------------------------------------------------
+   about (single leaf) — portrait band + bio column
+   -------------------------------------------------------------------------- */
+.about { display: flex; width: 100%; height: 100%; }
+.about .portrait { width: 100mm; height: 100%; flex: none; }
+.about .portrait img { width: 100%; height: 100%; object-fit: cover; }
+.about .about-text { width: 80mm; padding: 26mm 16mm 24mm 11mm; }
+.about .about-text .block-heading { font-size: 22pt; margin-bottom: 6mm; }
+.about .about-text p { font-size: 7.4pt; line-height: 1.5; color: var(--body); margin-bottom: 3mm; }
+
+/* --------------------------------------------------------------------------
+   booklet leaves (single 180 pages produced from spreads for binding)
+   -------------------------------------------------------------------------- */
+.leaf {
+  position: relative;
+  width: var(--page-w);
+  height: var(--page-h);
+  background: #fff;
+  overflow: hidden;
+  flex: none;
+}
+.leaf > .half { width: 100%; }
+.leaf .photo-slice {
+  width: 100%; height: 100%;
+  background-repeat: no-repeat;
+  background-size: 360mm 202.5mm;
+}
+.leaf.slice-left  .photo-slice { background-position: left top; }
+.leaf.slice-right .photo-slice { background-position: right top; }
+
+/* the assembled document container is print-only unless exported */
+.rp-doc { display: none; }
+body.export .rp-doc { display: block; }
+
+/* ==========================================================================
+   SCREEN — index listing + viewer chrome
+   ========================================================================== */
+body.mode-view, body.mode-index {
+  min-height: 100vh;
+}
+
+/* ---- index ---- */
+.rp-index { max-width: 720px; margin: 0 auto; padding: 56px 24px 96px; }
+.rp-index-head { border-bottom: var(--hair); padding-bottom: 14px; margin-bottom: 8px; }
+.rp-index-head h1 { font-size: 13pt; font-weight: 600; color: var(--ink); letter-spacing: 0.02em; }
+.rp-index-head .sub { font-size: 8pt; color: var(--faint); margin-top: 4px; }
+.rp-row {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 16px 0; border-bottom: 0.5px solid #d9d7cf;
+}
+.rp-row .rp-main { flex: 1; min-width: 0; }
+.rp-row .rp-title { font-size: 11pt; font-weight: 600; color: var(--ink); }
+.rp-row .rp-title .rp-sub { font-weight: 400; color: var(--body); }
+.rp-row .rp-meta { font-size: 8pt; color: var(--faint); margin-top: 3px; }
+.rp-row .rp-actions { display: flex; gap: 14px; font-size: 8.5pt; }
+.rp-row a { color: var(--ink); text-decoration: none; border-bottom: 0.5px solid var(--ink); }
+.rp-row a.muted { color: var(--faint); border-bottom-color: #cfcdc5; }
+.rp-row a:hover { color: #000; }
+.rp-empty { padding: 40px 0; color: var(--faint); font-size: 9pt; }
+
+/* ---- viewer ---- */
+.rp-viewer { position: fixed; inset: 0; display: flex; flex-direction: column; background: #e9e8e2; }
+.rp-bar {
+  height: 46px; flex: none;
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 16px; background: #fff; border-bottom: var(--hair);
+  font-size: 8.5pt; color: var(--ink);
+}
+.rp-bar .rp-bar-title { font-weight: 600; }
+.rp-bar .rp-bar-title span { font-weight: 400; color: var(--faint); }
+.rp-bar .rp-count { color: var(--faint); font-variant-numeric: tabular-nums; }
+.rp-bar .spacer { flex: 1; }
+.rp-bar a, .rp-bar button {
+  font: inherit; color: var(--ink); background: none; border: none;
+  border-bottom: 0.5px solid var(--ink); cursor: pointer; padding: 0 0 1px;
+  text-decoration: none;
+}
+.rp-bar button:hover, .rp-bar a:hover { color: #000; }
+.rp-bar .rp-close { border: none; font-size: 13pt; line-height: 1; }
+
+.rp-stage { flex: 1; position: relative; overflow: hidden; }
+.rp-scaler { position: absolute; top: 50%; left: 50%; transform-origin: center center; }
+.rp-scaler .spread { box-shadow: 0 6px 40px rgba(0,0,0,0.18); }
+
+.rp-nav {
+  position: absolute; top: 0; bottom: 0; width: 20%;
+  display: flex; align-items: center; cursor: pointer;
+  color: transparent; user-select: none; font-size: 20pt;
+}
+.rp-nav.prev { left: 0; justify-content: flex-start; padding-left: 14px; }
+.rp-nav.next { right: 0; justify-content: flex-end; padding-right: 14px; }
+.rp-nav:hover { color: rgba(0,0,0,0.35); }
+.rp-nav.disabled { display: none; }
+
+/* ==========================================================================
+   PRINT / EXPORT  — real paged output for headless Chromium
+   ========================================================================== */
+/* default page = a single 180 leaf (also booklet pages); only 360 spreads are
+   named. Keeping singles on the DEFAULT page avoids a blank leading page that
+   appears when the first element switches to a differently-named page. */
+@page { size: 180mm 202.5mm; margin: 0; }
+@page spreadPage { size: 360mm 202.5mm; margin: 0; }
+
+/* export bodies stack the pages plainly; screen chrome is hidden */
+body.export { background: #fff; }
+body.export .rp-bar, body.export .rp-nav, body.export .rp-index { display: none !important; }
+body.export .rp-doc { display: block; }
+body.export .rp-doc .spread { box-shadow: none; margin: 0; }
+
+@media print {
+  html, body { background: #fff; }
+  .rp-bar, .rp-nav, .rp-index, .rp-viewer { display: none !important; }
+  .rp-doc { display: block !important; }
+  .spread { transform: none !important; box-shadow: none !important; break-inside: avoid; }
+  .rp-doc .spread { break-after: page; }
+  .rp-doc .spread:last-child { break-after: auto; }
+  .spread.is-double { page: spreadPage; }
+  /* singles use the default @page (180 leaf) — no page: needed */
+
+  /* booklet mode: every 180 leaf is its own default-sized page */
+  .rp-doc.booklet .leaf { break-after: page; }
+  .rp-doc.booklet .leaf:last-child { break-after: auto; }
+}
