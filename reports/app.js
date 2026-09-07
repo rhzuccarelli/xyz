@@ -49,11 +49,15 @@
     var swatch = "";
     if (b.swatch) {
       var s = b.swatch;
+      var icell =
+        '<div class="cell icon">' +
+        (s.code ? '<span class="idx">' + esc(s.code) + "</span>" : "") +
+        '<div class="icon-inner">' + (s.icon ? '<img src="' + esc(asset(s.icon)) + '" alt="">' : "") + "</div></div>";
       swatch =
-        '<div class="swatch"><div class="swatch-grid">' +
-        '<div class="cell icon">' + (s.icon ? '<img src="' + esc(asset(s.icon)) + '" alt="">' : "") + "</div>" +
-        '<div class="cell"></div><div class="cell"></div><div class="cell"></div></div>' +
-        '<div class="swatch-label"><strong>' + esc(s.code || "") + "</strong> " + esc(s.label || "") + "</div></div>";
+        '<div class="swatch"><div class="swatch-grid">' + icell +
+        '<div class="cell empty"></div><div class="cell empty"></div><div class="cell empty"></div></div>' +
+        '<div class="swatch-label"><span class="l-id">' + esc(s.code || "") + "</span> " +
+        '<span class="l-title">' + esc(s.label || "") + "</span></div></div>";
     }
     return '<div class="textcol">' + heading + '<div class="block-body">' + body + "</div>" + swatch + "</div>";
   }
