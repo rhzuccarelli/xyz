@@ -1,0 +1,164 @@
+[
+  {
+    "slug": "sable-la-capell-2025",
+    "title": "Sable",
+    "subtitle": "A minimalist clock",
+    "client": "ELISAVA — La Capell Call 2025",
+    "date": "2025",
+    "status": "published",
+    "project": null,
+    "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
+    "pdf": "reports/sable-la-capell-2025.pdf?v=1788785122013",
+    "spreads": [
+      {
+        "kind": "single",
+        "block": {
+          "type": "cover",
+          "name": "Ricardo Zuccarelli",
+          "line": "ELISAVA - LA CAPELL CALL 2025"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "photo",
+          "src": "images/reports/sable/concept.avif",
+          "bleed": true,
+          "alt": "Sable clock leaning against books"
+        },
+        "right": {
+          "type": "concept",
+          "heading": "concept",
+          "body": [
+            "Sable is a minimalist clock that reinterprets time perception through materiality and form. Inspired by the timeless beauty of natural textures, it is available in two variations:",
+            "**Sable Wall Clock** – A statement piece designed to be mounted on a wall, emphasizing time as a visual and sculptural experience.",
+            "**Sable Desk Clock** – A smaller version designed for shelves, desks, or bedside tables, allowing a more personal interaction with time.",
+            "Both versions share the same design philosophy: concentric grooves subtly guide the viewer’s eye, evoking the continuous flow of time. The absence of numerals and the single-hand movement distill time to its purest form, encouraging a more intuitive and relaxed experience.",
+            "The design allows for versatility in materials, making Sable an adaptable object suited for different interiors and sustainability concerns."
+          ],
+          "swatch": {
+            "code": "Y001",
+            "label": "Sable",
+            "icon": "images/reports/sable/y001.svg"
+          }
+        }
+      },
+      {
+        "kind": "full",
+        "block": {
+          "type": "photo",
+          "src": "images/reports/sable/lifestyle.avif",
+          "alt": "Sable desk clock in a domestic interior"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "functionality",
+          "heading": "functionality",
+          "body": [
+            "Time, much like Sable itself, remains still and undefined until it is acted upon—until it is given purpose. This philosophy is reflected in the clock’s design: before the hour, the surface remains flat and silent, embodying potential. Beyond the hour, waves emerge, inspired by sinusoidal forms—pure sound waves with no harmonics—symbolizing the rhythm and movement of life once we engage with the moment. The use of travertine stone further emphasizes the timelessness of the concept, making Sable both a functional piece and a sculptural meditation on the essence of time."
+          ]
+        },
+        "right": {
+          "type": "shots",
+          "items": [
+            {
+              "src": "images/reports/sable/shot-0745.avif",
+              "label": "07:45 am"
+            },
+            {
+              "src": "images/reports/sable/shot-1120.avif",
+              "label": "11:20 am"
+            },
+            {
+              "src": "images/reports/sable/shot-1230.avif",
+              "label": "12:30 pm"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "tech-details",
+          "heading": "technical details",
+          "sections": [
+            {
+              "label": "DESCRIPTION",
+              "lines": [
+                "A sculptural, one-hand clock available in wall-mounted and desk-sized variations. Its design integrates an engineered ball-bearing system that ensures smooth and almost frictionless movement."
+              ]
+            },
+            {
+              "label": "VERSIONS & DIMENSIONS",
+              "lines": [
+                "**Wall Clock:** Ø 292 mm × 28 mm (designed for mounting or leaning)",
+                "**Desk Clock:** Ø 110 mm × 20 mm (freestanding version)"
+              ]
+            },
+            {
+              "label": "MATERIALS",
+              "lines": [
+                "Travertine Stone (for a natural, timeless feel)",
+                "Ecoresins (lightweight option)"
+              ]
+            },
+            {
+              "label": "MANUFACTURING PROCESS",
+              "lines": [
+                "The production method varies depending on the selected material:",
+                "**For Travertine Stone (Wall Clock):**",
+                "- CNC milling is recommended for precision carving of the clock’s concentric groove details and ensuring perfect surface alignment.",
+                "**For Ecoresins (Wall Clock & Desk Clock):**",
+                "- casting is the preferred manufacturing method, using a silicone mold for reproducibility.",
+                "- sanding to smooth the surface and remove mold imperfections."
+              ]
+            },
+            {
+              "label": "PRICE",
+              "lines": [
+                "Retail Price at La Capell:",
+                "- 85 € (Desk Clock - resin version)",
+                "- 270 € (Wall Clock - resin version)",
+                "- 530 € (Wall Clock - stone version)"
+              ]
+            }
+          ]
+        },
+        "right": {
+          "type": "drawing",
+          "src": "images/reports/sable/general.svg",
+          "alt": "Sable general assembly drawing — front, side and rear views"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "drawing",
+          "src": "images/reports/sable/exploded.svg",
+          "alt": "Sable exploded assembly drawing"
+        },
+        "right": {
+          "type": "engineered",
+          "heading": "engineered",
+          "body": [
+            "The key to the seamless operation lies in the integration of a metal ball bearing, which supports the stone disk and minimizes resistance. By allowing the disk to glide effortlessly over the bearing, the mechanism only needs to overcome the minimal friction of the system rather than the full weight of the travertine. This thoughtful design ensures both durability and smooth performance, harmonizing materiality and mechanical ingenuity."
+          ]
+        }
+      },
+      {
+        "kind": "single",
+        "block": {
+          "type": "about",
+          "heading": "about",
+          "portrait": "images/reports/sable/portrait.avif",
+          "body": [
+            "Ricardo Zuccarelli is an Industrial Design Engineer and Associate Lecturer, specializing in additive manufacturing and industrial innovation at the Leitat Technology Center. He holds a Master’s in Industrial Design Engineering from Elisava, complementing his BSc in Industrial Engineering from UPC. His expertise lies at the intersection of engineering, design, and emerging manufacturing technologies, with a particular focus on minimalist aesthetics and the exploration of new ways to interact with objects in everyday life.",
+            "Beyond his industrial practice, Ricardo participated in the INTRIDE initiative, a European project aimed at identifying key competencies for future designers. The initiative focused on developing a joint master’s degree curriculum that integrates soft, digital, and green skills, preparing designers for evolving industry challenges."
+          ]
+        }
+      }
+    ]
+  }
+]
