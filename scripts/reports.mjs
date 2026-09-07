@@ -209,7 +209,7 @@ async function renderOne(chrome, report, mode) {
   const html =
 `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="report.css">
 </head><body>
 <div id="app"></div>

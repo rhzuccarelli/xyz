@@ -87,19 +87,50 @@ img { display: block; max-width: 100%; }
 .block-body p:last-child { margin-bottom: 0; }
 .block-body strong { font-weight: 600; color: var(--ink); }
 
-/* concept product-code swatch, pinned to the lower area of the column */
-.swatch { margin-top: auto; padding-top: 10mm; }
+/* concept product-code swatch, pinned to the lower area of the column.
+   Mirrors the site's "lattice" grid cell (style.css .lattice-wrap): faint
+   hairlines, a glyph centered at 16% padding, Space Mono labels. */
+.swatch {
+  margin-top: auto;
+  padding-top: 10mm;
+  --line: rgba(22, 20, 16, 0.14);
+  --grid-ink: #26241f;
+  --muted: rgba(38, 36, 31, 0.55);
+  font-family: "Space Mono", var(--font);
+}
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(2, 19mm);
   grid-auto-rows: 19mm;
   width: max-content;
+  border-top: 0.3mm solid var(--line);
+  border-left: 0.3mm solid var(--line);
 }
-.swatch-grid .cell { border: var(--hair); }
-.swatch-grid .cell.icon { display: flex; align-items: center; justify-content: center; padding: 2.5mm; }
-.swatch-grid .cell.icon img { width: 100%; height: 100%; object-fit: contain; }
-.swatch-label { font-size: 7pt; color: var(--ink); padding-top: 2mm; }
-.swatch-label strong { font-weight: 600; }
+.swatch-grid .cell {
+  position: relative;
+  border-right: 0.3mm solid var(--line);
+  border-bottom: 0.3mm solid var(--line);
+}
+.swatch-grid .cell.icon .idx {
+  position: absolute;
+  top: 1mm;
+  left: 1.4mm;
+  font-size: 5pt;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.swatch-grid .cell.icon .icon-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16%;
+}
+.swatch-grid .cell.icon img { width: 100%; height: 100%; object-fit: contain; color: var(--grid-ink); }
+.swatch-label { font-size: 6.5pt; letter-spacing: 0.02em; padding-top: 2.5mm; }
+.swatch-label .l-id { color: var(--muted); }
+.swatch-label .l-title { color: var(--grid-ink); font-weight: 700; }
 
 /* --------------------------------------------------------------------------
    tech-details structured sections
