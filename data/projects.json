@@ -394,5 +394,35 @@
       "audio": null,
       "waveIndex": null
     }
+  },
+  {
+    "id": "012-DSG",
+    "slug": "phare",
+    "title": "Phare",
+    "subtitle": "Cast-resin lighthouse",
+    "date": "2026",
+    "module": "design",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A table lamp cast in EcoResin, its spherical head seated in a circular socket cut through a slender monolith. The sphere pivots within the ring to aim its illuminated aperture like a lighthouse beam, holding any angle. The matte mineral finish leaves a single glowing eye against a solid, quiet body.",
+    "media": {
+      "cover": "images/012-DSG.svg",
+      "gallery": [
+        {
+          "src": "images/012-DSG-1.avif",
+          "alt": "Phare"
+        },
+        {
+          "src": "images/012-DSG-2.avif",
+          "alt": "Phare"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "work/product"
+    ]
   }
 ]
