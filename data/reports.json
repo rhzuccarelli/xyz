@@ -160,5 +160,217 @@
         }
       }
     ]
+  },
+  {
+    "slug": "disseny-market-barcelona-2026",
+    "title": "Sable & Phare",
+    "subtitle": "Dues peces d'edició per a Disseny Market Barcelona",
+    "client": "Disseny Market Barcelona",
+    "date": "2026",
+    "status": "published",
+    "project": null,
+    "footer": "2026© Ricardo Zuccarelli / rbasurto@elisava.net",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788896794096",
+    "spreads": [
+      {
+        "kind": "single",
+        "block": {
+          "type": "cover",
+          "name": "Ricardo Zuccarelli",
+          "line": "DISSENY MARKET BARCELONA · 2026"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "photo",
+          "src": "images/reports/disseny-market-barcelona-2026/sable-concept.avif",
+          "bleed": true,
+          "alt": "Sable, vista lateral recolzat"
+        },
+        "right": {
+          "type": "concept",
+          "heading": "concepte",
+          "body": [
+            "**Sable** — Rellotge minimalista que reinterpreta la percepció del temps a través de la materialitat i la forma. Una única busca es desplaça sobre un dial de solcs concèntrics i redueix la lectura de l'hora a la seva expressió més essencial.",
+            "Colat com un sol disc mineral, prescindeix de xifres i de la busca de minuts: el temps es llegeix d'un cop d'ull, de manera intuïtiva i pausada.",
+            "Les ones concèntriques guien la mirada des del centre cap enfora i evoquen el flux continu del temps. Orienta el dia en lloc de governar-lo —les hores no signifiquen res fins que en fem alguna cosa."
+          ]
+        }
+      },
+      {
+        "kind": "full",
+        "block": {
+          "type": "photo",
+          "src": "images/reports/disseny-market-barcelona-2026/sable-hero.avif",
+          "alt": "Sable, dial de solcs concèntrics vist de front"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "functionality",
+          "heading": "funcionament",
+          "body": [
+            "El temps, com el mateix Sable, roman quiet i indefinit fins que hi actuem. Abans de l'hora, la superfície es manté plana i silenciosa: pura potència. Un cop passada, emergeixen les ones —formes sinusoïdals, ones de so pures i sense harmònics— que simbolitzen el ritme i el moviment de la vida.",
+            "Una sola busca recorre el dial. La lectura és directa: la posició de la busca sobre els solcs concèntrics n'indica l'hora, sense minuts ni xifres que distreguin."
+          ]
+        },
+        "right": {
+          "type": "photo",
+          "src": "images/reports/disseny-market-barcelona-2026/sable-dial.avif",
+          "alt": "Detall del dial de solcs concèntrics de Sable"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "tech-details",
+          "heading": "detalls tècnics",
+          "sections": [
+            {
+              "label": "DESCRIPCIÓ",
+              "lines": [
+                "Rellotge escultòric d'una sola busca per a sobretaula. Es llegeix sobre un dial de solcs concèntrics colats en un únic disc mineral."
+              ]
+            },
+            {
+              "label": "DIMENSIONS",
+              "lines": [
+                "**Diàmetre:** Ø 106 mm",
+                "**Gruix:** 33 mm",
+                "**Inclinació de recolzament:** 83°"
+              ]
+            },
+            {
+              "label": "MATERIALS",
+              "lines": [
+                "Travertí (acabat natural i atemporal)",
+                "EcoResin (opció lleugera)"
+              ]
+            },
+            {
+              "label": "ALIMENTACIÓ",
+              "lines": [
+                "Moviment d'una sola busca.",
+                "**Pila:** una AA."
+              ]
+            },
+            {
+              "label": "FABRICACIÓ",
+              "lines": [
+                "**Travertí:** fresatge CNC per tallar els solcs concèntrics amb precisió.",
+                "**EcoResin:** colada en motlle de silicona i poliment posterior."
+              ]
+            }
+          ]
+        },
+        "right": {
+          "type": "drawing",
+          "src": "images/reports/disseny-market-barcelona-2026/sable-drawing.pdf",
+          "alt": "Sable — plànol de conjunt: alçat, perfil i vista posterior",
+          "titleblock": {
+            "title": "SABLE — CONJUNT GENERAL",
+            "code": "013-DSG",
+            "sheet": "A4",
+            "scale": "1:1",
+            "rev": "A"
+          }
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "photo",
+          "src": "images/reports/disseny-market-barcelona-2026/phare-concept.avif",
+          "bleed": true,
+          "alt": "Phare, llum de sobretaula"
+        },
+        "right": {
+          "type": "concept",
+          "heading": "concepte",
+          "body": [
+            "**Phare** — Llum de sobretaula colada en EcoResin. Un cap esfèric s'allotja en un anell circular retallat en un monòlit esvelt.",
+            "L'esfera pivota dins de l'anell per orientar la seva obertura il·luminada com el feix d'un far, i manté qualsevol angle escollit.",
+            "L'acabat mat i mineral deixa un únic ull encès sobre un cos sòlid i silenciós."
+          ]
+        }
+      },
+      {
+        "kind": "full",
+        "block": {
+          "type": "photo",
+          "src": "images/reports/disseny-market-barcelona-2026/phare-hero.avif",
+          "alt": "Phare orientant el feix de llum com un far"
+        }
+      },
+      {
+        "kind": "split",
+        "left": {
+          "type": "tech-details",
+          "heading": "detalls tècnics",
+          "sections": [
+            {
+              "label": "DESCRIPCIÓ",
+              "lines": [
+                "Llum de sobretaula orientable. El cap esfèric gira dins d'un anell practicat al cos monolític per dirigir el feix de llum en qualsevol direcció."
+              ]
+            },
+            {
+              "label": "DIMENSIONS",
+              "lines": [
+                "**Alçada:** 207 mm",
+                "**Amplada:** 90 mm",
+                "**Gruix:** 18 mm",
+                "**Esfera:** Ø 72 mm"
+              ]
+            },
+            {
+              "label": "MATERIALS",
+              "lines": [
+                "EcoResin colat, acabat mat mineral."
+              ]
+            },
+            {
+              "label": "IL·LUMINACIÓ",
+              "lines": [
+                "**Làmpada:** LED tipus G4.",
+                "**Tensió:** 12 V."
+              ]
+            },
+            {
+              "label": "FABRICACIÓ",
+              "lines": [
+                "Colada en motlle; poliment i matisat de la superfície a mà."
+              ]
+            }
+          ]
+        },
+        "right": {
+          "type": "drawing",
+          "src": "images/reports/disseny-market-barcelona-2026/phare-drawing.pdf",
+          "alt": "Phare — plànol de conjunt: alçat i perfil",
+          "titleblock": {
+            "title": "PHARE — CONJUNT GENERAL",
+            "code": "012-DSG",
+            "sheet": "A4",
+            "scale": "1:2",
+            "rev": "A"
+          }
+        }
+      },
+      {
+        "kind": "single",
+        "block": {
+          "type": "about",
+          "heading": "sobre l'autor",
+          "portrait": "images/reports/disseny-market-barcelona-2026/portrait.avif",
+          "body": [
+            "Ricardo Zuccarelli és enginyer de disseny industrial i professor associat, especialitzat en fabricació additiva i innovació industrial al centre tecnològic Leitat. És màster en Enginyeria de Disseny Industrial per Elisava i graduat en Enginyeria Industrial per la UPC. La seva feina se situa a la intersecció entre l'enginyeria, el disseny i les noves tecnologies de fabricació, amb un interès particular per l'estètica minimalista i per noves maneres d'interactuar amb els objectes quotidians.",
+            "Més enllà de la pràctica industrial, va participar en la iniciativa europea INTRIDE, orientada a identificar les competències clau dels dissenyadors del futur i a desenvolupar un currículum de màster conjunt que integra habilitats toves, digitals i verdes."
+          ]
+        }
+      }
+    ]
   }
 ]
