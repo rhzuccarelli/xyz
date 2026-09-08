@@ -424,5 +424,43 @@
     "surface": [
       "work/product"
     ]
+  },
+  {
+    "id": "013-DSG",
+    "slug": "sable",
+    "title": "Sable",
+    "subtitle": "One-hand cast clock",
+    "date": "2026",
+    "module": "design",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A desktop clock read by a single hand drifting over a dial of concentric cast ridges. Cast as one quiet mineral disc, it keeps time the way a home should, orienting the day rather than governing it. The hours mean nothing until you do something with them.",
+    "media": {
+      "cover": "images/013-DSG.svg",
+      "gallery": [
+        {
+          "src": "images/013-DSG-1.avif",
+          "alt": "Sable"
+        },
+        {
+          "src": "images/013-DSG-2.avif",
+          "alt": "Sable"
+        },
+        {
+          "src": "images/013-DSG-3.avif",
+          "alt": "Sable"
+        },
+        {
+          "src": "images/013-DSG-4.avif",
+          "alt": "Sable"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "work/product"
+    ]
   }
 ]
