@@ -31,7 +31,7 @@ const imagesRoot = resolve(root, 'images', 'reports');
 const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.tif', '.gif']);
 const COPY_EXTS = new Set(['.svg', '.avif', '.pdf', '.png']); // png allowed as-is too (icons)
 const KINDS = new Set(['single', 'split', 'full']);
-const TYPES = new Set(['cover', 'concept', 'functionality', 'shots', 'tech-details', 'engineered', 'about', 'photo', 'drawing', 'custom']);
+const TYPES = new Set(['cover', 'contents', 'concept', 'functionality', 'shots', 'tech-details', 'engineered', 'about', 'photo', 'drawing', 'custom']);
 const DEFAULT_FOOTER = '2025© Ricardo Zuccarelli / rhzuccarelli@gmail.com';
 
 // ---------------------------------------------------------------------------
@@ -171,7 +171,7 @@ async function cmdAdd() {
 
   const report = {
     slug, title, subtitle, client, date,
-    status: 'published', projects: [],
+    status: 'published', project: null,
     footer: DEFAULT_FOOTER,
     pdf: `reports/${slug}.pdf`,
     spreads: [

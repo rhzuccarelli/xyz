@@ -50,13 +50,12 @@ default; only deviate if the user asks.
   `reports/report.css`) — leave that as is.
 - **Drawings carry no title block** — never add a `titleblock` to a `drawing`
   block. Place the drawing clean; its own sheet (or none) is the house look.
-- **The `/reports/` index is the archive grid** — not a text list. It reuses the
-  main site's grid graphic and titles: one cell per product a report covers,
-  each showing the project's cover SVG + `<id>` / `<title>` / `<CAT · YEAR>`
-  (JetBrains-Mono id/meta, `MODULE_CAT` code, project year), the whole cell
-  linking to `#/<slug>`. It's driven by each report's `projects` array against
-  `data/projects.json`, so keep that array accurate. Leave the grid styling in
-  `reports/report.css` / `reports/app.js` as is.
+- **Multi-product reports open with an index** — when a report bundles more than
+  one product, place a `contents` leaf right after the cover listing each product
+  (`items: [{ code, title }]`, in the order they appear in the booklet). A
+  single-product report doesn't need one. Headings follow the report's language
+  (e.g. `índex` in Catalan). Leave the `contents` styling in `reports/report.css`
+  / `reports/app.js` as is.
 - **About is one paragraph** — the professional-summary paragraph only. Do **not**
   append the second INTRIDE/European-project paragraph. Canonical text:
 
@@ -75,13 +74,10 @@ default; only deviate if the user asks.
 
 Ask only for what's missing; infer and confirm.
 
-- **Which product(s)** the report is about. If it maps to archive entries, `Read`
-  `data/projects.json` and reuse their `description`, `company` and
+- **Which product** the report is about. If it maps to an archive entry, `Read`
+  `data/projects.json` and reuse its `description`, `company` and
   `media.gallery` photos as a starting point — don't re-ask for what's already
-  on file. List every archive id the report covers in the report's **`projects`**
-  array (e.g. `["013-DSG", "012-DSG"]`); the `/reports/` index draws one
-  archive-style grid card per id (see **House conventions**). Use `[]` only when
-  no product is on file. (Legacy single `project: "<id>"` is still honoured.)
+  on file. Set the report's `project` field to that entry's `id` (else `null`).
 - **`title`** — the product name (the report headline).
 - **`subtitle`** — optional one-line tagline.
 - **`client`** — the client **or** the purpose this report is for (e.g. a call,
@@ -104,6 +100,7 @@ collect the copy and the media. The block types (see the template):
 | Section | block `type` | needs |
 | --- | --- | --- |
 | Cover | `cover` | author name + a client/occasion line |
+| Index | `contents` | heading + `items` (`{code, title}`); a single leaf right after the cover — **include it whenever the report covers more than one product** (see **House conventions**) |
 | Concept | `concept` | heading + body, an optional product-code `swatch`, usually paired with a bleed `photo` |
 | Full photo | `photo` (`kind:"full"`) | one image across the whole spread |
 | Functionality | `functionality` + `shots` | body text + a stack of captioned photos (e.g. timestamps) |
