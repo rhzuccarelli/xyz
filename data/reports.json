@@ -171,7 +171,7 @@
     "status": "published",
     "project": null,
     "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
-    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788945991983",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788947338989",
     "spreads": [
       {
         "kind": "single",
@@ -184,21 +184,23 @@
       {
         "kind": "single",
         "block": {
+          "type": "blank"
+        }
+      },
+      {
+        "kind": "single",
+        "block": {
           "type": "contents",
           "heading": "índex",
           "items": [
             {
               "code": "013-DSG",
               "title": "Sable",
-              "cat": "DES",
-              "year": "2026",
               "cover": "images/013-DSG.svg"
             },
             {
               "code": "012-DSG",
               "title": "Phare",
-              "cat": "DES",
-              "year": "2026",
               "cover": "images/012-DSG.svg"
             }
           ]
@@ -393,6 +395,6 @@
         }
       }
     ],
-    "rev": 1788945991983
+    "rev": 1788947338989
   }
 ]

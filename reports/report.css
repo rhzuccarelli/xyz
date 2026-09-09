@@ -214,61 +214,52 @@ img { display: block; max-width: 100%; }
 .cover .cover-line { font-size: 7.5pt; color: var(--ink); margin-top: 1.5mm; }
 
 /* --------------------------------------------------------------------------
-   contents / index (single leaf) — products in the report drawn as the main
-   site archive grid: cover figure + id / title / CAT · YEAR, faint hairlines.
+   contents / index (single leaf) — an island of equal SQUARE cells, echoing
+   the site's landing lattice: projects scattered on a grid as square tiles
+   (cover icon + code + name), the empty cells around them the "sea".
    -------------------------------------------------------------------------- */
-.textcol.contents { width: 100%; padding: 40mm 22mm 24mm 22mm; }
-.contents .cnt-grid {
-  --line: rgba(22, 20, 16, 0.12);
+.textcol.contents { width: 100%; padding: 38mm 22mm 24mm 22mm; }
+.contents .ix-island {
+  --line: rgba(22, 20, 16, 0.16);
   --muted: rgba(38, 36, 31, 0.5);
-  margin-top: 7mm;
+  margin-top: 9mm;
   display: grid;
-  grid-template-columns: repeat(2, 58mm);
   width: max-content;
-  border-top: 0.3mm solid var(--line);
-  border-left: 0.3mm solid var(--line);
 }
-.contents .cnt-cell {
-  border-right: 0.3mm solid var(--line);
-  border-bottom: 0.3mm solid var(--line);
-  display: flex;
-  flex-direction: column;
+.contents .ix-cell {
+  position: relative;
+  border: 0.2mm solid var(--line); /* every cell square; overlaps read as one hairline */
 }
-.contents .cnt-fig {
-  aspect-ratio: 1 / 1;
+.contents .ix-fig {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16%;
+  padding: 20%;
 }
-.contents .cnt-fig img { width: 100%; height: 100%; object-fit: contain; }
-.contents .cnt-label {
-  border-top: 0.3mm solid var(--line);
-  padding: 4mm 4mm 5mm;
-  min-height: 24mm;
-  display: flex;
-  flex-direction: column;
-  gap: 1.6mm;
-}
-.contents .cnt-label .l-id {
+.contents .ix-fig img { width: 100%; height: 100%; object-fit: contain; }
+.contents .ix-code {
+  position: absolute;
+  top: 2mm;
+  left: 2.3mm;
   font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-size: 6.5pt;
+  font-size: 5pt;
   letter-spacing: 0.06em;
   color: var(--muted);
 }
-.contents .cnt-label .l-title {
-  flex: 1 1 auto;
-  font-size: 11pt;
+.contents .ix-name {
+  position: absolute;
+  left: 2.3mm;
+  bottom: 1.8mm;
+  font-size: 6.5pt;
   font-weight: 500;
   color: var(--ink);
   letter-spacing: -0.01em;
 }
-.contents .cnt-label .l-meta {
-  font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-size: 6pt;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-}
+
+/* blank leaf — the cover's verso, so the index opens on a recto in the booklet */
+.blank-leaf { width: 100%; height: 100%; }
 
 /* --------------------------------------------------------------------------
    about (single leaf) — portrait band + bio column

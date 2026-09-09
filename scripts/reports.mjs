@@ -33,7 +33,7 @@ const COPY_EXTS = new Set(['.svg', '.avif', '.png']); // png allowed as-is too (
 // .pdf is not copied as-is: a PDF (an <img> can't display it) is vectorised to
 // SVG so the drawing's line-art is embedded crisp and print-scalable.
 const KINDS = new Set(['single', 'split', 'full']);
-const TYPES = new Set(['cover', 'contents', 'concept', 'functionality', 'shots', 'tech-details', 'engineered', 'about', 'photo', 'drawing', 'custom']);
+const TYPES = new Set(['cover', 'blank', 'contents', 'concept', 'functionality', 'shots', 'tech-details', 'engineered', 'about', 'photo', 'drawing', 'custom']);
 const DEFAULT_FOOTER = '2025© Ricardo Zuccarelli / rhzuccarelli@gmail.com';
 
 // ---------------------------------------------------------------------------
