@@ -17,6 +17,11 @@
   --spread-w: 360mm;
   --pad: 18mm;
   --font: "Hanken Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* index grid tokens — mirror the main site archive grid */
+  --line: rgba(22, 20, 16, 0.12);
+  --muted: rgba(38, 36, 31, 0.55);
+  --tint2: rgba(22, 20, 16, 0.035);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -48,7 +53,7 @@ img { display: block; max-width: 100%; }
 /* centered footer across a spread */
 .spread-footer {
   position: absolute;
-  left: 0; right: 0; bottom: 8mm;
+  left: 0; right: 0; bottom: 4mm;
   text-align: center;
   font-size: 6.2pt;
   letter-spacing: 0.02em;
@@ -255,10 +260,75 @@ body.mode-view, body.mode-index {
 }
 
 /* ---- index ---- */
-.rp-index { max-width: 720px; margin: 0 auto; padding: 56px 24px 96px; }
+.rp-index { max-width: 1120px; margin: 0 auto; padding: 56px 24px 96px; }
 .rp-index-head { border-bottom: var(--hair); padding-bottom: 14px; margin-bottom: 8px; }
 .rp-index-head h1 { font-size: 13pt; font-weight: 600; color: var(--ink); letter-spacing: 0.02em; }
 .rp-index-head .sub { font-size: 8pt; color: var(--faint); margin-top: 4px; }
+
+/* index grid — same graphic as the main site archive: cover figure + a
+   label cell carrying id / title / CAT · YEAR. One cell per product a report
+   covers; the whole cell links into that report's viewer. */
+.rp-grid {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.rp-cell {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.rp-cell:hover { background: var(--tint2); }
+.rp-cell-fig {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16%;
+}
+.rp-cell-fig img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.rp-cell:hover .rp-cell-fig img { transform: scale(1.06); }
+.rp-cell-label {
+  border-top: 1px solid var(--line);
+  min-height: 92px;
+  padding: 9px 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rp-cell .l-id {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.rp-cell .l-title {
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: 12px;
+  line-height: 1.22;
+  font-weight: 500;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.rp-cell .l-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.rp-cell:hover .l-title { color: #000; }
 .rp-row {
   display: flex; align-items: baseline; gap: 12px;
   padding: 16px 0; border-bottom: 0.5px solid #d9d7cf;
