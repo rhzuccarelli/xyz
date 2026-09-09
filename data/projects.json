@@ -428,7 +428,7 @@
   {
     "id": "013-DSG",
     "slug": "sable",
-    "title": "Sable",
+    "title": "SABLE",
     "subtitle": "One-hand cast clock",
     "date": "2026",
     "module": "design",
@@ -441,19 +441,19 @@
       "gallery": [
         {
           "src": "images/013-DSG-1.avif",
-          "alt": "Sable"
+          "alt": "SABLE"
         },
         {
           "src": "images/013-DSG-2.avif",
-          "alt": "Sable"
+          "alt": "SABLE"
         },
         {
           "src": "images/013-DSG-3.avif",
-          "alt": "Sable"
+          "alt": "SABLE"
         },
         {
           "src": "images/013-DSG-4.avif",
-          "alt": "Sable"
+          "alt": "SABLE"
         }
       ],
       "audio": null,
