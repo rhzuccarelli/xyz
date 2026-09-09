@@ -5,7 +5,7 @@
   "client": "The client OR the purpose this report was made for",
   "date": "2025",
   "status": "published",
-  "project": "Optional id of a data/projects.json entry to credit / pull media from, or null",
+  "projects": ["ids of the data/projects.json entries this report covers — the /reports/ index renders one archive-style card per id; [] if none on file"],
   "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
   "pdf": "reports/<slug>.pdf  — filled in by `node scripts/reports.mjs render`",
   "spreads": [

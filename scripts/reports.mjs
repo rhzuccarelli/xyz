@@ -171,7 +171,7 @@ async function cmdAdd() {
 
   const report = {
     slug, title, subtitle, client, date,
-    status: 'published', project: null,
+    status: 'published', projects: [],
     footer: DEFAULT_FOOTER,
     pdf: `reports/${slug}.pdf`,
     spreads: [

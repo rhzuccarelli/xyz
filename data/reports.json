@@ -6,7 +6,7 @@
     "client": "ELISAVA — La Capell Call 2025",
     "date": "2025",
     "status": "published",
-    "project": null,
+    "projects": ["013-DSG"],
     "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
     "pdf": "reports/sable-la-capell-2025.pdf?v=1788792491113",
     "spreads": [
@@ -168,7 +168,7 @@
     "client": "Disseny Market Barcelona",
     "date": "2026",
     "status": "published",
-    "project": null,
+    "projects": ["013-DSG", "012-DSG"],
     "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
     "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788939551635",
     "spreads": [

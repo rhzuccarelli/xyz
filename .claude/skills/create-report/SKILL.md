@@ -50,6 +50,13 @@ default; only deviate if the user asks.
   `reports/report.css`) — leave that as is.
 - **Drawings carry no title block** — never add a `titleblock` to a `drawing`
   block. Place the drawing clean; its own sheet (or none) is the house look.
+- **The `/reports/` index is the archive grid** — not a text list. It reuses the
+  main site's grid graphic and titles: one cell per product a report covers,
+  each showing the project's cover SVG + `<id>` / `<title>` / `<CAT · YEAR>`
+  (JetBrains-Mono id/meta, `MODULE_CAT` code, project year), the whole cell
+  linking to `#/<slug>`. It's driven by each report's `projects` array against
+  `data/projects.json`, so keep that array accurate. Leave the grid styling in
+  `reports/report.css` / `reports/app.js` as is.
 - **About is one paragraph** — the professional-summary paragraph only. Do **not**
   append the second INTRIDE/European-project paragraph. Canonical text:
 
@@ -68,10 +75,13 @@ default; only deviate if the user asks.
 
 Ask only for what's missing; infer and confirm.
 
-- **Which product** the report is about. If it maps to an archive entry, `Read`
-  `data/projects.json` and reuse its `description`, `company` and
+- **Which product(s)** the report is about. If it maps to archive entries, `Read`
+  `data/projects.json` and reuse their `description`, `company` and
   `media.gallery` photos as a starting point — don't re-ask for what's already
-  on file. Set the report's `project` field to that entry's `id` (else `null`).
+  on file. List every archive id the report covers in the report's **`projects`**
+  array (e.g. `["013-DSG", "012-DSG"]`); the `/reports/` index draws one
+  archive-style grid card per id (see **House conventions**). Use `[]` only when
+  no product is on file. (Legacy single `project: "<id>"` is still honoured.)
 - **`title`** — the product name (the report headline).
 - **`subtitle`** — optional one-line tagline.
 - **`client`** — the client **or** the purpose this report is for (e.g. a call,
