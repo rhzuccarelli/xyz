@@ -276,7 +276,11 @@ async function cmdRender(target, opts) {
     const pdf = await renderOne(chrome, report, 'spreads');
     // .htaccess caches *.pdf immutably; a re-rendered report reuses its filename,
     // so stamp a version query to bust the cache on republish.
-    report.pdf = pdf + '?v=' + Date.now();
+    const stamp = Date.now();
+    report.pdf = pdf + '?v=' + stamp;
+    // Media (avif/svg) is cached immutable by .htaccess; the live viewer appends
+    // ?v=rev to every media URL so a re-render is never served stale.
+    report.rev = stamp;
     if (opts.booklet) await renderOne(chrome, report, 'booklet');
   }
   await writeReports(data);

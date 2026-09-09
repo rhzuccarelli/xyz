@@ -22,10 +22,17 @@
   function mdInline(s) {
     return esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   }
+  // Report media (avif/svg/pdf) is cached `immutable` for a year by .htaccess,
+  // so when a report is re-rendered its media must be requested under a fresh
+  // URL or browsers keep serving stale bytes. On the live site we append the
+  // report's render stamp (?v=rev). In PDF export MEDIA_REV stays empty so the
+  // local file:// paths still resolve (a query string breaks file lookups).
+  var MEDIA_REV = "";
   function asset(p) {
     if (!p) return "";
     if (/^(https?:)?\/\//.test(p) || p.charAt(0) === "/") return p;
-    return "../" + p;
+    var u = "../" + p;
+    return MEDIA_REV ? u + (u.indexOf("?") < 0 ? "?" : "&") + "v=" + MEDIA_REV : u;
   }
   function el(html) {
     var t = document.createElement("template");
@@ -183,6 +190,7 @@
   // EXPORT MODE (driven by reports.mjs)
   // ==========================================================================
   function runExport(report, mode) {
+    MEDIA_REV = ""; // export embeds from local files — never version those URLs
     document.title = report.title || "report";
     document.body.className = "export export-" + (mode || "spreads");
     var a = document.getElementById("app");
@@ -228,6 +236,7 @@
 
   var viewer = null;
   function renderViewer(report) {
+    MEDIA_REV = report.rev ? String(report.rev) : ""; // bust the immutable media cache
     document.title = report.title + " — report";
     document.body.className = "mode-view";
     var app = document.getElementById("app");
