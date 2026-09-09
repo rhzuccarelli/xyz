@@ -214,38 +214,60 @@ img { display: block; max-width: 100%; }
 .cover .cover-line { font-size: 7.5pt; color: var(--ink); margin-top: 1.5mm; }
 
 /* --------------------------------------------------------------------------
-   contents / index (single leaf) — numbered list of products in the report
+   contents / index (single leaf) — products in the report drawn as the main
+   site archive grid: cover figure + id / title / CAT · YEAR, faint hairlines.
    -------------------------------------------------------------------------- */
-.textcol.contents { width: 100%; padding: 44mm 24mm 24mm 24mm; }
-.contents .index-list { list-style: none; margin: 0; }
-.contents .ix-item {
+.textcol.contents { width: 100%; padding: 40mm 22mm 24mm 22mm; }
+.contents .cnt-grid {
+  --line: rgba(22, 20, 16, 0.12);
+  --muted: rgba(38, 36, 31, 0.5);
+  margin-top: 7mm;
+  display: grid;
+  grid-template-columns: repeat(2, 58mm);
+  width: max-content;
+  border-top: 0.3mm solid var(--line);
+  border-left: 0.3mm solid var(--line);
+}
+.contents .cnt-cell {
+  border-right: 0.3mm solid var(--line);
+  border-bottom: 0.3mm solid var(--line);
   display: flex;
-  align-items: baseline;
-  gap: 5mm;
-  padding: 4mm 0;
-  border-bottom: 0.3mm solid rgba(26, 26, 26, 0.14);
+  flex-direction: column;
 }
-.contents .ix-item:first-child { border-top: 0.3mm solid rgba(26, 26, 26, 0.14); }
-.contents .ix-num {
-  font-family: "Space Mono", var(--font);
-  font-size: 7.5pt;
-  color: var(--faint);
-  flex: none;
-  width: 7mm;
+.contents .cnt-fig {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16%;
 }
-.contents .ix-title {
+.contents .cnt-fig img { width: 100%; height: 100%; object-fit: contain; }
+.contents .cnt-label {
+  border-top: 0.3mm solid var(--line);
+  padding: 4mm 4mm 5mm;
+  min-height: 24mm;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6mm;
+}
+.contents .cnt-label .l-id {
+  font-family: "JetBrains Mono", "Space Mono", monospace;
+  font-size: 6.5pt;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.contents .cnt-label .l-title {
   flex: 1 1 auto;
-  font-size: 13pt;
-  font-weight: 600;
+  font-size: 11pt;
+  font-weight: 500;
   color: var(--ink);
   letter-spacing: -0.01em;
 }
-.contents .ix-code {
-  font-family: "Space Mono", var(--font);
-  font-size: 7pt;
-  letter-spacing: 0.04em;
-  color: var(--faint);
-  flex: none;
+.contents .cnt-label .l-meta {
+  font-family: "JetBrains Mono", "Space Mono", monospace;
+  font-size: 6pt;
+  letter-spacing: 0.05em;
+  color: var(--muted);
 }
 
 /* --------------------------------------------------------------------------

@@ -50,12 +50,22 @@ default; only deviate if the user asks.
   `reports/report.css`) — leave that as is.
 - **Drawings carry no title block** — never add a `titleblock` to a `drawing`
   block. Place the drawing clean; its own sheet (or none) is the house look.
+- **A `.pdf` drawing is always vectorised to SVG** — an `<img>` can't display a
+  PDF, so never point a `drawing` `src` at a `.pdf`. `add-media` does this for
+  you: give it the `.pdf` and it writes a true-vector `.svg` (via pdf.js' SVG
+  back-end) into `images/reports/<slug>/` and prints that `.svg` path — use it as
+  the `src`. It needs `pdfjs-dist` + `jsdom` (already in `package.json`; run
+  `npm install`). Same for any CAD sheet delivered as PDF.
 - **Multi-product reports open with an index** — when a report bundles more than
-  one product, place a `contents` leaf right after the cover listing each product
-  (`items: [{ code, title }]`, in the order they appear in the booklet). A
-  single-product report doesn't need one. Headings follow the report's language
-  (e.g. `índex` in Catalan). Leave the `contents` styling in `reports/report.css`
-  / `reports/app.js` as is.
+  one product, place a `contents` leaf right after the cover. It renders in the
+  **same style as the main site archive grid**: one cell per product with the
+  project's cover SVG + `<id>` / `<title>` / `<CAT · YEAR>`. Author each item
+  self-contained so the PDF export needs no lookups:
+  `items: [{ code, title, cat, year, cover }]` — `cat` is the `MODULE_CAT` code
+  (design → `DES`, engineering → `ENG`, …), `cover` the archive cover path
+  (`images/<id>.svg`), in booklet order. A single-product report doesn't need
+  one. Headings follow the report's language (e.g. `índex` in Catalan). Leave the
+  `contents` styling in `reports/report.css` / `reports/app.js` as is.
 - **About is one paragraph** — the professional-summary paragraph only. Do **not**
   append the second INTRIDE/European-project paragraph. Canonical text:
 
@@ -100,7 +110,7 @@ collect the copy and the media. The block types (see the template):
 | Section | block `type` | needs |
 | --- | --- | --- |
 | Cover | `cover` | author name + a client/occasion line |
-| Index | `contents` | heading + `items` (`{code, title}`); a single leaf right after the cover — **include it whenever the report covers more than one product** (see **House conventions**) |
+| Index | `contents` | heading + `items` (`{code, title, cat, year, cover}`); a single leaf right after the cover, drawn as the site archive grid — **include it whenever the report covers more than one product** (see **House conventions**) |
 | Concept | `concept` | heading + body, an optional product-code `swatch`, usually paired with a bleed `photo` |
 | Full photo | `photo` (`kind:"full"`) | one image across the whole spread |
 | Functionality | `functionality` + `shots` | body text + a stack of captioned photos (e.g. timestamps) |
@@ -110,9 +120,10 @@ collect the copy and the media. The block types (see the template):
 | Anything else | `custom` | heading + body (+ optional media) |
 
 **Ask specifically for the technical drawings** — they're the part that isn't on
-the web. Prefer **`.svg`** (crisp at print size and matches the house line-art
-convention); `.pdf` and `.png` are accepted. Drop the drawing in clean — **do
-not add a `titleblock`** (see **House conventions**).
+the web. **`.svg`** and **`.pdf`** are both ideal (vector); `.png` is accepted.
+Feed whatever you get to `add-media`: a `.pdf` is auto-vectorised to `.svg` (see
+**House conventions** — never leave a drawing `src` pointing at a `.pdf`, it
+renders blank). Drop the drawing in clean — **do not add a `titleblock`**.
 
 > **SVG/drawing from the mobile app:** chat attach won't accept `.svg`. Have the
 > user rename it to `.txt` first; `Read` it, sanity-check it starts with `<?xml`
