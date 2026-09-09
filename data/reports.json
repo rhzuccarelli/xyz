@@ -170,7 +170,7 @@
     "status": "published",
     "project": null,
     "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
-    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788934778363",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788939551635",
     "spreads": [
       {
         "kind": "single",
@@ -217,9 +217,21 @@
           ]
         },
         "right": {
-          "type": "photo",
-          "src": "images/reports/disseny-market-barcelona-2026/sable-dial.avif",
-          "alt": "Detall del dial de solcs concèntrics de Sable"
+          "type": "shots",
+          "items": [
+            {
+              "src": "images/reports/disseny-market-barcelona-2026/shot-0730.avif",
+              "label": "07:30"
+            },
+            {
+              "src": "images/reports/disseny-market-barcelona-2026/shot-1110.avif",
+              "label": "11:10"
+            },
+            {
+              "src": "images/reports/disseny-market-barcelona-2026/shot-1530.avif",
+              "label": "15:30"
+            }
+          ]
         }
       },
       {
