@@ -6,7 +6,7 @@
     "client": "ELISAVA — La Capell Call 2025",
     "date": "2025",
     "status": "published",
-    "projects": ["013-DSG"],
+    "project": null,
     "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
     "pdf": "reports/sable-la-capell-2025.pdf?v=1788792491113",
     "spreads": [
@@ -168,9 +168,9 @@
     "client": "Disseny Market Barcelona",
     "date": "2026",
     "status": "published",
-    "projects": ["013-DSG", "012-DSG"],
+    "project": null,
     "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
-    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788939551635",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788941640139",
     "spreads": [
       {
         "kind": "single",
@@ -178,6 +178,23 @@
           "type": "cover",
           "name": "Ricardo Zuccarelli",
           "line": "DISSENY MARKET BARCELONA · 2026"
+        }
+      },
+      {
+        "kind": "single",
+        "block": {
+          "type": "contents",
+          "heading": "índex",
+          "items": [
+            {
+              "code": "013-DSG",
+              "title": "Sable"
+            },
+            {
+              "code": "012-DSG",
+              "title": "Phare"
+            }
+          ]
         }
       },
       {

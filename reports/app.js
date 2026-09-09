@@ -92,6 +92,20 @@
       (b.line ? '<div class="cover-line">' + esc(b.line) + "</div>" : "") + "</div>";
   }
 
+  // Contents / index leaf: a numbered list of the products the report covers.
+  function renderContents(b) {
+    var heading = b.heading ? '<h2 class="block-heading">' + esc(b.heading) + "</h2>" : "";
+    var items = (b.items || []).map(function (it, i) {
+      var num = ("0" + (i + 1)).slice(-2);
+      return '<li class="ix-item">' +
+        '<span class="ix-num">' + num + "</span>" +
+        '<span class="ix-title">' + esc(it.title || "") + "</span>" +
+        (it.code ? '<span class="ix-code">' + esc(it.code) + "</span>" : "") +
+        "</li>";
+    }).join("");
+    return '<div class="textcol contents">' + heading + '<ol class="index-list">' + items + "</ol></div>";
+  }
+
   function renderAbout(b) {
     var heading = b.heading ? '<h2 class="block-heading">' + esc(b.heading) + "</h2>" : "";
     var body = (b.body || []).map(function (p) { return "<p>" + mdInline(p) + "</p>"; }).join("");
@@ -103,6 +117,7 @@
   function renderBlock(b) {
     switch (b.type) {
       case "cover": return renderCover(b);
+      case "contents": return renderContents(b);
       case "photo": return renderPhoto(b);
       case "shots": return renderShots(b);
       case "drawing": return renderDrawing(b);
@@ -174,23 +189,6 @@
   // LIVE SITE (index + viewer)
   // ==========================================================================
   var REPORTS = [];
-  var PROJECTS = {}; // id -> projects.json entry, for the index grid cards
-
-  // module -> archive category code, mirroring the main site grid.
-  var MODULE_CAT = { design: "DES", furniture: "FUR", engineering: "ENG", music: "MUS", art: "ART" };
-  function catOf(mod) { mod = mod || ""; return MODULE_CAT[mod] || mod.slice(0, 3).toUpperCase() || "—"; }
-  function yearOf(d) { return d ? String(d).slice(0, 4) : "—"; }
-
-  function buildProjectIndex(list) {
-    PROJECTS = {};
-    (Array.isArray(list) ? list : []).forEach(function (p) { if (p && p.id) PROJECTS[p.id] = p; });
-  }
-  // Products a report covers: `projects` array (preferred) or a single `project`.
-  function projectIdsFor(r) {
-    if (Array.isArray(r.projects)) return r.projects.filter(Boolean);
-    if (r.project) return [r.project];
-    return [];
-  }
 
   function published(list) {
     return list.filter(function (r) { return r.status !== "draft"; });
@@ -200,46 +198,26 @@
     return null;
   }
 
-  // One archive-style grid cell (cover figure + id / title / CAT · YEAR),
-  // matching the main site. `p` is the linked projects.json entry, or null
-  // when a report has no product on file (falls back to report title/meta).
-  function reportCellHTML(r, p) {
-    var href = "#/" + esc(r.slug);
-    var cover = p && p.media && p.media.cover ? asset(p.media.cover) : "";
-    var id = p && p.id ? p.id : "";
-    var title = p && p.title ? p.title : r.title;
-    var meta = p
-      ? catOf(p.module) + " · " + yearOf(p.date)
-      : [r.client, r.date].filter(Boolean).join(" · ");
-    var fig = cover
-      ? '<div class="rp-cell-fig"><img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async"></div>'
-      : '<div class="rp-cell-fig rp-cell-fig-empty"></div>';
-    return '<a class="rp-cell" href="' + href + '">' + fig +
-      '<div class="rp-cell-label">' +
-        (id ? '<span class="l-id">' + esc(id) + "</span>" : "") +
-        '<span class="l-title">' + esc(title) + "</span>" +
-        '<span class="l-meta">' + esc(meta) + "</span>" +
-      "</div></a>";
-  }
-
   function renderIndex() {
     document.title = "Reports — zuccarelli.xyz";
     document.body.className = "mode-index";
     var app = document.getElementById("app");
     var pub = published(REPORTS);
-    var cards = [];
-    pub.forEach(function (r) {
-      var ids = projectIdsFor(r);
-      if (!ids.length) { cards.push(reportCellHTML(r, null)); return; }
-      ids.forEach(function (id) { cards.push(reportCellHTML(r, PROJECTS[id] || { id: id })); });
-    });
-    var grid = cards.length
-      ? '<div class="rp-grid">' + cards.join("") + "</div>"
-      : '<div class="rp-empty">No published reports.</div>';
+    var rows = pub.map(function (r) {
+      var meta = [r.client, r.date].filter(Boolean).join(" · ");
+      var pdf = r.pdf
+        ? '<a href="' + esc(asset(r.pdf)) + '" download="' + esc(r.slug) + '.pdf">PDF</a>'
+        : '<span class="muted">PDF —</span>';
+      return '<div class="rp-row"><div class="rp-main">' +
+        '<div class="rp-title"><a href="#/' + esc(r.slug) + '" style="border:none">' + esc(r.title) +
+        (r.subtitle ? ' <span class="rp-sub">' + esc(r.subtitle) + "</span>" : "") + "</a></div>" +
+        (meta ? '<div class="rp-meta">' + esc(meta) + "</div>" : "") +
+        '</div><div class="rp-actions"><a href="#/' + esc(r.slug) + '">View</a>' + pdf + "</div></div>";
+    }).join("");
     app.innerHTML =
       '<div class="rp-index"><div class="rp-index-head"><h1>REPORTS</h1>' +
       '<div class="sub">Private product dossiers · unlisted</div></div>' +
-      grid + "</div>";
+      (rows || '<div class="rp-empty">No published reports.</div>') + "</div>";
   }
 
   var viewer = null;
@@ -336,13 +314,10 @@
   }
 
   function bootLive() {
-    Promise.all([
-      fetch("../data/reports.json").then(function (r) { return r.json(); }),
-      fetch("../data/projects.json").then(function (r) { return r.json(); }).catch(function () { return []; })
-    ])
-      .then(function (res) {
-        REPORTS = Array.isArray(res[0]) ? res[0] : [];
-        buildProjectIndex(res[1]);
+    fetch("../data/reports.json")
+      .then(function (r) { return r.json(); })
+      .then(function (list) {
+        REPORTS = Array.isArray(list) ? list : [];
         window.addEventListener("hashchange", route);
         document.addEventListener("keydown", keyNav);
         route();

@@ -5,7 +5,7 @@
   "client": "The client OR the purpose this report was made for",
   "date": "2025",
   "status": "published",
-  "projects": ["ids of the data/projects.json entries this report covers — the /reports/ index renders one archive-style card per id; [] if none on file"],
+  "project": "Optional id of a data/projects.json entry to credit / pull media from, or null",
   "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
   "pdf": "reports/<slug>.pdf  — filled in by `node scripts/reports.mjs render`",
   "spreads": [
@@ -13,6 +13,14 @@
       "_comment": "kind = single | split | full. A report is an ordered list of spreads. 'single' is one 180x202.5mm leaf (cover/back). 'split' is two 180mm halves side by side. 'full' is one block bleeding across the whole 360x202.5mm spread.",
       "kind": "single",
       "block": { "type": "cover", "name": "Author name", "line": "Client / call / occasion line" }
+    },
+    {
+      "_comment": "Index leaf — include when the report covers more than one product. One item per product, in booklet order.",
+      "kind": "single",
+      "block": { "type": "contents", "heading": "index", "items": [
+        { "code": "013-DSG", "title": "Sable" },
+        { "code": "012-DSG", "title": "Phare" }
+      ] }
     },
     {
       "kind": "split",
