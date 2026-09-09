@@ -464,5 +464,47 @@
     "surface": [
       "work/product"
     ]
+  },
+  {
+    "id": "014-ENG",
+    "slug": "ondine-mk2",
+    "title": "ONDINE MK2",
+    "subtitle": "Pipe-inspection camera",
+    "date": "2024",
+    "module": "engineering",
+    "tags": [],
+    "status": "published",
+    "order": null,
+    "description": "A tethered probe that navigates and records the interior of pipes. Five articulated segments let the streamlined body bend through joints and elbows, while a dorsal spine keeps it centred against the wall. A commercial camera seats in the machined housing at the nose; the tail twist-locks to a pin connector on the tether, feeding power and video to the operator.\n\nAGBAR/LEITAT",
+    "media": {
+      "cover": "images/014-ENG.svg",
+      "gallery": [
+        {
+          "src": "images/014-ENG-1.avif",
+          "alt": "ONDINE MK2"
+        },
+        {
+          "src": "images/014-ENG-2.avif",
+          "alt": "ONDINE MK2"
+        },
+        {
+          "src": "images/014-ENG-3.avif",
+          "alt": "ONDINE MK2"
+        },
+        {
+          "src": "images/014-ENG-4.avif",
+          "alt": "ONDINE MK2"
+        },
+        {
+          "src": "images/014-ENG-5.avif",
+          "alt": "ONDINE MK2"
+        }
+      ],
+      "audio": null,
+      "waveIndex": null
+    },
+    "surface": [
+      "work/engineering"
+    ]
   }
 ]
