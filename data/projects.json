@@ -45,7 +45,8 @@
   {
     "id": "002-ENG",
     "slug": "pipe-inspection-camera",
-    "title": "Pipe Inspection Camera",
+    "title": "ONDINE",
+    "subtitle": "Pipe-inspection camera",
     "date": "2022",
     "module": "engineering",
     "tags": [],
@@ -139,7 +140,7 @@
   {
     "id": "005-ENG",
     "slug": "modular-housing",
-    "title": "Modular Housing",
+    "title": "OMBRA",
     "subtitle": "Crop-vision system",
     "date": "2025",
     "module": "engineering",
@@ -175,7 +176,7 @@
   {
     "id": "006-ENG",
     "slug": "enxaneta-helmet",
-    "title": "Enxaneta Helmet",
+    "title": "ENXANETA",
     "subtitle": "Generative lattice helmet",
     "date": "2024",
     "module": "engineering",
@@ -331,10 +332,7 @@
       ],
       "audio": null,
       "waveIndex": null
-    },
-    "surface": [
-      "work/product"
-    ]
+    }
   },
   {
     "id": "010-ENG",
@@ -460,6 +458,7 @@
       "waveIndex": null
     },
     "surface": [
+      "landing",
       "work/product"
     ]
   }
