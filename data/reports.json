@@ -8,7 +8,7 @@
     "status": "published",
     "project": null,
     "footer": "2025© Ricardo Zuccarelli / rbasurto@elisava.net",
-    "pdf": "reports/sable-la-capell-2025.pdf?v=1788792491113",
+    "pdf": "reports/sable-la-capell-2025.pdf?v=1788945974271",
     "spreads": [
       {
         "kind": "single",
@@ -159,7 +159,8 @@
           ]
         }
       }
-    ]
+    ],
+    "rev": 1788945974271
   },
   {
     "slug": "disseny-market-barcelona-2026",
@@ -170,7 +171,7 @@
     "status": "published",
     "project": null,
     "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
-    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788943260498",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788945991983",
     "spreads": [
       {
         "kind": "single",
@@ -391,6 +392,7 @@
           ]
         }
       }
-    ]
+    ],
+    "rev": 1788945991983
   }
 ]
