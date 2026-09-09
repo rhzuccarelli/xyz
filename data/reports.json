@@ -171,7 +171,7 @@
     "status": "published",
     "project": null,
     "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
-    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788947338989",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788961284148",
     "spreads": [
       {
         "kind": "single",
@@ -182,14 +182,11 @@
         }
       },
       {
-        "kind": "single",
-        "block": {
+        "kind": "split",
+        "left": {
           "type": "blank"
-        }
-      },
-      {
-        "kind": "single",
-        "block": {
+        },
+        "right": {
           "type": "contents",
           "heading": "índex",
           "items": [
@@ -395,6 +392,7 @@
         }
       }
     ],
-    "rev": 1788947338989
+    "rev": 1788961284148,
+    "pdfBooklet": "reports/disseny-market-barcelona-2026-booklet.pdf?v=1788961284148"
   }
 ]

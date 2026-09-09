@@ -286,7 +286,7 @@
           (report.client ? " <span>· " + esc(report.client) + "</span>" : "") + "</div>" +
         '<div class="rp-count"></div><div class="spacer"></div>' +
         (report.pdf ? '<a href="' + esc(asset(report.pdf)) + '" download="' + esc(report.slug) + '.pdf">Download PDF</a>' : "") +
-        '<button class="rp-print">Print booklet</button>' +
+        (report.pdfBooklet ? '<a href="' + esc(asset(report.pdfBooklet)) + '" download="' + esc(report.slug) + '-booklet.pdf">Download booklet</a>' : "") +
         '<a href="#/" class="rp-close" title="Close">&times;</a>' +
       "</div>" +
       '<div class="rp-stage">' +
@@ -326,24 +326,10 @@
     }
     prev.onclick = function () { go(-1); };
     next.onclick = function () { go(1); };
-    app.querySelector(".rp-print").onclick = function () { printBooklet(report); };
 
     viewer = { fit: fit, go: go };
     window.addEventListener("resize", fit);
     show();
-  }
-
-  function printBooklet(report) {
-    var doc = buildBookletDoc(report);
-    document.body.appendChild(doc);
-    var after = function () {
-      if (doc.parentNode) doc.parentNode.removeChild(doc);
-      window.removeEventListener("afterprint", after);
-    };
-    window.addEventListener("afterprint", after);
-    window.print();
-    // afterprint is unreliable in some browsers; clean up defensively
-    setTimeout(after, 1500);
   }
 
   function route() {

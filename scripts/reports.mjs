@@ -281,7 +281,10 @@ async function cmdRender(target, opts) {
     // Media (avif/svg) is cached immutable by .htaccess; the live viewer appends
     // ?v=rev to every media URL so a re-render is never served stale.
     report.rev = stamp;
-    if (opts.booklet) await renderOne(chrome, report, 'booklet');
+    // Always ship a real booklet PDF too (imposed single leaves) so the viewer
+    // offers "Download booklet" — no reliance on the browser's print dialog.
+    const booklet = await renderOne(chrome, report, 'booklet');
+    report.pdfBooklet = booklet + '?v=' + stamp;
   }
   await writeReports(data);
   console.log('done. Validate & preview locally: python3 -m http.server 8000  →  /reports/');

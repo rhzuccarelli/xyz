@@ -48,11 +48,17 @@ img { display: block; max-width: 100%; }
 /* centered footer across a spread */
 .spread-footer {
   position: absolute;
-  left: 0; right: 0; bottom: 4mm;
-  text-align: center;
+  left: 50%; bottom: 4mm;
+  transform: translateX(-50%);
+  padding: 0.8mm 3mm;
+  border-radius: 1.6mm;
+  /* a soft white plate so the credit stays legible over photos; on white
+     pages it's effectively invisible */
+  background: rgba(255, 255, 255, 0.72);
   font-size: 6.2pt;
   letter-spacing: 0.02em;
   color: var(--faint);
+  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------

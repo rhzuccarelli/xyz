@@ -46,8 +46,9 @@ default; only deviate if the user asks.
 
 - **Footer email** — `rhzuccarelli@gmail.com` (the old `rbasurto@elisava.net` is
   retired). The footer reads `<year>© Ricardo Zuccarelli / rhzuccarelli@gmail.com`.
-  It renders centered near the bottom edge (`.spread-footer { bottom: 4mm }` in
-  `reports/report.css`) — leave that as is.
+  It renders centered near the bottom edge on a soft translucent-white plate
+  (`.spread-footer` in `reports/report.css`) so it stays legible over photos yet
+  disappears on white pages — leave that treatment as is.
 - **Drawings carry no title block** — never add a `titleblock` to a `drawing`
   block. Place the drawing clean; its own sheet (or none) is the house look.
 - **A `.pdf` drawing is always vectorised to SVG** — an `<img>` can't display a
@@ -56,12 +57,14 @@ default; only deviate if the user asks.
   back-end) into `images/reports/<slug>/` and prints that `.svg` path — use it as
   the `src`. It needs `pdfjs-dist` + `jsdom` (already in `package.json`; run
   `npm install`). Same for any CAD sheet delivered as PDF.
-- **Multi-product reports open with an index — on page 3.** When a report
-  bundles more than one product, the leaves go: **cover (p1) → `blank` (p2) →
-  `contents` (p3)**. The blank leaf is the cover's verso, so in the printed
-  booklet the index opens on a right-hand page instead of the back of the cover.
-  Always insert `{ "kind":"single", "block":{ "type":"blank" } }` between the
-  cover and the `contents` leaf. A single-product report needs neither.
+- **Multi-product reports open with an index — pages 2–3 as one opening.** When
+  a report bundles more than one product, follow the cover with a single `split`
+  spread whose **left is `blank` and right is `contents`**:
+  `{ "kind":"split", "left":{ "type":"blank" }, "right":{ "type":"contents", … } }`.
+  So the cover is page 1 (a `single`), and the index opening is pages 2–3 shown
+  as one wide spread — the blank left is the cover's verso, the index the recto,
+  so in the printed booklet the index lands on page 3, not the back of the cover.
+  A single-product report needs neither.
 - **The index is an island of squares, like the landing lattice** — the
   `contents` block does not render a text list or a card grid; it scatters the
   products as equal **square** tiles on a grid (cover icon + code + name) with
@@ -72,6 +75,11 @@ default; only deviate if the user asks.
   language (e.g. `índex` in Catalan). The layout is seeded from the codes so it's
   stable across renders — leave the `contents` styling/layout in
   `reports/report.css` / `reports/app.js` as is.
+- **Both PDFs are downloadable — never rely on the print dialog.** `render`
+  always writes two files: the spreads PDF (`report.pdf`) and an imposed booklet
+  PDF (`report.pdfBooklet`, `<slug>-booklet.pdf`). The viewer offers **Download
+  PDF** and **Download booklet** links; there is no "Print booklet" button
+  (browser print is inconsistent across machines). Commit both PDFs.
 - **About is one paragraph** — the professional-summary paragraph only. Do **not**
   append the second INTRIDE/European-project paragraph. Canonical text:
 
@@ -157,9 +165,9 @@ this is advisory, not dictation.
    node scripts/reports.mjs add-media <slug> <path-to-file> [name]
    ```
 
-   Rasters (`.jpg/.png/.webp/…`) are AVIF-converted; `.svg`/`.pdf` are copied
-   as-is. The command prints the repo-relative path it stored — use that exact
-   string in the spread.
+   Rasters (`.jpg/.png/.webp/…`) are AVIF-converted; `.svg` is copied as-is; a
+   `.pdf` is **vectorised to `.svg`** (see **House conventions**). The command
+   prints the repo-relative path it stored — use that exact string in the spread.
 
 2. **Author `spreads[]`** by `Edit`ing `data/reports.json`. Each spread is
    `{ "kind": "single" | "split" | "full", … }`:
@@ -175,15 +183,16 @@ this is advisory, not dictation.
 
 ```sh
 node scripts/reports.mjs validate      # must print: ok
-node scripts/reports.mjs render <slug> # writes reports/<slug>.pdf, records the pdf path
+node scripts/reports.mjs render <slug> # writes reports/<slug>.pdf + <slug>-booklet.pdf
 ```
 
 `validate` checks slugs, kinds, block types, and that every referenced media
 file exists — fix and re-run until it prints `ok`. `render` drives the
-`/reports/` template through headless Chromium; the spreads PDF is what the site
-serves as **Download PDF**. Add `--booklet` only if the user wants a committed
-single-page booklet file too (the viewer's **Print booklet** button already
-produces one on demand, so usually skip it to keep the repo light).
+`/reports/` template through headless Chromium and always writes **two** files:
+the spreads PDF (`reports/<slug>.pdf`, served as **Download PDF**) and the
+imposed booklet PDF (`reports/<slug>-booklet.pdf`, served as **Download
+booklet**). It records both paths (`pdf`, `pdfBooklet`) with a cache-busting
+`?v=` stamp. Commit both.
 
 `SendUserFile` the generated `reports/<slug>.pdf` (`display:"render"`) so the
 user can check it, and iterate on the JSON + re-render until they're happy.
@@ -202,7 +211,7 @@ push straight to `main`.**
 2. Stage only this report's files and commit:
 
    ```sh
-   git add data/reports.json "images/reports/<slug>/" "reports/<slug>.pdf"
+   git add data/reports.json "images/reports/<slug>/" "reports/<slug>.pdf" "reports/<slug>-booklet.pdf"
    git commit -m "Add report <slug> — <title>"
    ```
 
