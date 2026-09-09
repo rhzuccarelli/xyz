@@ -55,8 +55,7 @@
       "right": {
         "type": "drawing",
         "src": "images/reports/<slug>/general.svg",
-        "alt": "technical / CAD drawing (svg preferred, pdf or png accepted)",
-        "titleblock": { "title": "ASSEMBLY NAME", "code": "ASM_001", "sheet": "A3", "scale": "1:2", "rev": "A" }
+        "alt": "technical / CAD drawing (svg preferred, pdf or png accepted)"
       }
     },
     {
@@ -66,7 +65,7 @@
     },
     {
       "kind": "single",
-      "block": { "type": "about", "heading": "about", "portrait": "images/reports/<slug>/portrait.avif", "body": ["Bio paragraph one.", "Bio paragraph two."] }
+      "block": { "type": "about", "heading": "about", "portrait": "images/reports/<slug>/portrait.avif", "body": ["A single bio paragraph — the professional summary."] }
     },
     {
       "_comment": "type 'custom' is an escape hatch: a heading + body + optional media, laid out like concept. Use it for sections outside the standard vocabulary.",

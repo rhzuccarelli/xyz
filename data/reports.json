@@ -169,8 +169,8 @@
     "date": "2026",
     "status": "published",
     "project": null,
-    "footer": "2026© Ricardo Zuccarelli / rbasurto@elisava.net",
-    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788896794096",
+    "footer": "2026© Ricardo Zuccarelli / rhzuccarelli@gmail.com",
+    "pdf": "reports/disseny-market-barcelona-2026.pdf?v=1788934778363",
     "spreads": [
       {
         "kind": "single",
@@ -268,14 +268,7 @@
         "right": {
           "type": "drawing",
           "src": "images/reports/disseny-market-barcelona-2026/sable-drawing.pdf",
-          "alt": "Sable — plànol de conjunt: alçat, perfil i vista posterior",
-          "titleblock": {
-            "title": "SABLE — CONJUNT GENERAL",
-            "code": "013-DSG",
-            "sheet": "A4",
-            "scale": "1:1",
-            "rev": "A"
-          }
+          "alt": "Sable — plànol de conjunt: alçat, perfil i vista posterior"
         }
       },
       {
@@ -349,14 +342,7 @@
         "right": {
           "type": "drawing",
           "src": "images/reports/disseny-market-barcelona-2026/phare-drawing.pdf",
-          "alt": "Phare — plànol de conjunt: alçat i perfil",
-          "titleblock": {
-            "title": "PHARE — CONJUNT GENERAL",
-            "code": "012-DSG",
-            "sheet": "A4",
-            "scale": "1:2",
-            "rev": "A"
-          }
+          "alt": "Phare — plànol de conjunt: alçat i perfil"
         }
       },
       {
@@ -366,8 +352,7 @@
           "heading": "sobre l'autor",
           "portrait": "images/reports/disseny-market-barcelona-2026/portrait.avif",
           "body": [
-            "Ricardo Zuccarelli és enginyer de disseny industrial i professor associat, especialitzat en fabricació additiva i innovació industrial al centre tecnològic Leitat. És màster en Enginyeria de Disseny Industrial per Elisava i graduat en Enginyeria Industrial per la UPC. La seva feina se situa a la intersecció entre l'enginyeria, el disseny i les noves tecnologies de fabricació, amb un interès particular per l'estètica minimalista i per noves maneres d'interactuar amb els objectes quotidians.",
-            "Més enllà de la pràctica industrial, va participar en la iniciativa europea INTRIDE, orientada a identificar les competències clau dels dissenyadors del futur i a desenvolupar un currículum de màster conjunt que integra habilitats toves, digitals i verdes."
+            "Ricardo Zuccarelli és enginyer de disseny industrial i professor associat, especialitzat en fabricació additiva i innovació industrial al centre tecnològic Leitat. És màster en Enginyeria de Disseny Industrial per Elisava i graduat en Enginyeria Industrial per la UPC. La seva feina se situa a la intersecció entre l'enginyeria, el disseny i les noves tecnologies de fabricació, amb un interès particular per l'estètica minimalista i per noves maneres d'interactuar amb els objectes quotidians."
           ]
         }
       }

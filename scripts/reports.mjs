@@ -32,7 +32,7 @@ const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.t
 const COPY_EXTS = new Set(['.svg', '.avif', '.pdf', '.png']); // png allowed as-is too (icons)
 const KINDS = new Set(['single', 'split', 'full']);
 const TYPES = new Set(['cover', 'concept', 'functionality', 'shots', 'tech-details', 'engineered', 'about', 'photo', 'drawing', 'custom']);
-const DEFAULT_FOOTER = '2025© Ricardo Zuccarelli / rbasurto@elisava.net';
+const DEFAULT_FOOTER = '2025© Ricardo Zuccarelli / rhzuccarelli@gmail.com';
 
 // ---------------------------------------------------------------------------
 // small utilities

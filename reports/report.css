@@ -48,7 +48,7 @@ img { display: block; max-width: 100%; }
 /* centered footer across a spread */
 .spread-footer {
   position: absolute;
-  left: 0; right: 0; bottom: 8mm;
+  left: 0; right: 0; bottom: 4mm;
   text-align: center;
   font-size: 6.2pt;
   letter-spacing: 0.02em;

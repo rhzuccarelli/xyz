@@ -39,6 +39,31 @@ archive — if the product isn't in `data/projects.json` yet and the user wants 
 there, that's **upload-project**. If they want the report itself hidden behind a
 client access code, that's **access-codes** (add the report here first).
 
+## House conventions
+
+Standing preferences the author has confirmed on past reports. Apply them by
+default; only deviate if the user asks.
+
+- **Footer email** — `rhzuccarelli@gmail.com` (the old `rbasurto@elisava.net` is
+  retired). The footer reads `<year>© Ricardo Zuccarelli / rhzuccarelli@gmail.com`.
+  It renders centered near the bottom edge (`.spread-footer { bottom: 4mm }` in
+  `reports/report.css`) — leave that as is.
+- **Drawings carry no title block** — never add a `titleblock` to a `drawing`
+  block. Place the drawing clean; its own sheet (or none) is the house look.
+- **About is one paragraph** — the professional-summary paragraph only. Do **not**
+  append the second INTRIDE/European-project paragraph. Canonical text:
+
+  > Ricardo Zuccarelli is an Industrial Design Engineer and Associate Lecturer,
+  > specializing in additive manufacturing and industrial innovation at the Leitat
+  > Technology Center. He holds a Master's in Industrial Design Engineering from
+  > Elisava, complementing his BSc in Industrial Engineering from UPC. His
+  > expertise lies at the intersection of engineering, design, and emerging
+  > manufacturing technologies, with a particular focus on minimalist aesthetics
+  > and the exploration of new ways to interact with objects in everyday life.
+
+  Translate it to the report's language when the report isn't in English (e.g.
+  the Catalan rendering used in `disseny-market-barcelona-2026`).
+
 ## 1. Pick the product and gather the report's identity
 
 Ask only for what's missing; infer and confirm.
@@ -52,8 +77,9 @@ Ask only for what's missing; infer and confirm.
 - **`client`** — the client **or** the purpose this report is for (e.g. a call,
   a studio, a pitch). Reports usually have one; ask for it.
 - **`date`** — a year is fine.
-- **`footer`** — defaults to `2025© Ricardo Zuccarelli / rbasurto@elisava.net`;
-  confirm or change.
+- **`footer`** — defaults to `<year>© Ricardo Zuccarelli / rhzuccarelli@gmail.com`
+  (use `rhzuccarelli@gmail.com`, **not** the old `rbasurto@elisava.net`); confirm
+  or change. See **House conventions** below for footer placement and the rest.
 
 Create the skeleton with `node scripts/reports.mjs add` (prompts for
 title/subtitle/client/date/slug and writes a one-spread cover), **or** just
@@ -73,14 +99,13 @@ collect the copy and the media. The block types (see the template):
 | Functionality | `functionality` + `shots` | body text + a stack of captioned photos (e.g. timestamps) |
 | Technical details | `tech-details` + `drawing` | labelled spec `sections` + a CAD drawing |
 | Engineered | `engineered` + `drawing` | body text + an exploded drawing |
-| About | `about` | portrait + bio (offer to reuse the standard bio in the Sable example) |
+| About | `about` | portrait + a **single** bio paragraph (see **House conventions**) |
 | Anything else | `custom` | heading + body (+ optional media) |
 
 **Ask specifically for the technical drawings** — they're the part that isn't on
 the web. Prefer **`.svg`** (crisp at print size and matches the house line-art
-convention); `.pdf` and `.png` are accepted. A drawing that already carries its
-own title block (as the Sable sheets do) needs no extra `titleblock`; otherwise
-you can supply one in the block.
+convention); `.pdf` and `.png` are accepted. Drop the drawing in clean — **do
+not add a `titleblock`** (see **House conventions**).
 
 > **SVG/drawing from the mobile app:** chat attach won't accept `.svg`. Have the
 > user rename it to `.txt` first; `Read` it, sanity-check it starts with `<?xml`
