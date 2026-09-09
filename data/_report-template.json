@@ -15,11 +15,16 @@
       "block": { "type": "cover", "name": "Author name", "line": "Client / call / occasion line" }
     },
     {
-      "_comment": "Index leaf — include when the report covers more than one product. One item per product, in booklet order.",
+      "_comment": "Cover's verso — a blank leaf so the index opens on page 3 (a recto) in the printed booklet. Include only alongside a contents leaf.",
+      "kind": "single",
+      "block": { "type": "blank" }
+    },
+    {
+      "_comment": "Index leaf — include when the report covers more than one product. Renders as a landing-style island of square tiles; one item per product, in booklet order.",
       "kind": "single",
       "block": { "type": "contents", "heading": "index", "items": [
-        { "code": "013-DSG", "title": "Sable", "cat": "DES", "year": "2026", "cover": "images/013-DSG.svg" },
-        { "code": "012-DSG", "title": "Phare", "cat": "DES", "year": "2026", "cover": "images/012-DSG.svg" }
+        { "code": "013-DSG", "title": "Sable", "cover": "images/013-DSG.svg" },
+        { "code": "012-DSG", "title": "Phare", "cover": "images/012-DSG.svg" }
       ] }
     },
     {

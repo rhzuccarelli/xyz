@@ -56,16 +56,22 @@ default; only deviate if the user asks.
   back-end) into `images/reports/<slug>/` and prints that `.svg` path — use it as
   the `src`. It needs `pdfjs-dist` + `jsdom` (already in `package.json`; run
   `npm install`). Same for any CAD sheet delivered as PDF.
-- **Multi-product reports open with an index** — when a report bundles more than
-  one product, place a `contents` leaf right after the cover. It renders in the
-  **same style as the main site archive grid**: one cell per product with the
-  project's cover SVG + `<id>` / `<title>` / `<CAT · YEAR>`. Author each item
-  self-contained so the PDF export needs no lookups:
-  `items: [{ code, title, cat, year, cover }]` — `cat` is the `MODULE_CAT` code
-  (design → `DES`, engineering → `ENG`, …), `cover` the archive cover path
-  (`images/<id>.svg`), in booklet order. A single-product report doesn't need
-  one. Headings follow the report's language (e.g. `índex` in Catalan). Leave the
-  `contents` styling in `reports/report.css` / `reports/app.js` as is.
+- **Multi-product reports open with an index — on page 3.** When a report
+  bundles more than one product, the leaves go: **cover (p1) → `blank` (p2) →
+  `contents` (p3)**. The blank leaf is the cover's verso, so in the printed
+  booklet the index opens on a right-hand page instead of the back of the cover.
+  Always insert `{ "kind":"single", "block":{ "type":"blank" } }` between the
+  cover and the `contents` leaf. A single-product report needs neither.
+- **The index is an island of squares, like the landing lattice** — the
+  `contents` block does not render a text list or a card grid; it scatters the
+  products as equal **square** tiles on a grid (cover icon + code + name) with
+  empty squares around them as the "sea", echoing the site's landing island.
+  Squares stay square. Author each item self-contained so the PDF export needs
+  no lookups: `items: [{ code, title, cover }]` — `cover` is the archive cover
+  path (`images/<id>.svg`), in booklet order. Headings follow the report's
+  language (e.g. `índex` in Catalan). The layout is seeded from the codes so it's
+  stable across renders — leave the `contents` styling/layout in
+  `reports/report.css` / `reports/app.js` as is.
 - **About is one paragraph** — the professional-summary paragraph only. Do **not**
   append the second INTRIDE/European-project paragraph. Canonical text:
 
@@ -110,7 +116,8 @@ collect the copy and the media. The block types (see the template):
 | Section | block `type` | needs |
 | --- | --- | --- |
 | Cover | `cover` | author name + a client/occasion line |
-| Index | `contents` | heading + `items` (`{code, title, cat, year, cover}`); a single leaf right after the cover, drawn as the site archive grid — **include it whenever the report covers more than one product** (see **House conventions**) |
+| Blank | `blank` | empty leaf — the cover's verso, so the index lands on page 3 (see **House conventions**) |
+| Index | `contents` | heading + `items` (`{code, title, cover}`); a single leaf drawn as a landing-style **island of square tiles** — **include it (preceded by a `blank`) whenever the report covers more than one product** (see **House conventions**) |
 | Concept | `concept` | heading + body, an optional product-code `swatch`, usually paired with a bleed `photo` |
 | Full photo | `photo` (`kind:"full"`) | one image across the whole spread |
 | Functionality | `functionality` + `shots` | body text + a stack of captioned photos (e.g. timestamps) |

@@ -99,24 +99,59 @@
       (b.line ? '<div class="cover-line">' + esc(b.line) + "</div>" : "") + "</div>";
   }
 
-  // Contents / index leaf: the products the report covers, drawn as cells in
-  // the same style as the main site archive grid (cover figure + id / title /
-  // CAT · YEAR). Items are self-contained so the PDF export needs no lookups.
+  // Contents / index leaf: the products the report covers, laid out like the
+  // site's landing lattice — an island of equal SQUARE cells scattered on a
+  // grid, each project a square tile (cover icon + code + name). Positions are
+  // seeded from the item codes so the layout is stable across renders. Items
+  // are self-contained (cover path embedded) so the PDF export needs no lookups.
   function renderContents(b) {
     var heading = b.heading ? '<h2 class="block-heading">' + esc(b.heading) + "</h2>" : "";
-    var cells = (b.items || []).map(function (it) {
-      var fig = it.cover
-        ? '<div class="cnt-fig"><img src="' + esc(asset(it.cover)) + '" alt=""></div>'
-        : '<div class="cnt-fig"></div>';
-      var meta = it.cat ? (esc(it.cat) + " · " + esc(it.year || "")) : esc(it.year || "");
-      return '<div class="cnt-cell">' + fig +
-        '<div class="cnt-label">' +
-          (it.code ? '<span class="l-id">' + esc(it.code) + "</span>" : "") +
-          '<span class="l-title">' + esc(it.title || "") + "</span>" +
-          (meta ? '<span class="l-meta">' + meta + "</span>" : "") +
-        "</div></div>";
+    var items = b.items || [];
+    var n = items.length;
+    if (!n) return '<div class="textcol contents">' + heading + "</div>";
+
+    var side = Math.max(5, Math.ceil(Math.sqrt(n)) + 2); // room for a "sea" margin
+
+    // deterministic RNG (FNV seed + mulberry32) keyed on the project codes
+    var key = items.map(function (it) { return it.code || it.title || ""; }).join("|");
+    var s = 2166136261 >>> 0;
+    for (var i = 0; i < key.length; i++) { s ^= key.charCodeAt(i); s = Math.imul(s, 16777619) >>> 0; }
+    function rnd() { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+    // scatter the project cells, keeping them a couple of cells apart
+    var placed = [];
+    function spaced(r, c) { for (var k = 0; k < placed.length; k++) { if (Math.max(Math.abs(placed[k][0] - r), Math.abs(placed[k][1] - c)) < 2) return false; } return true; }
+    for (var g = 0; g < 800 && placed.length < n; g++) {
+      var r = Math.floor(rnd() * side), c = Math.floor(rnd() * side);
+      if (spaced(r, c)) placed.push([r, c]);
+    }
+    for (var q = placed.length; q < n; q++) placed.push([q % side, (q * 2) % side]); // safety fill
+
+    // land = the project cells dilated by their on-grid neighbours → a stepped island
+    var proj = {}, land = {};
+    placed.forEach(function (p, pi) {
+      proj[p[0] + "," + p[1]] = pi;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var nr = p[0] + d[0], nc = p[1] + d[1];
+        if (nr >= 0 && nr < side && nc >= 0 && nc < side) land[nr + "," + nc] = true;
+      });
+    });
+
+    var cells = Object.keys(land).map(function (k) {
+      var rc = k.split(","), r = +rc[0], c = +rc[1], pi = proj[k];
+      var inner = "";
+      if (pi != null) {
+        var it = items[pi];
+        inner = (it.cover ? '<div class="ix-fig"><img src="' + esc(asset(it.cover)) + '" alt=""></div>' : "") +
+          (it.code ? '<span class="ix-code">' + esc(it.code) + "</span>" : "") +
+          (it.title ? '<span class="ix-name">' + esc(it.title) + "</span>" : "");
+      }
+      return '<div class="ix-cell' + (pi != null ? " icon" : "") + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' + inner + "</div>";
     }).join("");
-    return '<div class="textcol contents">' + heading + '<div class="cnt-grid">' + cells + "</div></div>";
+
+    return '<div class="textcol contents">' + heading +
+      '<div class="ix-island" style="grid-template-columns:repeat(' + side + ',26mm);grid-template-rows:repeat(' + side + ',26mm)">' +
+      cells + "</div></div>";
   }
 
   function renderAbout(b) {
@@ -130,6 +165,7 @@
   function renderBlock(b) {
     switch (b.type) {
       case "cover": return renderCover(b);
+      case "blank": return '<div class="blank-leaf"></div>';
       case "contents": return renderContents(b);
       case "photo": return renderPhoto(b);
       case "shots": return renderShots(b);
