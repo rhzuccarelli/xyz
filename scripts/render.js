@@ -3463,11 +3463,15 @@ Promise.all([
 ])
     .then(([projects, sect]) => {
         // Sort by the optional "order" field: numeric values come first
-        // (ascending); null / missing values keep their original JSON order.
+        // (ascending) as manual pins. Everything else falls back to date
+        // descending — newest first — so the archive and every list default
+        // to newest-after-pinned (matching the work feed). Entries with no
+        // date sort to the bottom.
         allProjects = projects.slice().sort((a, b) => {
             const oa = a.order ?? Infinity;
             const ob = b.order ?? Infinity;
-            return oa - ob;
+            if (oa !== ob) return oa - ob;
+            return String(b.date || '').localeCompare(String(a.date || ''));
         });
         sections = sect;
         restoreUnlockedSession();
