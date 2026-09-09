@@ -92,18 +92,24 @@
       (b.line ? '<div class="cover-line">' + esc(b.line) + "</div>" : "") + "</div>";
   }
 
-  // Contents / index leaf: a numbered list of the products the report covers.
+  // Contents / index leaf: the products the report covers, drawn as cells in
+  // the same style as the main site archive grid (cover figure + id / title /
+  // CAT · YEAR). Items are self-contained so the PDF export needs no lookups.
   function renderContents(b) {
     var heading = b.heading ? '<h2 class="block-heading">' + esc(b.heading) + "</h2>" : "";
-    var items = (b.items || []).map(function (it, i) {
-      var num = ("0" + (i + 1)).slice(-2);
-      return '<li class="ix-item">' +
-        '<span class="ix-num">' + num + "</span>" +
-        '<span class="ix-title">' + esc(it.title || "") + "</span>" +
-        (it.code ? '<span class="ix-code">' + esc(it.code) + "</span>" : "") +
-        "</li>";
+    var cells = (b.items || []).map(function (it) {
+      var fig = it.cover
+        ? '<div class="cnt-fig"><img src="' + esc(asset(it.cover)) + '" alt=""></div>'
+        : '<div class="cnt-fig"></div>';
+      var meta = it.cat ? (esc(it.cat) + " · " + esc(it.year || "")) : esc(it.year || "");
+      return '<div class="cnt-cell">' + fig +
+        '<div class="cnt-label">' +
+          (it.code ? '<span class="l-id">' + esc(it.code) + "</span>" : "") +
+          '<span class="l-title">' + esc(it.title || "") + "</span>" +
+          (meta ? '<span class="l-meta">' + meta + "</span>" : "") +
+        "</div></div>";
     }).join("");
-    return '<div class="textcol contents">' + heading + '<ol class="index-list">' + items + "</ol></div>";
+    return '<div class="textcol contents">' + heading + '<div class="cnt-grid">' + cells + "</div></div>";
   }
 
   function renderAbout(b) {

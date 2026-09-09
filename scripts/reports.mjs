@@ -29,7 +29,9 @@ const reportsDir = resolve(root, 'reports');
 const imagesRoot = resolve(root, 'images', 'reports');
 
 const CONVERTIBLE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.tif', '.gif']);
-const COPY_EXTS = new Set(['.svg', '.avif', '.pdf', '.png']); // png allowed as-is too (icons)
+const COPY_EXTS = new Set(['.svg', '.avif', '.png']); // png allowed as-is too (icons)
+// .pdf is not copied as-is: a PDF (an <img> can't display it) is vectorised to
+// SVG so the drawing's line-art is embedded crisp and print-scalable.
 const KINDS = new Set(['single', 'split', 'full']);
 const TYPES = new Set(['cover', 'contents', 'concept', 'functionality', 'shots', 'tech-details', 'engineered', 'about', 'photo', 'drawing', 'custom']);
 const DEFAULT_FOOTER = '2025© Ricardo Zuccarelli / rhzuccarelli@gmail.com';
@@ -61,6 +63,33 @@ function expandUser(p) {
 function loadSharp() {
   try { return createRequire(import.meta.url)('sharp'); }
   catch { console.error('sharp not installed — run: npm install'); exit(1); }
+}
+
+// Vectorise a PDF drawing to SVG (true vector, not a raster) so it embeds as
+// crisp, print-scalable line-art. Uses pdf.js' SVG back-end with a jsdom DOM.
+async function pdfToSvg(srcPath, destPath) {
+  const require = createRequire(import.meta.url);
+  let JSDOM, pdfjs;
+  try {
+    ({ JSDOM } = require('jsdom'));
+    pdfjs = require('pdfjs-dist/legacy/build/pdf.js');
+  } catch {
+    console.error('PDF→SVG needs pdfjs-dist and jsdom — run: npm install'); exit(1);
+  }
+  const dom = new JSDOM('<!DOCTYPE html><body></body>');
+  global.document = dom.window.document;
+  global.navigator = dom.window.navigator;
+  const data = new Uint8Array(await readFile(srcPath));
+  const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  const page = await doc.getPage(1);
+  const viewport = page.getViewport({ scale: 1 });
+  const opList = await page.getOperatorList();
+  const gfx = new pdfjs.SVGGraphics(page.commonObjs, page.objs);
+  gfx.embedFonts = true;
+  const svg = await gfx.getSVG(opList, viewport);
+  let str = new dom.window.XMLSerializer().serializeToString(svg);
+  if (!/^<\?xml/.test(str)) str = '<?xml version="1.0" encoding="UTF-8"?>\n' + str;
+  await writeFile(destPath, str, 'utf8');
 }
 async function prompt(rl, q, def) {
   const a = (await rl.question(`${q}${def ? ` [${def}]` : ''}: `)).trim();
@@ -142,6 +171,10 @@ async function cmdAddMedia(slug, src, name) {
     await loadSharp()(srcPath)
       .resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true })
       .avif({ quality: 55 }).toFile(destPath);
+  } else if (ext === '.pdf') {
+    outName = outName.replace(/\.[^.]+$/, '') + '.svg';
+    destPath = resolve(destDir, outName);
+    await pdfToSvg(srcPath, destPath);
   } else if (COPY_EXTS.has(ext)) {
     if (!/\.[^.]+$/.test(outName)) outName += ext;
     destPath = resolve(destDir, outName);
@@ -209,7 +242,7 @@ async function renderOne(chrome, report, mode) {
   const html =
 `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="report.css">
 </head><body>
 <div id="app"></div>
