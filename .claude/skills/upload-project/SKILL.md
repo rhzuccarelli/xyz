@@ -32,12 +32,15 @@ defaults and confirm.
 **Required**
 
 - `module` — one of `design`, `furniture`, `engineering`, `music`, `art`.
-- `title` — display title. **Hard cap: ≤ 15 characters.**
+- `title` — display title. **One or two words, in CAPITAL LETTERS**
+  (`SABLE`, `SANTAL`, `PHARE`) — a name, not a description; the subtitle does
+  the explaining. **Hard cap: ≤ 15 characters.**
 
 **Optional**
 
-- `subtitle` — short tagline shown above the description. **Hard cap: ≤ 30
-  characters.**
+- `subtitle` — short tagline shown above the description; this is where the
+  product's function or idea gets clarified, since the title is just a name.
+  **Hard cap: ≤ 30 characters.**
 - `date` — `YYYY` or `YYYY-MM` (blank = none).
 - `tags` — list of free-form strings.
 - `status` — `published` (default) or `draft`. Drafts are hidden from the site.
@@ -134,7 +137,9 @@ guessing where their project will appear.
   - `forSale` — `{ url, price?, note? }`. `url` must be an `https://` Stripe
     Payment Link (or other hosted checkout). Implies the Shop; pair it with an
     `own/*` surface if the user wants it on a landing page too.
-  - `order` — integer for manual pinning (lower = earlier).
+  - `order` — integer for manual pinning (lower = earlier). Unpinned entries
+    need no `order`: the site lists them newest-first by `date`, after any
+    pinned ones.
 
 The full schema and field rules live in `README.md` (the schema table, around
 lines 104–122). Read it if you need to confirm a rule.
@@ -149,11 +154,13 @@ Before locking in the wording, help the user sharpen it — don't just take
 dictation. Skim 2–3 existing entries in `data/projects.json` first to
 calibrate the house voice:
 
-- **Titles** are short, concrete, Title Case noun phrases (`Modular Housing`,
-  `Curtain Wall`, `Enxaneta Helmet`) — what the thing is, not a marketing
-  tagline.
-- **Subtitles** are 2–5 word taglines naming the core mechanism or theme
-  (`Crop-vision system`), not a restatement of the title.
+- **Titles** are one or two words, in **CAPITAL LETTERS** (`SABLE`, `SANTAL`,
+  `PHARE`) — a distinctive name for the thing, not a description and not a
+  marketing tagline. Two-word names must still fit the 15-character cap.
+- **Subtitles** are 2–5 word taglines that clarify the product's function or
+  idea (`Cast-resin lighthouse`, `One-hand cast clock`) — this is where the
+  reader learns what the thing *does*, since the title only names it. Not a
+  restatement of the title.
 - **Descriptions** are 2–4 tight, present-tense sentences naming specific
   mechanisms and materials rather than adjectives — how it works, not how
   impressive it is. A trailing `company` credit stays a separate field, not
