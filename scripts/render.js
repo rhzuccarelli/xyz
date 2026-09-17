@@ -2022,6 +2022,25 @@ function buildFeedCarousel(p, { hideCover = false, hideDesc = false, imagesOnly 
         };
         track.addEventListener('scroll', syncArrows, { passive: true });
 
+        // The slide images are eager but not yet loaded when we first measure,
+        // so scrollWidth can still equal clientWidth — which wrongly disables
+        // "next" until the user nudges the ribbon and the scroll listener fires.
+        // Re-sync as each media element lands, and whenever the track's own box
+        // changes (viewport resize), so the arrows reflect the real overflow
+        // straight away instead of after a manual scroll.
+        track.querySelectorAll('img, video').forEach((m) => {
+            if (m.tagName === 'IMG') {
+                if (!(m.complete && m.naturalWidth)) {
+                    m.addEventListener('load', syncArrows, { once: true });
+                }
+            } else {
+                m.addEventListener('loadedmetadata', syncArrows, { once: true });
+            }
+        });
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(syncArrows).observe(track);
+        }
+
         fig.append(prev, next);
         requestAnimationFrame(syncArrows);                          // measure once mounted
     }
